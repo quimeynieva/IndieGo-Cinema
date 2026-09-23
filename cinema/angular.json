@@ -25,7 +25,7 @@
               }
             ],
             "outputPath": {
-              "base": "dist/cinema",
+              "base": "dist",
               "browser": ""
             },
             "styles": ["src/styles.css"]

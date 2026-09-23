@@ -64,3 +64,4 @@ cinema/
    npm start
    ```
 5. Abrir en el navegador: `http://localhost:4200`
+
