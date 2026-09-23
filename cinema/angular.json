@@ -24,6 +24,10 @@
                 "input": "public"
               }
             ],
+            "outputPath": {
+              "base": "dist/cinema",
+              "browser": ""
+            },
             "styles": ["src/styles.css"]
           },
           "configurations": {
