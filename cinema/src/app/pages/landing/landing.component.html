@@ -1,0 +1,101 @@
+<div class="landing-container">
+  <header class="retro-header">
+    <div class="header-inner">
+      <div class="logo-wrapper">
+        <div class="logo-graphic">
+          <span class="logo-text-indie">Indie</span>
+          <span class="logo-text-go">Go</span>
+        </div>
+      </div>
+
+      <nav class="vhs-menu-stack" aria-label="Menú principal de navegación VHS">
+        @for (item of vhsMenu(); track item.id) {
+          <button
+            class="vhs-cassette"
+            [class.active]="item.active"
+            (click)="selectMenu(item.id)"
+            [attr.aria-label]="item.label"
+          >
+            <div class="vhs-spine-cap">
+              <span class="vhs-groove"></span>
+            </div>
+
+            <div class="vhs-paper-label">
+              <span class="vhs-label-text">{{ item.label }}</span>
+              <span class="vhs-label-serial">E-180 HG</span>
+            </div>
+
+            <div class="vhs-spine-tail">
+              <span class="tail-stripe stripe-red"></span>
+              <span class="tail-stripe stripe-orange"></span>
+            </div>
+          </button>
+        }
+      </nav>
+    </div>
+  </header>
+
+  <div class="film-strip-divider" aria-hidden="true">
+    <div class="sprocket-track">
+      @for (perf of filmPerforations(); track perf) {
+        <span class="sprocket-hole"></span>
+      }
+    </div>
+  </div>
+
+  <main class="estrenos-section">
+    <div class="section-header">
+      <h1 class="section-title">Estrenos</h1>
+    </div>
+
+    <div class="marquee-cards-grid">
+      @for (movie of movies(); track movie.id) {
+        <article class="marquee-card">
+          <div class="marquee-light-frame">
+            <div class="bulb-row bulb-row-top" aria-hidden="true">
+              @for (b of bulbsTopBottom(); track b) {
+                <span class="bulb"></span>
+              }
+            </div>
+
+            <div class="bulb-col bulb-col-left" aria-hidden="true">
+              @for (b of bulbsSides(); track b) {
+                <span class="bulb"></span>
+              }
+            </div>
+
+            <div class="poster-viewport">
+              <div class="poster-clean-slot">
+                <span class="poster-slot-label">Póster</span>
+              </div>
+            </div>
+
+            <div class="bulb-col bulb-col-right" aria-hidden="true">
+              @for (b of bulbsSides(); track b) {
+                <span class="bulb"></span>
+              }
+            </div>
+
+            <div class="bulb-row bulb-row-bottom" aria-hidden="true">
+              @for (b of bulbsTopBottom(); track b) {
+                <span class="bulb"></span>
+              }
+            </div>
+          </div>
+
+          <div class="movie-info-block">
+            <h2 class="movie-title">{{ movie.title }}</h2>
+          </div>
+        </article>
+      }
+    </div>
+  </main>
+
+  <footer class="retro-footer">
+    <div class="footer-content">
+      <p class="footer-note">
+        <strong>IndieGo Cinema</strong>
+      </p>
+    </div>
+  </footer>
+</div>

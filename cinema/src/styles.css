@@ -1,1 +1,53 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  --color-header-bg: #3c1248;
+  --color-header-bg-dark: #270830;
+  --color-sprocket-bg: #1d0524;
+  --color-body-bg: #320c1b;
+  --color-body-bg-gradient: #1e0510;
+
+  --color-marquee-border: #480e1e;
+  --color-marquee-inner-frame: #611428;
+  --color-bulb-off: #6d5010;
+  --color-bulb-on: #ffe642;
+  --color-bulb-glow: rgba(255, 220, 60, 0.85);
+
+  --color-vhs-plastic: #111115;
+  --color-vhs-yellow: #ffb800;
+  --color-vhs-paper: #f8f6f0;
+  --color-vhs-paper-border: #d4d0c5;
+  --color-vhs-text: #19191d;
+  --color-vhs-accent-red: #c92f1b;
+
+  --font-logo: 'Rubik', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-heading: 'Rubik', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-vhs: 'Outfit', 'Chakra Petch', sans-serif;
+  --font-body: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  min-height: 100%;
+  font-family: var(--font-body);
+  background-color: var(--color-body-bg);
+  color: #ffffff;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+}
