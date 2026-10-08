@@ -1,10 +1,10 @@
-# 🎬 IndieGo Cinema - Sistema de Gestión de Videoclub & Cine '89
+#  IndieGo Cinema - Sistema de Gestión de Videoclub & Cine '89
 
 Aplicación web desarrollada como Trabajo Práctico Integrador para Programación IV (UTN FRA), emulando la estética retro de un videoclub analógico de los años 80 combinada con un stack tecnológico moderno de alto rendimiento.
 
 ---
 
-## 🛠️ Stack Tecnológico & Arquitectura
+##  Stack Tecnológico & Arquitectura
 
 * **Frontend:** Angular 22 (Standalone Components, Signals, `inject()`, Reactive Forms).
 * **Estilos:** Tailwind CSS (Diseño personalizado con paleta retro: negro profundo, amarillo mostaza, magenta/fucsia y efectos de viñeta/CRT).
@@ -13,7 +13,7 @@ Aplicación web desarrollada como Trabajo Práctico Integrador para Programació
 
 ---
 
-## 🚀 Características Principales
+##  Características Principales
 
 1. **Sistema Temporal de Cartelera:**
    * **Cartelera:** Funciones activas a corto plazo (1 a 6 días).
