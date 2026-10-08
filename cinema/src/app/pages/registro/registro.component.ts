@@ -120,12 +120,18 @@ export class RegistroComponent {
   }
 
   private traducirError(error: string): string {
-    if (error.includes('User already registered')) {
-      return 'Ya existe una cuenta con este correo electrónico.';
+    const errorMin = error.toLowerCase();
+    if (
+      errorMin.includes('already') ||
+      errorMin.includes('registrado') ||
+      errorMin.includes('user already registered') ||
+      errorMin.includes('email already')
+    ) {
+      return 'El correo electrónico ya se encuentra registrado en el sistema. Por favor, inicia sesión o utiliza otro correo.';
     }
-    if (error.includes('Password should be at least')) {
+    if (errorMin.includes('password should be at least') || errorMin.includes('caracteres')) {
       return 'La contraseña debe tener al menos 6 caracteres.';
     }
-    return `Error: ${error}`;
+    return `Error al registrar: ${error}`;
   }
 }

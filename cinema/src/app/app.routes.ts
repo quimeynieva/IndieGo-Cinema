@@ -58,6 +58,17 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
+    path: 'perfil',
+    loadComponent: () =>
+      import('./pages/perfil/perfil.component').then((m) => m.PerfilComponent),
+    canActivate: [authGuard],
+  },
+  {
+    path: 'mi-perfil',
+    redirectTo: 'perfil',
+    pathMatch: 'full',
+  },
+  {
     path: 'promociones',
     loadComponent: () =>
       import('./pages/promociones/promociones.component').then(

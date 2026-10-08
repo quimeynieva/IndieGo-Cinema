@@ -29,9 +29,13 @@
             </span>
           }
         </button>
-        <span class="text-retro-mustard truncate max-w-[140px]">
+        <a
+          routerLink="/perfil"
+          class="text-retro-mustard hover:text-retro-cyan transition-colors truncate max-w-[140px]"
+          title="Ver y editar Mi Perfil"
+        >
           {{ authServicio.perfil()?.nombre || authServicio.usuario()?.email }}
-        </span>
+        </a>
         <span class="text-retro-cyan hidden sm:inline-block">
           PTS: {{ authServicio.perfil()?.puntos_fidelidad ?? 0 }} | ${{ authServicio.perfil()?.saldo_credito ?? 0 }}
         </span>

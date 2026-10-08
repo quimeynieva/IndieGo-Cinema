@@ -4,14 +4,13 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
 
       <a routerLink="/" class="group flex items-center gap-2 select-none">
-        <div class="w-8 h-8 rounded bg-retro-orange flex items-center justify-center font-display font-black text-white text-lg shadow-neon-orange group-hover:scale-105 transition-transform">
+        <div class="w-8 h-8 rounded bg-retro-mustard group-hover:bg-retro-fuchsia text-black group-hover:text-white shadow-neon-mustard group-hover:shadow-neon-fuchsia flex items-center justify-center font-display font-black text-lg group-hover:scale-105 transition-all duration-200">
           ▶
         </div>
         <div>
-          <span class="font-display font-black text-2xl tracking-tight text-retro-text group-hover:text-retro-cyan transition-colors">
-            INDIE<span class="text-retro-mustard group-hover:text-retro-fuchsia">GO</span>
+          <span class="font-display font-black text-2xl tracking-tight text-retro-text group-hover:text-retro-cyan transition-colors duration-200">
+            INDIE<span class="text-retro-mustard group-hover:text-retro-fuchsia transition-colors duration-200">GO</span>
           </span>
-
         </div>
       </a>
 
@@ -55,21 +54,24 @@
 
       <div class="flex items-center gap-3">
         @if (authServicio.estaAutenticado()) {
-          <div class="flex items-center gap-2 sm:gap-3 bg-retro-surfaceLight border border-zinc-700/80 px-3 py-1.5 rounded shadow-sm">
-            <div class="text-right">
-              <p class="text-xs font-mono font-bold text-retro-mustard truncate max-w-[150px]">
+          <div class="flex items-center gap-2 sm:gap-3 bg-retro-surfaceLight border border-zinc-700/80 px-2.5 py-1.5 rounded shadow-sm flex-wrap">
+            <a
+              routerLink="/perfil"
+              class="text-right group hover:opacity-90 transition-opacity"
+              title="Ver y editar Mi Perfil"
+            >
+              <p class="text-xs font-mono font-bold text-retro-mustard group-hover:text-retro-cyan transition-colors truncate max-w-[130px] sm:max-w-[160px]">
                 {{ authServicio.perfil()?.nombre || authServicio.usuario()?.email }}
               </p>
               <p class="text-[10px] font-mono text-retro-cyan">
                 PTS: {{ authServicio.perfil()?.puntos_fidelidad ?? 0 }} | ${{ authServicio.perfil()?.saldo_credito ?? 0 }}
               </p>
-            </div>
+            </a>
             <a
               routerLink="/mis-entradas"
               class="px-2.5 py-1 bg-retro-surface hover:bg-zinc-800 text-retro-cyan hover:text-white text-[10px] font-mono uppercase font-bold rounded border border-retro-cyan/50 hover:border-retro-cyan transition-all flex items-center gap-1 shadow-sm"
-              title="Mis Entradas y Códigos QR"
+              title="Historial de Compras & Mis Entradas QR"
             >
-              <span></span>
               <span>Mis Entradas</span>
             </a>
             <button

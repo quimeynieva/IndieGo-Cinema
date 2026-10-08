@@ -35,9 +35,13 @@
           >
             Mis Entradas
           </a>
-          <span class="text-xs font-mono text-retro-mustard truncate max-w-[120px]">
+          <a
+            routerLink="/perfil"
+            class="text-xs font-mono text-retro-mustard hover:text-retro-cyan transition-colors truncate max-w-[120px]"
+            title="Ver y editar Mi Perfil"
+          >
             {{ authServicio.perfil()?.nombre || authServicio.usuario()?.email }}
-          </span>
+          </a>
         } @else {
           <a
             routerLink="/login"

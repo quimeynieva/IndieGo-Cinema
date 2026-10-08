@@ -43,14 +43,18 @@
       <div class="flex items-center gap-3">
         @if (authServicio.estaAutenticado()) {
           <div class="flex items-center gap-2 bg-retro-surfaceLight border border-zinc-700/80 px-3 py-1.5 rounded shadow-sm">
-            <div class="text-right">
-              <p class="text-xs font-mono font-bold text-retro-mustard truncate max-w-[150px]">
+            <a
+              routerLink="/perfil"
+              class="text-right group hover:opacity-90 transition-opacity"
+              title="Ver y editar Mi Perfil"
+            >
+              <p class="text-xs font-mono font-bold text-retro-mustard group-hover:text-retro-cyan transition-colors truncate max-w-[150px]">
                 {{ authServicio.perfil()?.nombre || authServicio.usuario()?.email }}
               </p>
               <p class="text-[10px] font-mono text-retro-cyan">
                 PTS: {{ authServicio.perfil()?.puntos_fidelidad ?? 0 }}
               </p>
-            </div>
+            </a>
             <a
               routerLink="/mis-entradas"
               class="px-2 py-1 bg-retro-surface hover:bg-zinc-800 text-retro-cyan hover:text-white text-[10px] font-mono uppercase font-bold rounded border border-retro-cyan/50 transition-all"

@@ -15,9 +15,13 @@
 
       <div class="text-xs font-mono text-retro-muted">
         @if (estaAutenticado()) {
-          <span class="text-retro-mustard font-bold">
+          <a
+            routerLink="/perfil"
+            class="text-retro-mustard font-bold hover:text-retro-cyan transition-colors"
+            title="Ver y editar Mi Perfil"
+          >
             Usuario: {{ perfil()?.nombre || authServicio.usuario()?.email }} (Socio Registrado)
-          </span>
+          </a>
         } @else {
           <span class="text-zinc-400">Usuario: Compra como Cliente Anónimo</span>
         }
@@ -196,7 +200,7 @@
 
       <div class="lg:col-span-5">
 
-        <div class="bg-[#f5efe1] text-zinc-950 font-mono p-6 sm:p-7 rounded-sm shadow-2xl border-t-8 border-b-8 border-dashed border-zinc-600 relative overflow-hidden select-none">
+        <div class="bg-[#f5efe1] text-zinc-950 font-mono p-4 sm:p-7 rounded-sm shadow-2xl border-t-8 border-b-8 border-dashed border-zinc-600 relative overflow-hidden select-none">
 
           <div class="absolute left-1 top-0 bottom-0 flex flex-col justify-around opacity-30 pointer-events-none">
             @for (h of [1,2,3,4,5,6,7,8]; track h) {

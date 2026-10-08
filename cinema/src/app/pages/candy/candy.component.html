@@ -27,6 +27,22 @@
             </span>
           }
         </button>
+        @if (authServicio.estaAutenticado()) {
+          <a
+            routerLink="/mis-entradas"
+            class="px-2.5 py-1 bg-retro-surface hover:bg-zinc-800 text-retro-cyan hover:text-white text-[10px] font-mono uppercase font-bold rounded border border-retro-cyan/50 transition-all hidden sm:inline-block"
+            title="Mis Entradas"
+          >
+            Mis Entradas
+          </a>
+          <a
+            routerLink="/perfil"
+            class="px-2.5 py-1 bg-retro-surface hover:bg-zinc-800 text-retro-mustard hover:text-white text-[10px] font-mono uppercase font-bold rounded border border-retro-mustard/60 transition-all hidden sm:inline-block"
+            title="Mi Perfil"
+          >
+            Mi Perfil
+          </a>
+        }
         <div class="text-xs font-mono text-right">
           @if (carritoServicio.butacasSeleccionadas().length > 0) {
             <span class="text-retro-cyan font-bold">

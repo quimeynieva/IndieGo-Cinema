@@ -187,16 +187,42 @@ $$ LANGUAGE sql SECURITY DEFINER STABLE;
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER AS $$
 BEGIN
-  INSERT INTO public.users_profiles (id, nombre, apellido, rol, created_at, updated_at)
+  INSERT INTO public.users_profiles (
+    id,
+    nombre,
+    apellido,
+    rol,
+    fecha_nacimiento,
+    sangre,
+    ojos,
+    vacaciones_dias,
+    puntos_fidelidad,
+    saldo_credito,
+    created_at,
+    updated_at
+  )
   VALUES (
     NEW.id,
     COALESCE(NEW.raw_user_meta_data->>'nombre', ''),
     COALESCE(NEW.raw_user_meta_data->>'apellido', ''),
     COALESCE(NEW.raw_user_meta_data->>'rol', 'cliente'),
+    NULLIF(NEW.raw_user_meta_data->>'fecha_nacimiento', '')::date,
+    NULLIF(NEW.raw_user_meta_data->>'sangre', ''),
+    NULLIF(NEW.raw_user_meta_data->>'ojos', ''),
+    COALESCE((NEW.raw_user_meta_data->>'vacaciones_dias')::integer, 0),
+    0,
+    0.00,
     NOW(),
     NOW()
   )
-  ON CONFLICT (id) DO NOTHING;
+  ON CONFLICT (id) DO UPDATE SET
+    nombre = COALESCE(NULLIF(EXCLUDED.nombre, ''), users_profiles.nombre),
+    apellido = COALESCE(NULLIF(EXCLUDED.apellido, ''), users_profiles.apellido),
+    fecha_nacimiento = COALESCE(EXCLUDED.fecha_nacimiento, users_profiles.fecha_nacimiento),
+    sangre = COALESCE(EXCLUDED.sangre, users_profiles.sangre),
+    ojos = COALESCE(EXCLUDED.ojos, users_profiles.ojos),
+    vacaciones_dias = COALESCE(EXCLUDED.vacaciones_dias, users_profiles.vacaciones_dias),
+    updated_at = NOW();
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
