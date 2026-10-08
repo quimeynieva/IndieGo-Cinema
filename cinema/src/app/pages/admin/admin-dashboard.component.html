@@ -1,25 +1,25 @@
 <div class="min-h-screen bg-retro-bg text-retro-text flex flex-col selection:bg-retro-fuchsia selection:text-white pb-20">
 
   <header class="bg-retro-surface/90 border-b border-retro-border sticky top-0 z-40 backdrop-blur-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <span class="px-2 py-0.5 bg-retro-orange text-white font-mono text-xs font-bold rounded uppercase shadow-neon-orange">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
+      <div class="flex items-center gap-2 sm:gap-3">
+        <span class="px-2 py-0.5 bg-retro-orange text-white font-mono text-[10px] sm:text-xs font-bold rounded uppercase shadow-neon-orange">
           ADMIN CONSOLE
         </span>
-        <h1 class="font-display font-black text-xl text-white uppercase tracking-tight">
-          Panel de Administración IndieGo
+        <h1 class="font-display font-black text-lg sm:text-xl text-white uppercase tracking-tight">
+          Panel de Administración
         </h1>
       </div>
 
-      <div class="flex items-center gap-4 text-xs font-mono">
-        <span class="text-retro-mustard">
+      <div class="flex items-center gap-3 text-xs font-mono flex-wrap">
+        <span class="text-retro-mustard truncate max-w-[150px] sm:max-w-none">
           Admin: {{ authServicio.perfil()?.nombre || 'Administrador General' }}
         </span>
-        <a routerLink="/empleado/validador" class="px-3 py-1 bg-emerald-950 text-emerald-300 border border-emerald-700 rounded hover:bg-emerald-900 transition-colors">
-          Terminal Portería ▶
+        <a routerLink="/empleado/validador" class="px-2.5 py-1 bg-emerald-950 text-emerald-300 border border-emerald-700 rounded hover:bg-emerald-900 transition-colors">
+          Portería ▶
         </a>
         <a routerLink="/" class="text-retro-muted hover:text-white transition-colors">
-          Ir al Inicio
+          Inicio
         </a>
       </div>
     </div>

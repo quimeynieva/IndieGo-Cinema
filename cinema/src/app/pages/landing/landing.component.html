@@ -1,148 +1,296 @@
 <div class="min-h-screen bg-retro-bg text-retro-text flex flex-col selection:bg-retro-fuchsia selection:text-white">
 
   <header class="bg-retro-surface/90 border-b border-retro-border sticky top-0 z-40 backdrop-blur-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex items-center justify-between gap-2 sm:gap-4">
 
-      <a routerLink="/" class="group flex items-center gap-2 select-none">
-        <div class="w-8 h-8 rounded bg-retro-mustard group-hover:bg-retro-fuchsia text-black group-hover:text-white shadow-neon-mustard group-hover:shadow-neon-fuchsia flex items-center justify-center font-display font-black text-lg group-hover:scale-105 transition-all duration-200">
-          ▶
-        </div>
-        <div>
-          <span class="font-display font-black text-2xl tracking-tight text-retro-text group-hover:text-retro-cyan transition-colors duration-200">
-            INDIE<span class="text-retro-mustard group-hover:text-retro-fuchsia transition-colors duration-200">GO</span>
-          </span>
-        </div>
-      </a>
+        <a routerLink="/" class="group flex items-center gap-2 select-none">
+          <div class="w-8 h-8 rounded bg-retro-mustard group-hover:bg-retro-fuchsia text-black group-hover:text-white shadow-neon-mustard group-hover:shadow-neon-fuchsia flex items-center justify-center font-display font-black text-lg group-hover:scale-105 transition-all duration-200">
+            ▶
+          </div>
+          <div>
+            <span class="font-display font-black text-2xl tracking-tight text-retro-text group-hover:text-retro-cyan transition-colors duration-200">
+              INDIE<span class="text-retro-mustard group-hover:text-retro-fuchsia transition-colors duration-200">GO</span>
+            </span>
+          </div>
+        </a>
 
-      <nav class="flex items-center gap-2 sm:gap-3 flex-wrap" aria-label="Menú principal">
-        @for (item of vhsMenu(); track item.id) {
-          @if (item.ruta) {
-            <a
-              [routerLink]="item.ruta"
-              class="px-4 py-2 rounded text-xs sm:text-sm font-display font-bold uppercase tracking-wider transition-all duration-150 border cursor-pointer"
-              [class.bg-retro-surfaceLight]="item.active"
-              [class.text-retro-cyan]="item.active"
-              [class.border-retro-cyan]="item.active"
-              [class.shadow-neon-cyan]="item.active"
-              [class.bg-transparent]="!item.active"
-              [class.text-retro-text]="!item.active"
-              [class.border-transparent]="!item.active"
-              [class.hover:border-zinc-700]="!item.active"
-              [class.hover:text-retro-mustard]="!item.active"
-            >
-              {{ item.label }}
-            </a>
-          } @else {
-            <button
-              (click)="selectMenu(item.id)"
-              class="px-4 py-2 rounded text-xs sm:text-sm font-display font-bold uppercase tracking-wider transition-all duration-150 border cursor-pointer"
-              [class.bg-retro-surfaceLight]="item.active"
-              [class.text-retro-cyan]="item.active"
-              [class.border-retro-cyan]="item.active"
-              [class.shadow-neon-cyan]="item.active"
-              [class.bg-transparent]="!item.active"
-              [class.text-retro-text]="!item.active"
-              [class.border-transparent]="!item.active"
-              [class.hover:border-zinc-700]="!item.active"
-              [class.hover:text-retro-mustard]="!item.active"
-            >
-              {{ item.label }}
-            </button>
+        <nav class="hidden md:flex items-center gap-2 sm:gap-3 flex-wrap" aria-label="Menú principal">
+          @for (item of vhsMenu(); track item.id) {
+            @if (item.ruta) {
+              <a
+                [routerLink]="item.ruta"
+                class="px-4 py-2 rounded text-xs sm:text-sm font-display font-bold uppercase tracking-wider transition-all duration-150 border cursor-pointer"
+                [class.bg-retro-surfaceLight]="item.active"
+                [class.text-retro-cyan]="item.active"
+                [class.border-retro-cyan]="item.active"
+                [class.shadow-neon-cyan]="item.active"
+                [class.bg-transparent]="!item.active"
+                [class.text-retro-text]="!item.active"
+                [class.border-transparent]="!item.active"
+                [class.hover:border-zinc-700]="!item.active"
+                [class.hover:text-retro-mustard]="!item.active"
+              >
+                {{ item.label }}
+              </a>
+            } @else {
+              <button
+                (click)="selectMenu(item.id)"
+                class="px-4 py-2 rounded text-xs sm:text-sm font-display font-bold uppercase tracking-wider transition-all duration-150 border cursor-pointer"
+                [class.bg-retro-surfaceLight]="item.active"
+                [class.text-retro-cyan]="item.active"
+                [class.border-retro-cyan]="item.active"
+                [class.shadow-neon-cyan]="item.active"
+                [class.bg-transparent]="!item.active"
+                [class.text-retro-text]="!item.active"
+                [class.border-transparent]="!item.active"
+                [class.hover:border-zinc-700]="!item.active"
+                [class.hover:text-retro-mustard]="!item.active"
+              >
+                {{ item.label }}
+              </button>
+            }
           }
-        }
-      </nav>
+        </nav>
 
-      <div class="flex items-center gap-3">
-        @if (authServicio.estaAutenticado()) {
-          <div class="flex items-center gap-2 sm:gap-3 bg-retro-surfaceLight border border-zinc-700/80 px-2.5 py-1.5 rounded shadow-sm flex-wrap">
-            <a
-              routerLink="/perfil"
-              class="text-right group hover:opacity-90 transition-opacity"
-              title="Ver y editar Mi Perfil"
-            >
-              <p class="text-xs font-mono font-bold text-retro-mustard group-hover:text-retro-cyan transition-colors truncate max-w-[130px] sm:max-w-[160px]">
-                {{ authServicio.perfil()?.nombre || authServicio.usuario()?.email }}
-              </p>
-              <p class="text-[10px] font-mono text-retro-cyan">
-                PTS: {{ authServicio.perfil()?.puntos_fidelidad ?? 0 }} | ${{ authServicio.perfil()?.saldo_credito ?? 0 }}
-              </p>
-            </a>
-            <a
-              routerLink="/mis-entradas"
-              class="px-2.5 py-1 bg-retro-surface hover:bg-zinc-800 text-retro-cyan hover:text-white text-[10px] font-mono uppercase font-bold rounded border border-retro-cyan/50 hover:border-retro-cyan transition-all flex items-center gap-1 shadow-sm"
-              title="Historial de Compras & Mis Entradas QR"
-            >
-              <span>Mis Entradas</span>
-            </a>
-            <button
-              type="button"
-              (click)="carritoServicio.abrirModalTicket()"
-              class="px-2.5 py-1 bg-retro-surface hover:bg-zinc-800 text-retro-mustard hover:text-white text-[10px] font-mono uppercase font-bold rounded border border-retro-mustard/60 hover:border-retro-mustard transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
-              title="Ver Ticket de Compra / Carrito"
-            >
-              <span>Ticket Compra</span>
-              @if (carritoServicio.totalItems() > 0) {
-                <span class="px-1.5 py-0.2 rounded-full bg-retro-orange text-white text-[9px] font-bold">
-                  {{ carritoServicio.totalItems() }}
-                </span>
-              }
-            </button>
-            @if (authServicio.rolActual() === 'admin') {
+        <div class="hidden md:flex items-center gap-3">
+          @if (authServicio.estaAutenticado()) {
+            <div class="flex items-center gap-2 sm:gap-3 bg-retro-surfaceLight border border-zinc-700/80 px-2.5 py-1.5 rounded shadow-sm flex-wrap">
               <a
-                routerLink="/admin"
-                class="px-2 py-1 bg-retro-orange hover:bg-orange-600 text-white text-[10px] font-mono uppercase font-bold rounded border border-amber-500 shadow-neon-orange transition-all"
-                title="Panel de Administración"
+                routerLink="/perfil"
+                class="text-right group hover:opacity-90 transition-opacity"
+                title="Ver y editar Mi Perfil"
               >
-                Admin
+                <p class="text-xs font-mono font-bold text-retro-mustard group-hover:text-retro-cyan transition-colors truncate max-w-[130px] sm:max-w-[160px]">
+                  {{ authServicio.perfil()?.nombre || authServicio.usuario()?.email }}
+                </p>
+                <p class="text-[10px] font-mono text-retro-cyan">
+                  PTS: {{ authServicio.perfil()?.puntos_fidelidad ?? 0 }} | ${{ authServicio.perfil()?.saldo_credito ?? 0 }}
+                </p>
               </a>
-            }
-            @if (authServicio.rolActual() === 'empleado' || authServicio.rolActual() === 'admin') {
               <a
-                routerLink="/empleado/validador"
-                class="px-2 py-1 bg-emerald-950 hover:bg-emerald-900 text-emerald-300 text-[10px] font-mono uppercase font-bold rounded border border-emerald-700 transition-all"
-                title="Terminal de Validación QR"
+                routerLink="/mis-entradas"
+                class="px-2.5 py-1 bg-retro-surface hover:bg-zinc-800 text-retro-cyan hover:text-white text-[10px] font-mono uppercase font-bold rounded border border-retro-cyan/50 hover:border-retro-cyan transition-all flex items-center gap-1 shadow-sm"
+                title="Historial de Compras & Mis Entradas QR"
               >
-                Portería
+                <span>Mis Entradas</span>
               </a>
-            }
-            <button
-              (click)="logout()"
-              title="Cerrar sesión"
-              class="px-2.5 py-1 bg-retro-red/80 hover:bg-retro-red text-white text-[11px] font-mono uppercase font-bold rounded border border-red-900 transition-colors cursor-pointer"
-            >
-              Salir
-            </button>
-          </div>
-        } @else {
-          <div class="flex items-center gap-2">
-            <button
-              type="button"
-              (click)="carritoServicio.abrirModalTicket()"
-              class="px-2.5 py-1 bg-retro-surface hover:bg-zinc-800 text-retro-mustard hover:text-white text-[10px] font-mono uppercase font-bold rounded border border-retro-mustard/60 hover:border-retro-mustard transition-all flex items-center gap-1.5 shadow-sm cursor-pointer mr-1"
-              title="Ver Ticket de Compra / Carrito"
-            >
-              <span>Ticket Compra</span>
-              @if (carritoServicio.totalItems() > 0) {
-                <span class="px-1.5 py-0.2 rounded-full bg-retro-orange text-white text-[9px] font-bold">
-                  {{ carritoServicio.totalItems() }}
-                </span>
+              <button
+                type="button"
+                (click)="carritoServicio.abrirModalTicket()"
+                class="px-2.5 py-1 bg-retro-surface hover:bg-zinc-800 text-retro-mustard hover:text-white text-[10px] font-mono uppercase font-bold rounded border border-retro-mustard/60 hover:border-retro-mustard transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
+                title="Ver Ticket de Compra / Carrito"
+              >
+                <span>Ticket Compra</span>
+                @if (carritoServicio.totalItems() > 0) {
+                  <span class="px-1.5 py-0.2 rounded-full bg-retro-orange text-white text-[9px] font-bold">
+                    {{ carritoServicio.totalItems() }}
+                  </span>
+                }
+              </button>
+              @if (authServicio.rolActual() === 'admin') {
+                <a
+                  routerLink="/admin"
+                  class="px-2 py-1 bg-retro-orange hover:bg-orange-600 text-white text-[10px] font-mono uppercase font-bold rounded border border-amber-500 shadow-neon-orange transition-all"
+                  title="Panel de Administración"
+                >
+                  Admin
+                </a>
               }
-            </button>
-            <a
-              routerLink="/login"
-              class="px-3.5 py-1.5 rounded text-xs font-display font-bold uppercase tracking-wider text-retro-text bg-retro-surfaceLight hover:bg-zinc-800 border border-zinc-700 hover:border-retro-cyan hover:text-retro-cyan transition-all"
-            >
-              Ingresar
-            </a>
-            <a
-              routerLink="/registro"
-              class="px-3.5 py-1.5 rounded text-xs font-display font-bold uppercase tracking-wider text-white bg-retro-orange hover:bg-orange-600 border border-amber-500 shadow-neon-orange transition-all"
-            >
-              Afiliarse
-            </a>
-          </div>
-        }
+              @if (authServicio.rolActual() === 'empleado' || authServicio.rolActual() === 'admin') {
+                <a
+                  routerLink="/empleado/validador"
+                  class="px-2 py-1 bg-emerald-950 hover:bg-emerald-900 text-emerald-300 text-[10px] font-mono uppercase font-bold rounded border border-emerald-700 transition-all"
+                  title="Terminal de Validación QR"
+                >
+                  Portería
+                </a>
+              }
+              <button
+                (click)="logout()"
+                title="Cerrar sesión"
+                class="px-2.5 py-1 bg-retro-red/80 hover:bg-retro-red text-white text-[11px] font-mono uppercase font-bold rounded border border-red-900 transition-colors cursor-pointer"
+              >
+                Salir
+              </button>
+            </div>
+          } @else {
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                (click)="carritoServicio.abrirModalTicket()"
+                class="px-2.5 py-1 bg-retro-surface hover:bg-zinc-800 text-retro-mustard hover:text-white text-[10px] font-mono uppercase font-bold rounded border border-retro-mustard/60 hover:border-retro-mustard transition-all flex items-center gap-1.5 shadow-sm cursor-pointer mr-1"
+                title="Ver Ticket de Compra / Carrito"
+              >
+                <span>Ticket Compra</span>
+                @if (carritoServicio.totalItems() > 0) {
+                  <span class="px-1.5 py-0.2 rounded-full bg-retro-orange text-white text-[9px] font-bold">
+                    {{ carritoServicio.totalItems() }}
+                  </span>
+                }
+              </button>
+              <a
+                routerLink="/login"
+                class="px-3.5 py-1.5 rounded text-xs font-display font-bold uppercase tracking-wider text-retro-text bg-retro-surfaceLight hover:bg-zinc-800 border border-zinc-700 hover:border-retro-cyan hover:text-retro-cyan transition-all"
+              >
+                Ingresar
+              </a>
+              <a
+                routerLink="/registro"
+                class="px-3.5 py-1.5 rounded text-xs font-display font-bold uppercase tracking-wider text-white bg-retro-orange hover:bg-orange-600 border border-amber-500 shadow-neon-orange transition-all"
+              >
+                Afiliarse
+              </a>
+            </div>
+          }
+        </div>
+
+        <div class="flex md:hidden items-center gap-2">
+          <button
+            type="button"
+            (click)="carritoServicio.abrirModalTicket()"
+            class="px-2.5 py-1 bg-retro-surface hover:bg-zinc-800 text-retro-mustard hover:text-white text-[10px] font-mono uppercase font-bold rounded border border-retro-mustard/60 hover:border-retro-mustard transition-all flex items-center gap-1 shadow-sm cursor-pointer"
+            title="Ver Ticket de Compra / Carrito"
+          >
+            <span>Ticket</span>
+            @if (carritoServicio.totalItems() > 0) {
+              <span class="px-1.5 py-0.2 rounded-full bg-retro-orange text-white text-[9px] font-bold">
+                {{ carritoServicio.totalItems() }}
+              </span>
+            }
+          </button>
+          <button
+            type="button"
+            (click)="alternarMenuMovil()"
+            class="px-2.5 py-1.5 bg-retro-surfaceLight hover:bg-zinc-800 text-retro-mustard hover:text-white text-xs font-mono font-bold uppercase rounded border border-zinc-700 transition-colors flex items-center gap-1 cursor-pointer"
+            aria-label="Abrir menú"
+          >
+            @if (menuMovilAbierto()) {
+              <span>[X]</span>
+            } @else {
+              <span class="inline-flex flex-col gap-0.5 justify-center w-3 h-2.5">
+                <span class="h-0.5 w-full bg-current rounded-xs"></span>
+                <span class="h-0.5 w-full bg-current rounded-xs"></span>
+                <span class="h-0.5 w-full bg-current rounded-xs"></span>
+              </span>
+            }
+            <span class="text-[10px]">MENÚ</span>
+          </button>
+        </div>
+
       </div>
+
+      @if (menuMovilAbierto()) {
+        <div class="md:hidden border-t border-zinc-800 mt-3 pt-3 pb-2 space-y-3">
+          <nav class="grid grid-cols-2 gap-2" aria-label="Menú móvil">
+            @for (item of vhsMenu(); track item.id) {
+              @if (item.ruta) {
+                <a
+                  [routerLink]="item.ruta"
+                  (click)="cerrarMenuMovil()"
+                  class="px-3 py-2 text-center rounded text-xs font-display font-bold uppercase tracking-wider border cursor-pointer"
+                  [class.bg-retro-surfaceLight]="item.active"
+                  [class.text-retro-cyan]="item.active"
+                  [class.border-retro-cyan]="item.active"
+                  [class.shadow-neon-cyan]="item.active"
+                  [class.bg-retro-surface]="!item.active"
+                  [class.text-retro-text]="!item.active"
+                  [class.border-zinc-800]="!item.active"
+                >
+                  {{ item.label }}
+                </a>
+              } @else {
+                <button
+                  (click)="selectMenu(item.id); cerrarMenuMovil()"
+                  class="px-3 py-2 text-center rounded text-xs font-display font-bold uppercase tracking-wider border cursor-pointer"
+                  [class.bg-retro-surfaceLight]="item.active"
+                  [class.text-retro-cyan]="item.active"
+                  [class.border-retro-cyan]="item.active"
+                  [class.shadow-neon-cyan]="item.active"
+                  [class.bg-retro-surface]="!item.active"
+                  [class.text-retro-text]="!item.active"
+                  [class.border-zinc-800]="!item.active"
+                >
+                  {{ item.label }}
+                </button>
+              }
+            }
+          </nav>
+
+          <div class="pt-2 border-t border-zinc-800/80">
+            @if (authServicio.estaAutenticado()) {
+              <div class="bg-retro-surfaceLight border border-zinc-700/80 p-3 rounded space-y-2">
+                <div class="flex items-center justify-between text-[11px] font-mono">
+                  <span class="text-retro-mustard uppercase font-bold truncate max-w-[160px]">
+                    {{ authServicio.perfil()?.nombre || authServicio.usuario()?.email }}
+                  </span>
+                  <span class="text-retro-cyan">
+                    PTS: {{ authServicio.perfil()?.puntos_fidelidad ?? 0 }} | ${{ authServicio.perfil()?.saldo_credito ?? 0 }}
+                  </span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                  <a
+                    routerLink="/perfil"
+                    (click)="cerrarMenuMovil()"
+                    class="py-2 text-center bg-retro-surface hover:bg-zinc-800 text-retro-mustard hover:text-white text-xs font-mono uppercase font-bold rounded border border-retro-mustard/60 transition-colors"
+                  >
+                    Mi Perfil
+                  </a>
+                  <a
+                    routerLink="/mis-entradas"
+                    (click)="cerrarMenuMovil()"
+                    class="py-2 text-center bg-retro-surface hover:bg-zinc-800 text-retro-cyan hover:text-white text-xs font-mono uppercase font-bold rounded border border-retro-cyan/50 transition-colors"
+                  >
+                    Mis Entradas
+                  </a>
+                </div>
+                @if (authServicio.rolActual() === 'admin') {
+                  <a
+                    routerLink="/admin"
+                    (click)="cerrarMenuMovil()"
+                    class="block py-1.5 text-center bg-retro-orange hover:bg-orange-600 text-white text-xs font-mono uppercase font-bold rounded border border-amber-500 shadow-neon-orange transition-colors"
+                  >
+                    Panel de Administración
+                  </a>
+                }
+                @if (authServicio.rolActual() === 'empleado' || authServicio.rolActual() === 'admin') {
+                  <a
+                    routerLink="/empleado/validador"
+                    (click)="cerrarMenuMovil()"
+                    class="block py-1.5 text-center bg-emerald-950 hover:bg-emerald-900 text-emerald-300 text-xs font-mono uppercase font-bold rounded border border-emerald-700 transition-colors"
+                  >
+                    Portería / Validador QR
+                  </a>
+                }
+                <button
+                  (click)="logout()"
+                  class="w-full py-1.5 bg-retro-red/80 hover:bg-retro-red text-white text-xs font-mono uppercase font-bold rounded border border-red-900 transition-colors cursor-pointer"
+                >
+                  Cerrar Sesión
+                </button>
+              </div>
+            } @else {
+              <div class="grid grid-cols-2 gap-2">
+                <a
+                  routerLink="/login"
+                  (click)="cerrarMenuMovil()"
+                  class="py-2 text-center bg-retro-surfaceLight hover:bg-zinc-800 text-retro-text hover:text-retro-cyan text-xs font-display font-bold uppercase rounded border border-zinc-700 transition-colors"
+                >
+                  Ingresar
+                </a>
+                <a
+                  routerLink="/registro"
+                  (click)="cerrarMenuMovil()"
+                  class="py-2 text-center bg-retro-orange hover:bg-orange-600 text-white text-xs font-display font-bold uppercase rounded border border-amber-500 shadow-neon-orange transition-colors"
+                >
+                  Afiliarse
+                </a>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
     </div>
   </header>
 

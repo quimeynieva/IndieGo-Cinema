@@ -110,7 +110,18 @@ export class PerfilComponent implements OnInit {
     }
   }
 
+  readonly menuMovilAbierto = signal<boolean>(false);
+
+  alternarMenuMovil(): void {
+    this.menuMovilAbierto.update((v) => !v);
+  }
+
+  cerrarMenuMovil(): void {
+    this.menuMovilAbierto.set(false);
+  }
+
   async logout(): Promise<void> {
+    this.menuMovilAbierto.set(false);
     await this.authServicio.cerrarSesion();
   }
 }

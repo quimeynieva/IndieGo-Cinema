@@ -15,8 +15,8 @@
       </div>
     </div>
 
-    <div class="flex items-center gap-3 text-xs">
-      <span class="text-emerald-600">STAFF: {{ authServicio.perfil()?.nombre || 'Empleado de Sala' }}</span>
+    <div class="flex items-center gap-3 text-xs flex-wrap">
+      <span class="text-emerald-600 truncate max-w-[140px] sm:max-w-none">STAFF: {{ authServicio.perfil()?.nombre || 'Empleado de Sala' }}</span>
       <a routerLink="/" class="px-2.5 py-1 bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 border border-emerald-700 rounded transition-colors">
         ◀ Salir
       </a>

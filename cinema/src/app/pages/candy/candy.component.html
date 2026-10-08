@@ -1,58 +1,192 @@
 <div class="min-h-screen bg-retro-bg text-retro-text flex flex-col selection:bg-retro-fuchsia selection:text-white pb-28">
 
   <header class="bg-retro-surface/90 border-b border-retro-border sticky top-0 z-40 backdrop-blur-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <a routerLink="/" class="text-xs font-mono uppercase text-retro-mustard hover:text-white flex items-center gap-1.5 transition-colors">
-          <span>◀</span>
-          <span>Volver al Cine</span>
-        </a>
-        <span class="text-zinc-700">/</span>
-        <span class="font-display font-bold text-sm text-retro-mustard uppercase">
-          Candy Bar & Videoclub Snacks
-        </span>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex items-center justify-between gap-2 sm:gap-4">
+
+        <div class="flex items-center gap-3">
+          <a routerLink="/" class="text-xs font-mono uppercase text-retro-mustard hover:text-white flex items-center gap-1.5 transition-colors">
+            <span>◀</span>
+            <span class="hidden sm:inline">Volver al Cine</span>
+            <span class="sm:hidden">Cine</span>
+          </a>
+          <span class="text-zinc-700">/</span>
+          <span class="font-display font-bold text-sm sm:text-base text-retro-mustard uppercase">
+            Candy Bar & Snacks
+          </span>
+        </div>
+
+        <div class="hidden md:flex items-center gap-3">
+          <button
+            type="button"
+            (click)="carritoServicio.abrirModalTicket()"
+            class="px-2.5 py-1 bg-retro-surface hover:bg-zinc-800 text-retro-mustard hover:text-white text-[10px] font-mono uppercase font-bold rounded border border-retro-mustard/60 hover:border-retro-mustard transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
+            title="Ver Ticket de Compra / Carrito"
+          >
+            <span>Ticket Compra</span>
+            @if (carritoServicio.totalItems() > 0) {
+              <span class="px-1.5 py-0.2 rounded-full bg-retro-orange text-white text-[9px] font-bold">
+                {{ carritoServicio.totalItems() }}
+              </span>
+            }
+          </button>
+          @if (authServicio.estaAutenticado()) {
+            <a
+              routerLink="/mis-entradas"
+              class="px-2.5 py-1 bg-retro-surface hover:bg-zinc-800 text-retro-cyan hover:text-white text-[10px] font-mono uppercase font-bold rounded border border-retro-cyan/50 transition-all"
+              title="Mis Entradas"
+            >
+              Mis Entradas
+            </a>
+            <a
+              routerLink="/perfil"
+              class="px-2.5 py-1 bg-retro-surface hover:bg-zinc-800 text-retro-mustard hover:text-white text-[10px] font-mono uppercase font-bold rounded border border-retro-mustard/60 transition-all"
+              title="Mi Perfil"
+            >
+              Mi Perfil
+            </a>
+            <button
+              (click)="logout()"
+              class="px-2 py-0.5 bg-retro-red/80 hover:bg-retro-red text-white text-[10px] font-mono uppercase font-bold rounded border border-red-900 transition-colors cursor-pointer"
+            >
+              Salir
+            </button>
+          } @else {
+            <a
+              routerLink="/login"
+              class="px-3 py-1 bg-retro-surfaceLight text-retro-text text-xs font-display font-bold uppercase rounded border border-zinc-700 hover:border-retro-cyan hover:text-retro-cyan transition-all"
+            >
+              Ingresar
+            </a>
+          }
+          <div class="text-xs font-mono text-right">
+            @if (carritoServicio.butacasSeleccionadas().length > 0) {
+              <span class="text-retro-cyan font-bold">
+                {{ carritoServicio.butacasSeleccionadas().length }} butacas en pedido
+              </span>
+            } @else {
+              <span class="text-zinc-500">Exclusivo Candy Bar</span>
+            }
+          </div>
+        </div>
+
+        <div class="flex md:hidden items-center gap-2">
+          <button
+            type="button"
+            (click)="carritoServicio.abrirModalTicket()"
+            class="px-2.5 py-1 bg-retro-surface hover:bg-zinc-800 text-retro-mustard hover:text-white text-[10px] font-mono uppercase font-bold rounded border border-retro-mustard/60 hover:border-retro-mustard transition-all flex items-center gap-1 shadow-sm cursor-pointer"
+            title="Ver Ticket de Compra / Carrito"
+          >
+            <span>Ticket</span>
+            @if (carritoServicio.totalItems() > 0) {
+              <span class="px-1.5 py-0.2 rounded-full bg-retro-orange text-white text-[9px] font-bold">
+                {{ carritoServicio.totalItems() }}
+              </span>
+            }
+          </button>
+          <button
+            type="button"
+            (click)="alternarMenuMovil()"
+            class="px-2.5 py-1.5 bg-retro-surfaceLight hover:bg-zinc-800 text-retro-mustard hover:text-white text-xs font-mono font-bold uppercase rounded border border-zinc-700 transition-colors flex items-center gap-1 cursor-pointer"
+            aria-label="Abrir menú"
+          >
+            @if (menuMovilAbierto()) {
+              <span>[X]</span>
+            } @else {
+              <span class="inline-flex flex-col gap-0.5 justify-center w-3 h-2.5">
+                <span class="h-0.5 w-full bg-current rounded-xs"></span>
+                <span class="h-0.5 w-full bg-current rounded-xs"></span>
+                <span class="h-0.5 w-full bg-current rounded-xs"></span>
+              </span>
+            }
+            <span class="text-[10px]">MENÚ</span>
+          </button>
+        </div>
+
       </div>
 
-      <div class="flex items-center gap-3">
-        <button
-          type="button"
-          (click)="carritoServicio.abrirModalTicket()"
-          class="px-2.5 py-1 bg-retro-surface hover:bg-zinc-800 text-retro-mustard hover:text-white text-[10px] font-mono uppercase font-bold rounded border border-retro-mustard/60 hover:border-retro-mustard transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
-          title="Ver Ticket de Compra / Carrito"
-        >
-          <span>Ticket Compra</span>
-          @if (carritoServicio.totalItems() > 0) {
-            <span class="px-1.5 py-0.2 rounded-full bg-retro-orange text-white text-[9px] font-bold">
-              {{ carritoServicio.totalItems() }}
-            </span>
-          }
-        </button>
-        @if (authServicio.estaAutenticado()) {
-          <a
-            routerLink="/mis-entradas"
-            class="px-2.5 py-1 bg-retro-surface hover:bg-zinc-800 text-retro-cyan hover:text-white text-[10px] font-mono uppercase font-bold rounded border border-retro-cyan/50 transition-all hidden sm:inline-block"
-            title="Mis Entradas"
-          >
-            Mis Entradas
-          </a>
-          <a
-            routerLink="/perfil"
-            class="px-2.5 py-1 bg-retro-surface hover:bg-zinc-800 text-retro-mustard hover:text-white text-[10px] font-mono uppercase font-bold rounded border border-retro-mustard/60 transition-all hidden sm:inline-block"
-            title="Mi Perfil"
-          >
-            Mi Perfil
-          </a>
-        }
-        <div class="text-xs font-mono text-right">
-          @if (carritoServicio.butacasSeleccionadas().length > 0) {
-            <span class="text-retro-cyan font-bold">
-              {{ carritoServicio.butacasSeleccionadas().length }} butacas en pedido
-            </span>
-          } @else {
-            <span class="text-zinc-500 hidden sm:inline-block">Sin butacas (Compra exclusiva Candy Bar)</span>
-          }
+      @if (menuMovilAbierto()) {
+        <div class="md:hidden border-t border-zinc-800 mt-3 pt-3 pb-2 space-y-3">
+          <nav class="grid grid-cols-3 gap-2" aria-label="Navegación móvil">
+            <a
+              routerLink="/"
+              (click)="cerrarMenuMovil()"
+              class="py-2 text-center rounded text-xs font-mono uppercase font-bold bg-retro-surface text-retro-text border border-zinc-800"
+            >
+              Cartelera
+            </a>
+            <a
+              routerLink="/catalogo"
+              (click)="cerrarMenuMovil()"
+              class="py-2 text-center rounded text-xs font-mono uppercase font-bold bg-retro-surface text-retro-text border border-zinc-800"
+            >
+              Catálogo
+            </a>
+            <a
+              routerLink="/promociones"
+              (click)="cerrarMenuMovil()"
+              class="py-2 text-center rounded text-xs font-mono uppercase font-bold bg-retro-surface text-retro-text border border-zinc-800"
+            >
+              Promos
+            </a>
+          </nav>
+
+          <div class="pt-2 border-t border-zinc-800/80">
+            @if (authServicio.estaAutenticado()) {
+              <div class="bg-retro-surfaceLight border border-zinc-700/80 p-3 rounded space-y-2">
+                <div class="flex items-center justify-between text-[11px] font-mono">
+                  <span class="text-retro-mustard uppercase font-bold truncate max-w-[160px]">
+                    {{ authServicio.perfil()?.nombre || authServicio.usuario()?.email }}
+                  </span>
+                  <span class="text-retro-cyan">
+                    PTS: {{ authServicio.perfil()?.puntos_fidelidad ?? 0 }}
+                  </span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                  <a
+                    routerLink="/perfil"
+                    (click)="cerrarMenuMovil()"
+                    class="py-2 text-center bg-retro-surface hover:bg-zinc-800 text-retro-mustard hover:text-white text-xs font-mono uppercase font-bold rounded border border-retro-mustard/60 transition-colors"
+                  >
+                    Mi Perfil
+                  </a>
+                  <a
+                    routerLink="/mis-entradas"
+                    (click)="cerrarMenuMovil()"
+                    class="py-2 text-center bg-retro-surface hover:bg-zinc-800 text-retro-cyan hover:text-white text-xs font-mono uppercase font-bold rounded border border-retro-cyan/50 transition-colors"
+                  >
+                    Mis Entradas
+                  </a>
+                </div>
+                <button
+                  (click)="logout()"
+                  class="w-full py-1.5 bg-retro-red/80 hover:bg-retro-red text-white text-xs font-mono uppercase font-bold rounded border border-red-900 transition-colors cursor-pointer"
+                >
+                  Cerrar Sesión
+                </button>
+              </div>
+            } @else {
+              <div class="grid grid-cols-2 gap-2">
+                <a
+                  routerLink="/login"
+                  (click)="cerrarMenuMovil()"
+                  class="py-2 text-center bg-retro-surfaceLight hover:bg-zinc-800 text-retro-text hover:text-retro-cyan text-xs font-display font-bold uppercase rounded border border-zinc-700 transition-colors"
+                >
+                  Ingresar
+                </a>
+                <a
+                  routerLink="/registro"
+                  (click)="cerrarMenuMovil()"
+                  class="py-2 text-center bg-retro-orange hover:bg-orange-600 text-white text-xs font-display font-bold uppercase rounded border border-amber-500 shadow-neon-orange transition-colors"
+                >
+                  Afiliarse
+                </a>
+              </div>
+            }
+          </div>
         </div>
-      </div>
+      }
+
     </div>
   </header>
 

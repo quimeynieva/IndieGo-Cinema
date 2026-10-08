@@ -1,35 +1,35 @@
 <div class="min-h-screen bg-retro-bg text-retro-text flex flex-col selection:bg-retro-fuchsia selection:text-white pb-16">
 
   <header class="no-print bg-retro-surface/90 border-b border-retro-border sticky top-0 z-40 backdrop-blur-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
       <div class="flex items-center gap-2">
         <span class="w-3 h-3 rounded-full bg-emerald-500 animate-pulse"></span>
-        <span class="font-display font-black text-xl text-white uppercase tracking-tight">
+        <span class="font-display font-black text-lg sm:text-xl text-white uppercase tracking-tight">
           ¡Transacción Aprobada con Éxito!
         </span>
       </div>
 
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
         <button
           type="button"
           (click)="imprimir()"
-          class="px-3.5 py-1.5 bg-retro-surfaceLight hover:bg-zinc-800 text-retro-cyan text-xs font-mono font-bold uppercase rounded border border-zinc-700 hover:border-retro-cyan transition-all cursor-pointer flex items-center gap-1.5"
+          class="px-3 py-1.5 bg-retro-surfaceLight hover:bg-zinc-800 text-retro-cyan text-xs font-mono font-bold uppercase rounded border border-zinc-700 hover:border-retro-cyan transition-all cursor-pointer flex items-center gap-1.5"
         >
           <span>Imprimir Ticket</span>
         </button>
 
         <a
           routerLink="/mis-entradas"
-          class="px-3.5 py-1.5 bg-retro-surfaceLight hover:bg-zinc-800 text-retro-cyan text-xs font-mono font-bold uppercase rounded border border-zinc-700 hover:border-retro-cyan transition-all"
+          class="px-3 py-1.5 bg-retro-surfaceLight hover:bg-zinc-800 text-retro-cyan text-xs font-mono font-bold uppercase rounded border border-zinc-700 hover:border-retro-cyan transition-all"
         >
           Mis Entradas
         </a>
 
         <a
           routerLink="/"
-          class="px-3.5 py-1.5 bg-retro-orange hover:bg-orange-600 text-white text-xs font-display font-bold uppercase rounded border border-amber-500 shadow-neon-orange transition-all"
+          class="px-3 py-1.5 bg-retro-orange hover:bg-orange-600 text-white text-xs font-display font-bold uppercase rounded border border-amber-500 shadow-neon-orange transition-all"
         >
-          Volver a Cartelera ▶
+          Cartelera ▶
         </a>
       </div>
     </div>
