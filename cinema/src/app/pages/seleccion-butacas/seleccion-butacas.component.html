@@ -1,0 +1,294 @@
+<div class="min-h-screen bg-retro-bg text-retro-text flex flex-col selection:bg-retro-fuchsia selection:text-white pb-28">
+
+  <header class="bg-retro-surface/90 border-b border-retro-border sticky top-0 z-40 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <a [routerLink]="['/pelicula', pelicula()?.id || '']" class="text-xs font-mono uppercase text-retro-mustard hover:text-white flex items-center gap-1.5 transition-colors">
+          <span>◀</span>
+          <span>Volver a la Película</span>
+        </a>
+        <span class="text-zinc-700">/</span>
+        <span class="font-display font-bold text-sm text-retro-cyan uppercase">
+          Selección de Butacas en Tiempo Real
+        </span>
+      </div>
+
+      @if (funcion(); as fn) {
+        <div class="text-right text-xs font-mono">
+          <span class="text-white font-bold">{{ pelicula()?.titulo }}</span>
+          <span class="text-retro-muted ml-2">({{ fn.fecha_hora_inicio | date:'dd/MM' }} • {{ fn.fecha_hora_inicio | date:'HH:mm' }} hs • {{ fn.sala?.nombre || 'Sala 1' }})</span>
+        </div>
+      }
+    </div>
+  </header>
+
+  <div class="film-strip-border" aria-hidden="true"></div>
+
+  <main class="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8 py-6 flex-1 w-full">
+
+    @if (cargando()) {
+      <div class="py-24 text-center font-mono text-sm text-retro-mustard animate-pulse">
+        <span>◷ CONECTANDO CON SUPABASE REALTIME & CARGANDO SALA...</span>
+      </div>
+    } @else {
+
+      <div class="w-full max-w-4xl mx-auto mb-10 text-center">
+        <div class="relative py-2">
+          <div class="h-2.5 bg-gradient-to-r from-transparent via-retro-cyan to-transparent rounded-full opacity-80 shadow-[0_0_20px_#06b6d4]"></div>
+          <div class="h-10 bg-gradient-to-b from-retro-cyan/15 to-transparent rounded-t-3xl mt-1 border-t border-retro-cyan/40 flex items-center justify-center">
+            <span class="text-[11px] font-mono uppercase tracking-[0.3em] text-retro-cyan font-bold">
+              PANTALLA DE PROYECCIÓN 35mm </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-retro-surface border border-zinc-800 rounded-lg p-3 sm:p-4 mb-8 max-w-4xl mx-auto flex flex-wrap items-center justify-around gap-3 text-xs font-mono">
+        <div class="flex items-center gap-2">
+          <span class="w-4 h-4 rounded bg-retro-orange/30 border border-retro-orange/80"></span>
+          <span class="text-zinc-300">Estándar (${{ funcion()?.precio_base }})</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-4 h-4 rounded bg-retro-cyan/25 border-2 border-retro-cyan shadow-neon-cyan"></span>
+          <span class="text-retro-cyan font-bold">Accesible / Discapacidad</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-4 h-4 rounded bg-retro-fuchsia/25 border-2 border-retro-fuchsia shadow-neon-fuchsia"></span>
+          <span class="text-retro-fuchsia font-bold">VIP (+25%)</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-4 h-4 rounded bg-retro-mustard border-2 border-amber-300 shadow-neon-mustard"></span>
+          <span class="text-amber-300 font-bold">Seleccionada</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-4 h-4 rounded bg-zinc-900 border border-zinc-800 opacity-40"></span>
+          <span class="text-zinc-500">Ocupada / Bloqueada</span>
+        </div>
+      </div>
+
+      <div class="bg-retro-surface/95 border border-zinc-800 rounded-xl p-4 sm:p-6 overflow-x-auto shadow-vhs-case max-w-5xl mx-auto">
+        <div class="min-w-[850px] space-y-2">
+
+          @for (fila of matrizFilas(); track fila.fila) {
+            <div
+              class="flex items-center justify-between gap-3 py-1 px-2 rounded transition-colors"
+              [class.bg-retro-cyan/5]="fila.esDiscapacidad"
+              [class.bg-retro-fuchsia/5]="fila.esVip"
+            >
+
+              <span
+                class="w-20 font-mono text-[11px] font-bold text-left shrink-0"
+                [class.text-retro-cyan]="fila.esDiscapacidad"
+                [class.text-retro-fuchsia]="fila.esVip"
+                [class.text-retro-muted]="!fila.esDiscapacidad && !fila.esVip"
+              >
+                {{ fila.etiqueta }}
+              </span>
+
+              <div class="flex items-center justify-center gap-5 flex-1">
+
+                <div class="flex items-center gap-1">
+                  @for (butaca of fila.bloque1; track butaca.id) {
+                    <button
+                      type="button"
+                      [title]="'Fila ' + butaca.fila + ' - Butaca ' + butaca.columna + ' (' + butaca.tipo + ' - $' + butaca.precio + ')'"
+                      [disabled]="butaca.estado === 'ocupada'"
+                      (click)="seleccionarButaca(butaca)"
+                      class="w-5 h-6 rounded-t-sm flex items-center justify-center text-[9px] font-mono transition-all duration-150 cursor-pointer border select-none"
+                      [class.bg-retro-mustard]="butaca.estado === 'seleccionada'"
+                      [class.border-amber-300]="butaca.estado === 'seleccionada'"
+                      [class.text-black]="butaca.estado === 'seleccionada'"
+                      [class.font-black]="butaca.estado === 'seleccionada'"
+                      [class.scale-110]="butaca.estado === 'seleccionada'"
+                      [class.shadow-neon-mustard]="butaca.estado === 'seleccionada'"
+
+                      [class.bg-zinc-900]="butaca.estado === 'ocupada'"
+                      [class.border-zinc-800]="butaca.estado === 'ocupada'"
+                      [class.text-zinc-700]="butaca.estado === 'ocupada'"
+                      [class.opacity-30]="butaca.estado === 'ocupada'"
+                      [class.cursor-not-allowed]="butaca.estado === 'ocupada'"
+
+                      [class.bg-retro-cyan/20]="butaca.estado === 'libre' && butaca.tipo === 'Discapacidad'"
+                      [class.border-retro-cyan]="butaca.estado === 'libre' && butaca.tipo === 'Discapacidad'"
+                      [class.text-retro-cyan]="butaca.estado === 'libre' && butaca.tipo === 'Discapacidad'"
+                      [class.hover:bg-retro-cyan]="butaca.estado === 'libre' && butaca.tipo === 'Discapacidad'"
+                      [class.hover:text-black]="butaca.estado === 'libre' && butaca.tipo === 'Discapacidad'"
+
+                      [class.bg-retro-fuchsia/20]="butaca.estado === 'libre' && butaca.tipo === 'VIP'"
+                      [class.border-retro-fuchsia]="butaca.estado === 'libre' && butaca.tipo === 'VIP'"
+                      [class.text-retro-fuchsia]="butaca.estado === 'libre' && butaca.tipo === 'VIP'"
+                      [class.hover:bg-retro-fuchsia]="butaca.estado === 'libre' && butaca.tipo === 'VIP'"
+                      [class.hover:text-white]="butaca.estado === 'libre' && butaca.tipo === 'VIP'"
+
+                      [class.bg-retro-orange/20]="butaca.estado === 'libre' && butaca.tipo === 'Estandar'"
+                      [class.border-retro-orange/60]="butaca.estado === 'libre' && butaca.tipo === 'Estandar'"
+                      [class.text-retro-text]="butaca.estado === 'libre' && butaca.tipo === 'Estandar'"
+                      [class.hover:bg-retro-orange]="butaca.estado === 'libre' && butaca.tipo === 'Estandar'"
+                    >
+                      {{ butaca.columna }}
+                    </button>
+                  }
+                </div>
+
+                <div class="w-6 text-center text-[10px] font-mono text-zinc-700 select-none">
+                  | |
+                </div>
+
+                <div class="flex items-center gap-1">
+                  @for (butaca of fila.bloque2; track butaca.id) {
+                    <button
+                      type="button"
+                      [title]="'Fila ' + butaca.fila + ' - Butaca ' + butaca.columna + ' (' + butaca.tipo + ' - $' + butaca.precio + ')'"
+                      [disabled]="butaca.estado === 'ocupada'"
+                      (click)="seleccionarButaca(butaca)"
+                      class="w-5 h-6 rounded-t-sm flex items-center justify-center text-[9px] font-mono transition-all duration-150 cursor-pointer border select-none"
+                      [class.bg-retro-mustard]="butaca.estado === 'seleccionada'"
+                      [class.border-amber-300]="butaca.estado === 'seleccionada'"
+                      [class.text-black]="butaca.estado === 'seleccionada'"
+                      [class.font-black]="butaca.estado === 'seleccionada'"
+                      [class.scale-110]="butaca.estado === 'seleccionada'"
+                      [class.shadow-neon-mustard]="butaca.estado === 'seleccionada'"
+
+                      [class.bg-zinc-900]="butaca.estado === 'ocupada'"
+                      [class.border-zinc-800]="butaca.estado === 'ocupada'"
+                      [class.text-zinc-700]="butaca.estado === 'ocupada'"
+                      [class.opacity-30]="butaca.estado === 'ocupada'"
+                      [class.cursor-not-allowed]="butaca.estado === 'ocupada'"
+
+                      [class.bg-retro-cyan/20]="butaca.estado === 'libre' && butaca.tipo === 'Discapacidad'"
+                      [class.border-retro-cyan]="butaca.estado === 'libre' && butaca.tipo === 'Discapacidad'"
+                      [class.text-retro-cyan]="butaca.estado === 'libre' && butaca.tipo === 'Discapacidad'"
+                      [class.hover:bg-retro-cyan]="butaca.estado === 'libre' && butaca.tipo === 'Discapacidad'"
+                      [class.hover:text-black]="butaca.estado === 'libre' && butaca.tipo === 'Discapacidad'"
+
+                      [class.bg-retro-fuchsia/20]="butaca.estado === 'libre' && butaca.tipo === 'VIP'"
+                      [class.border-retro-fuchsia]="butaca.estado === 'libre' && butaca.tipo === 'VIP'"
+                      [class.text-retro-fuchsia]="butaca.estado === 'libre' && butaca.tipo === 'VIP'"
+                      [class.hover:bg-retro-fuchsia]="butaca.estado === 'libre' && butaca.tipo === 'VIP'"
+                      [class.hover:text-white]="butaca.estado === 'libre' && butaca.tipo === 'VIP'"
+
+                      [class.bg-retro-orange/20]="butaca.estado === 'libre' && butaca.tipo === 'Estandar'"
+                      [class.border-retro-orange/60]="butaca.estado === 'libre' && butaca.tipo === 'Estandar'"
+                      [class.text-retro-text]="butaca.estado === 'libre' && butaca.tipo === 'Estandar'"
+                      [class.hover:bg-retro-orange]="butaca.estado === 'libre' && butaca.tipo === 'Estandar'"
+                    >
+                      {{ butaca.columna }}
+                    </button>
+                  }
+                </div>
+
+                <div class="w-6 text-center text-[10px] font-mono text-zinc-700 select-none">
+                  | |
+                </div>
+
+                <div class="flex items-center gap-1">
+                  @for (butaca of fila.bloque3; track butaca.id) {
+                    <button
+                      type="button"
+                      [title]="'Fila ' + butaca.fila + ' - Butaca ' + butaca.columna + ' (' + butaca.tipo + ' - $' + butaca.precio + ')'"
+                      [disabled]="butaca.estado === 'ocupada'"
+                      (click)="seleccionarButaca(butaca)"
+                      class="w-5 h-6 rounded-t-sm flex items-center justify-center text-[9px] font-mono transition-all duration-150 cursor-pointer border select-none"
+                      [class.bg-retro-mustard]="butaca.estado === 'seleccionada'"
+                      [class.border-amber-300]="butaca.estado === 'seleccionada'"
+                      [class.text-black]="butaca.estado === 'seleccionada'"
+                      [class.font-black]="butaca.estado === 'seleccionada'"
+                      [class.scale-110]="butaca.estado === 'seleccionada'"
+                      [class.shadow-neon-mustard]="butaca.estado === 'seleccionada'"
+
+                      [class.bg-zinc-900]="butaca.estado === 'ocupada'"
+                      [class.border-zinc-800]="butaca.estado === 'ocupada'"
+                      [class.text-zinc-700]="butaca.estado === 'ocupada'"
+                      [class.opacity-30]="butaca.estado === 'ocupada'"
+                      [class.cursor-not-allowed]="butaca.estado === 'ocupada'"
+
+                      [class.bg-retro-cyan/20]="butaca.estado === 'libre' && butaca.tipo === 'Discapacidad'"
+                      [class.border-retro-cyan]="butaca.estado === 'libre' && butaca.tipo === 'Discapacidad'"
+                      [class.text-retro-cyan]="butaca.estado === 'libre' && butaca.tipo === 'Discapacidad'"
+                      [class.hover:bg-retro-cyan]="butaca.estado === 'libre' && butaca.tipo === 'Discapacidad'"
+                      [class.hover:text-black]="butaca.estado === 'libre' && butaca.tipo === 'Discapacidad'"
+
+                      [class.bg-retro-fuchsia/20]="butaca.estado === 'libre' && butaca.tipo === 'VIP'"
+                      [class.border-retro-fuchsia]="butaca.estado === 'libre' && butaca.tipo === 'VIP'"
+                      [class.text-retro-fuchsia]="butaca.estado === 'libre' && butaca.tipo === 'VIP'"
+                      [class.hover:bg-retro-fuchsia]="butaca.estado === 'libre' && butaca.tipo === 'VIP'"
+                      [class.hover:text-white]="butaca.estado === 'libre' && butaca.tipo === 'VIP'"
+
+                      [class.bg-retro-orange/20]="butaca.estado === 'libre' && butaca.tipo === 'Estandar'"
+                      [class.border-retro-orange/60]="butaca.estado === 'libre' && butaca.tipo === 'Estandar'"
+                      [class.text-retro-text]="butaca.estado === 'libre' && butaca.tipo === 'Estandar'"
+                      [class.hover:bg-retro-orange]="butaca.estado === 'libre' && butaca.tipo === 'Estandar'"
+                    >
+                      {{ butaca.columna }}
+                    </button>
+                  }
+                </div>
+
+              </div>
+
+              <span
+                class="w-12 font-mono text-[11px] font-bold text-right shrink-0"
+                [class.text-retro-cyan]="fila.esDiscapacidad"
+                [class.text-retro-fuchsia]="fila.esVip"
+                [class.text-retro-muted]="!fila.esDiscapacidad && !fila.esVip"
+              >
+                {{ fila.fila }}
+              </span>
+
+            </div>
+          }
+
+        </div>
+      </div>
+
+    }
+
+  </main>
+
+  <aside class="fixed bottom-0 left-0 right-0 bg-retro-surface/95 border-t-2 border-retro-mustard p-4 z-50 backdrop-blur-md shadow-2xl">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+
+      <div class="flex items-center gap-4 flex-wrap">
+        <div>
+          <span class="text-[10px] font-mono uppercase tracking-widest text-retro-muted block">BUTACAS ELEGIDAS</span>
+          <span class="text-xl font-display font-black text-white">
+            {{ cantidadSeleccionadas() }} {{ cantidadSeleccionadas() === 1 ? 'butaca' : 'butacas' }}
+          </span>
+        </div>
+
+        @if (cantidadSeleccionadas() > 0) {
+          <div class="border-l border-zinc-700 pl-4 max-w-md hidden md:block">
+            <span class="text-[10px] font-mono text-retro-cyan uppercase block">ASIENTOS:</span>
+            <div class="flex flex-wrap gap-1 mt-0.5 max-h-12 overflow-y-auto">
+              @for (b of butacasSeleccionadas(); track b.id) {
+                <span class="px-1.5 py-0.5 bg-retro-surfaceLight border border-zinc-700 text-[10px] font-mono rounded text-retro-mustard">
+                  {{ b.fila }}-{{ b.columna }} {{ b.tipo === 'VIP' ? '(VIP)' : (b.tipo === 'Discapacidad' ? '(ACC)' : '') }}
+                </span>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="flex items-center gap-5 w-full sm:w-auto justify-between sm:justify-end">
+        <div class="text-right">
+          <span class="text-[10px] font-mono uppercase tracking-widest text-retro-muted block">SUBTOTAL ENTRADAS</span>
+          <span class="text-2xl font-display font-black text-retro-mustard">
+            {{ subtotal() | currency:'ARS':'symbol-narrow':'1.0-0' }}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          [disabled]="cantidadSeleccionadas() === 0"
+          (click)="continuarAlCandyBar()"
+          class="px-6 py-3 bg-retro-orange hover:bg-orange-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-display font-black text-xs uppercase tracking-wider rounded border border-amber-500 shadow-neon-orange transition-all flex items-center gap-2 cursor-pointer"
+        >
+          <span>Continuar al Candy Bar</span>
+          <span>▶</span>
+        </button>
+      </div>
+
+    </div>
+  </aside>
+
+</div>

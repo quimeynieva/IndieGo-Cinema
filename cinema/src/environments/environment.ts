@@ -1,1 +1,5 @@
-export const environment = {};
+export const environment = {
+  production: true,
+  supabaseUrl: 'https://zfcbemwxrdqyfebigmna.supabase.co',
+  supabaseAnonKey: 'sb_publishable_4_AWGKvn63rxnoXvnRtg4w_cEAsKGvs'
+};

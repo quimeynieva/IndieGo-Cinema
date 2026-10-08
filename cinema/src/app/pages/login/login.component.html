@@ -1,0 +1,116 @@
+<div class="min-h-screen bg-retro-bg text-retro-text flex items-center justify-center p-4 selection:bg-retro-fuchsia selection:text-white">
+
+  <div class="w-full max-w-md bg-retro-surface border border-zinc-800 rounded-lg shadow-vhs-case relative overflow-hidden backdrop-blur-md">
+
+    <div class="h-2 bg-gradient-to-r from-retro-red via-retro-orange to-retro-mustard"></div>
+
+    <div class="p-6 sm:p-8">
+
+      <div class="text-center mb-6">
+        <span class="inline-block px-3 py-1 bg-retro-bg border border-retro-mustard/60 text-retro-mustard font-mono text-[11px] uppercase tracking-widest rounded-full mb-2">
+          ACCESO SOCIOS INDIEGO </span>
+        <h1 class="text-2xl sm:text-3xl font-display font-black text-white uppercase tracking-tight">
+          Iniciar Sesión
+        </h1>
+        <p class="text-xs font-mono text-retro-muted mt-1">
+          Ingresa tus credenciales para acceder a tus entradas y saldo
+        </p>
+      </div>
+
+      @if (mensajeError()) {
+        <div class="mb-5 p-3.5 bg-red-950/40 border border-retro-error text-red-200 text-xs font-mono rounded flex items-start gap-2 shadow-[0_0_12px_rgba(239,68,68,0.25)]">
+          <span class="text-base text-retro-error leading-none">Aviso: </span>
+          <span class="flex-1">{{ mensajeError() }}</span>
+        </div>
+      }
+
+      <form [formGroup]="formularioLogin" (ngSubmit)="onSubmit()" class="space-y-4" novalidate>
+
+        <div>
+          <label for="email" class="block text-xs font-mono uppercase tracking-wider text-retro-mustard mb-1.5 font-bold">
+            Correo Electrónico
+          </label>
+          <input
+            id="email"
+            type="email"
+            formControlName="email"
+            placeholder="usuario@indiego.com"
+            class="w-full bg-retro-bg font-mono text-sm px-3.5 py-2.5 rounded border transition-colors focus:outline-none"
+            [class.border-retro-error]="esInvalido('email')"
+            [class.ring-1]="esInvalido('email')"
+            [class.ring-retro-error]="esInvalido('email')"
+            [class.text-red-300]="esInvalido('email')"
+            [class.border-zinc-700]="!esInvalido('email')"
+            [class.text-retro-text]="!esInvalido('email')"
+            [class.focus:border-retro-cyan]="!esInvalido('email')"
+            [class.focus:ring-1]="!esInvalido('email')"
+            [class.focus:ring-retro-cyan]="!esInvalido('email')"
+          />
+          @if (esInvalido('email')) {
+            <small class="text-xs font-mono text-retro-error mt-1.5 block flex items-center gap-1">
+              <span class="font-bold">[!]</span> {{ obtenerMensajeError('email') }}
+            </small>
+          }
+        </div>
+
+        <div>
+          <label for="contrasena" class="block text-xs font-mono uppercase tracking-wider text-retro-mustard mb-1.5 font-bold">
+            Contraseña
+          </label>
+          <input
+            id="contrasena"
+            type="password"
+            formControlName="contrasena"
+            placeholder="••••••••"
+            class="w-full bg-retro-bg font-mono text-sm px-3.5 py-2.5 rounded border transition-colors focus:outline-none"
+            [class.border-retro-error]="esInvalido('contrasena')"
+            [class.ring-1]="esInvalido('contrasena')"
+            [class.ring-retro-error]="esInvalido('contrasena')"
+            [class.text-red-300]="esInvalido('contrasena')"
+            [class.border-zinc-700]="!esInvalido('contrasena')"
+            [class.text-retro-text]="!esInvalido('contrasena')"
+            [class.focus:border-retro-cyan]="!esInvalido('contrasena')"
+            [class.focus:ring-1]="!esInvalido('contrasena')"
+            [class.focus:ring-retro-cyan]="!esInvalido('contrasena')"
+          />
+          @if (esInvalido('contrasena')) {
+            <small class="text-xs font-mono text-retro-error mt-1.5 block flex items-center gap-1">
+              <span class="font-bold">[!]</span> {{ obtenerMensajeError('contrasena') }}
+            </small>
+          }
+        </div>
+
+        <button
+          type="submit"
+          [disabled]="cargando()"
+          class="w-full mt-2 py-3 px-4 bg-retro-orange hover:bg-orange-600 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed text-white font-display font-extrabold text-sm uppercase tracking-wider rounded border border-amber-500 shadow-neon-orange hover:shadow-neon-cyan hover:border-retro-cyan transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer"
+        >
+          @if (cargando()) {
+            <span class="inline-block animate-spin text-base">◷</span>
+            <span>VERIFICANDO CREDENCIAL...</span>
+          } @else {
+            <span>INGRESAR A SALA</span>
+            <span>▶</span>
+          }
+        </button>
+      </form>
+
+      <div class="mt-6 pt-5 border-t border-zinc-800 text-center">
+        <p class="text-xs font-mono text-retro-muted">
+          ¿No tienes tu credencial de socio?
+        </p>
+        <a
+          routerLink="/registro"
+          class="inline-block mt-1.5 text-xs font-mono text-retro-cyan hover:text-retro-mustard uppercase font-bold tracking-wider hover:underline transition-colors"
+        >
+          » Afíliate aquí y obtén 20% de descuento «
+        </a>
+      </div>
+    </div>
+
+    <div class="bg-black py-2 px-4 flex justify-between items-center border-t border-zinc-900">
+      <span class="text-[10px] font-mono text-zinc-600 uppercase tracking-widest">INDIEGO CINEMA '89</span>
+      <span class="text-[10px] font-mono text-zinc-600 uppercase tracking-widest">SISTEMA OFICIAL</span>
+    </div>
+  </div>
+</div>

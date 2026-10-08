@@ -1,0 +1,364 @@
+<div class="min-h-screen bg-retro-bg text-retro-text flex flex-col selection:bg-retro-fuchsia selection:text-white pb-16">
+
+  <header class="bg-retro-surface/90 border-b border-retro-border sticky top-0 z-40 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <a routerLink="/checkout/candy" class="text-xs font-mono uppercase text-retro-mustard hover:text-white flex items-center gap-1.5 transition-colors">
+          <span>◀</span>
+          <span>Volver al Candy Bar</span>
+        </a>
+        <span class="text-zinc-700">/</span>
+        <span class="font-display font-bold text-sm text-retro-cyan uppercase">
+          Caja & Pasarela de Pago
+        </span>
+      </div>
+
+      <div class="text-xs font-mono text-retro-muted">
+        @if (estaAutenticado()) {
+          <span class="text-retro-mustard font-bold">
+            Usuario: {{ perfil()?.nombre || authServicio.usuario()?.email }} (Socio Registrado)
+          </span>
+        } @else {
+          <span class="text-zinc-400">Usuario: Compra como Cliente Anónimo</span>
+        }
+      </div>
+    </div>
+  </header>
+
+  <div class="film-strip-border" aria-hidden="true"></div>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1">
+
+    <div class="mb-8">
+      <span class="text-xs font-mono uppercase tracking-widest text-retro-mustard font-bold block mb-1">
+        PASARELA DE PAGO CONSOLIDADA
+      </span>
+      <h1 class="text-3xl sm:text-4xl font-display font-black text-white uppercase tracking-tight">
+        Finalizar Compra y Emisión de QR
+      </h1>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+      <div class="lg:col-span-7 space-y-6">
+
+        <div class="bg-retro-surface border border-zinc-800 rounded-xl p-5 shadow-vhs-case space-y-4">
+          <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+            <h2 class="text-sm font-mono uppercase text-retro-mustard font-bold flex items-center gap-2">
+              <span class="text-retro-mustard">[SOCIO]</span> BENEFICIOS Y FIDELIZACIÓN
+            </h2>
+            @if (!estaAutenticado()) {
+              <a routerLink="/login" class="text-xs font-mono text-retro-cyan hover:underline">
+                Iniciar sesión para aplicar
+              </a>
+            }
+          </div>
+
+          @if (estaAutenticado() && perfil(); as u) {
+            <div class="space-y-3">
+
+              <div class="flex items-center justify-between p-3 bg-retro-bg border border-zinc-800 rounded-lg">
+                <div>
+                  <p class="text-xs font-mono text-white font-bold">Saldo a Favor por Cancelaciones</p>
+                  <p class="text-[11px] font-mono text-retro-muted">
+                    Disponible en cuenta: <strong class="text-emerald-400">{{ u.saldo_credito | currency:'ARS':'symbol-narrow':'1.0-0' }}</strong>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  [disabled]="u.saldo_credito <= 0"
+                  (click)="toggleSaldo()"
+                  class="px-3 py-1.5 rounded text-xs font-mono font-bold uppercase transition-all cursor-pointer border"
+                  [class.bg-emerald-600]="carritoServicio.usarSaldoCredito()"
+                  [class.border-emerald-400]="carritoServicio.usarSaldoCredito()"
+                  [class.text-white]="carritoServicio.usarSaldoCredito()"
+                  [class.bg-retro-surfaceLight]="!carritoServicio.usarSaldoCredito()"
+                  [class.border-zinc-700]="!carritoServicio.usarSaldoCredito()"
+                  [class.text-zinc-300]="!carritoServicio.usarSaldoCredito()"
+                >
+                  {{ carritoServicio.usarSaldoCredito() ? 'Aplicado' : 'Usar Saldo' }}
+                </button>
+              </div>
+
+              <div class="p-3 bg-retro-bg border border-zinc-800 rounded-lg flex items-center justify-between">
+                <div>
+                  <p class="text-xs font-mono text-white font-bold">Puntos del Club (Fidelidad)</p>
+                  <p class="text-[11px] font-mono text-retro-muted">
+                    Tienes <strong class="text-retro-cyan">{{ u.puntos_fidelidad }} pts</strong> acumulados.
+                  </p>
+                  <span class="text-[10px] font-mono text-zinc-500 block mt-0.5">
+                    *Los puntos se canjean exclusivamente por premios y combos en el Candy Bar.
+                  </span>
+                </div>
+                <a
+                  routerLink="/checkout/candy"
+                  class="px-2.5 py-1 bg-retro-surface hover:bg-zinc-800 text-retro-cyan text-[10px] font-mono font-bold uppercase rounded border border-retro-cyan/40 hover:border-retro-cyan transition-all"
+                >
+                  Ver Premios
+                </a>
+              </div>
+            </div>
+          } @else {
+            <div class="p-3 bg-retro-bg/60 border border-dashed border-zinc-800 rounded text-xs font-mono text-retro-muted">
+              Estás comprando como cliente anónimo. Puedes completar la compra directamente, o <a routerLink="/login" class="text-retro-cyan underline font-bold">iniciar sesión</a> para acumular 1 punto por peso y utilizar tus créditos a favor.
+            </div>
+          }
+        </div>
+
+        <div class="bg-retro-surface border border-zinc-800 rounded-xl p-5 shadow-vhs-case space-y-4">
+          <h2 class="text-sm font-mono uppercase text-retro-mustard font-bold flex items-center gap-2">
+            <span class="text-retro-mustard">[CUPÓN]</span> CÓDIGO PROMOCIONAL DE DESCUENTO
+          </h2>
+
+          <div class="flex gap-2">
+            <input
+              type="text"
+              [ngModel]="codigoCupon()"
+              (ngModelChange)="codigoCupon.set($event)"
+              placeholder="Ej: BIENVENIDA20, SENIOR50, INDIE10"
+              class="flex-1 bg-retro-bg font-mono text-xs uppercase px-3.5 py-2.5 rounded-lg border border-zinc-700 focus:outline-none focus:border-retro-cyan text-retro-text placeholder-zinc-600"
+            />
+
+            @if (carritoServicio.cuponAplicado()) {
+              <button
+                type="button"
+                (click)="quitarCupon()"
+                class="px-3 py-2 bg-retro-red hover:bg-red-700 text-white font-mono text-xs font-bold rounded cursor-pointer"
+              >
+                Quitar
+              </button>
+            } @else {
+              <button
+                type="button"
+                (click)="aplicarCupon()"
+                class="px-4 py-2 bg-retro-orange hover:bg-orange-600 text-white font-mono text-xs font-bold uppercase tracking-wider rounded cursor-pointer transition-colors"
+              >
+                Aplicar
+              </button>
+            }
+          </div>
+
+          @if (mensajeCupon()) {
+            <p
+              class="text-xs font-mono"
+              [class.text-retro-error]="mensajeCupon()?.error"
+              [class.text-emerald-400]="!mensajeCupon()?.error"
+            >
+              {{ mensajeCupon()?.texto }}
+            </p>
+          }
+
+          <div class="text-[10px] font-mono text-zinc-500 bg-retro-bg/50 p-2.5 rounded border border-zinc-900">
+            <strong>Cupones vigentes:</strong> <code class="text-retro-mustard">BIENVENIDA20</code> (20% OFF primer compra) • <code class="text-retro-mustard">SENIOR50</code> (30% OFF exclusivo para mayores de 50 años) • <code class="text-retro-mustard">INDIE10</code> (10% OFF).
+          </div>
+        </div>
+
+        <div class="bg-retro-surface border border-zinc-800 rounded-xl p-5 shadow-vhs-case space-y-4">
+          <h2 class="text-sm font-mono uppercase text-retro-cyan font-bold flex items-center gap-2">
+            <span class="text-retro-cyan">[PAGO]</span> DATOS DE PAGO (SIMULACIÓN AUTORIZADA)
+          </h2>
+
+          <div class="space-y-3">
+            <div>
+              <label class="block text-[11px] font-mono uppercase text-retro-muted mb-1">Número de Tarjeta</label>
+              <input
+                type="text"
+                value="4532 •••• •••• 8910"
+                readonly
+                class="w-full bg-retro-bg text-retro-mustard font-mono text-xs px-3 py-2 rounded border border-zinc-700"
+              />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-mono uppercase text-retro-muted mb-1">Vencimiento</label>
+                <input
+                  type="text"
+                  value="12/28"
+                  readonly
+                  class="w-full bg-retro-bg text-zinc-300 font-mono text-xs px-3 py-2 rounded border border-zinc-700"
+                />
+              </div>
+              <div>
+                <label class="block text-[11px] font-mono uppercase text-retro-muted mb-1">CVC / Seguridad</label>
+                <input
+                  type="text"
+                  value="•••"
+                  readonly
+                  class="w-full bg-retro-bg text-zinc-300 font-mono text-xs px-3 py-2 rounded border border-zinc-700"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="lg:col-span-5">
+
+        <div class="bg-[#f5efe1] text-zinc-950 font-mono p-6 sm:p-7 rounded-sm shadow-2xl border-t-8 border-b-8 border-dashed border-zinc-600 relative overflow-hidden select-none">
+
+          <div class="absolute left-1 top-0 bottom-0 flex flex-col justify-around opacity-30 pointer-events-none">
+            @for (h of [1,2,3,4,5,6,7,8]; track h) {
+              <span class="w-1.5 h-1.5 rounded-full bg-zinc-800"></span>
+            }
+          </div>
+          <div class="absolute right-1 top-0 bottom-0 flex flex-col justify-around opacity-30 pointer-events-none">
+            @for (h of [1,2,3,4,5,6,7,8]; track h) {
+              <span class="w-1.5 h-1.5 rounded-full bg-zinc-800"></span>
+            }
+          </div>
+
+          <div class="text-center pb-4 border-b-2 border-dashed border-zinc-800">
+            <p class="text-sm font-bold tracking-widest uppercase">*** INDIEGO CINEMA ***</p>
+            <p class="text-[10px] text-zinc-600">SISTEMA ELECTRÓNICO DE ENTRADAS '89</p>
+            <p class="text-[10px] text-zinc-600 mt-1">C.U.I.T. 30-19891994-7 • BS AS</p>
+          </div>
+
+          <div class="py-3 border-b border-dashed border-zinc-700 text-xs space-y-1">
+            @if (esSoloCandy()) {
+              <div class="bg-amber-100 p-2 rounded border border-amber-300 text-amber-950 font-bold text-center">
+                PEDIDO EXCLUSIVO DE MOSTRADOR / CANDY BAR
+              </div>
+              <p><strong>SECCIÓN:</strong> Candy Bar & Snacks</p>
+              <p><strong>MODALIDAD:</strong> Retiro en Barra (Presentar QR)</p>
+              <p><strong>EMISIÓN:</strong> Inmediata</p>
+            } @else {
+              <p><strong>PELÍCULA:</strong> {{ carritoServicio.pelicula()?.titulo || 'Película Clásica' }}</p>
+              <p><strong>SALA:</strong> {{ carritoServicio.funcion()?.sala?.nombre || 'Sala 1 - Principal' }}</p>
+              <p><strong>FORMATO:</strong> {{ (carritoServicio.funcion()?.formato || '2D') }} ({{ (carritoServicio.funcion()?.idioma || 'Subtitulada') }})</p>
+              <p><strong>HORARIO:</strong> {{ (carritoServicio.funcion()?.fecha_hora_inicio | date:'dd/MM/yyyy HH:mm') || '18:00' }} hs</p>
+            }
+          </div>
+
+          <div class="py-3 border-b border-dashed border-zinc-700 text-xs space-y-1">
+            <div class="flex items-center justify-between mb-1">
+              <p class="font-bold text-[11px]">ENTRADAS SELECCIONADAS ({{ carritoServicio.butacasSeleccionadas().length }}):</p>
+              @if (carritoServicio.butacasSeleccionadas().length === 0) {
+                <a routerLink="/seleccion-butacas" class="text-[10px] text-retro-orange underline font-bold">
+                  + Elegir butacas
+                </a>
+              }
+            </div>
+            @for (b of carritoServicio.butacasSeleccionadas(); track b.id; let idx = $index) {
+              <div class="flex items-center justify-between text-[11px] py-0.5 hover:bg-black/5 px-1 rounded transition-colors group">
+                <div class="flex items-center gap-1.5 flex-1 min-w-0 pr-2">
+                  <button
+                    type="button"
+                    (click)="quitarButaca(idx)"
+                    class="text-red-700 hover:text-red-950 font-bold px-1 hover:bg-red-200/60 rounded text-[10px] cursor-pointer transition-colors"
+                    title="Eliminar butaca del pedido"
+                  >
+                    [X]
+                  </button>
+                  <span class="truncate">• Fila {{ b.fila }} - Asiento {{ b.columna }} ({{ b.tipo }})</span>
+                </div>
+                <span class="font-bold whitespace-nowrap">{{ b.precio | currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
+              </div>
+            } @empty {
+              <div class="p-2 bg-amber-100/60 border border-amber-300 rounded text-amber-900 text-[11px]">
+                No hay butacas en el pedido.
+                <a routerLink="/seleccion-butacas" class="font-bold underline ml-1">Elegir butacas</a>
+              </div>
+            }
+            <div class="flex justify-between font-bold pt-1 text-xs">
+              <span>SUBTOTAL BUTACAS:</span>
+              <span>{{ carritoServicio.subtotalButacas() | currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
+            </div>
+          </div>
+
+          @if (carritoServicio.itemsCandy().length > 0) {
+            <div class="py-3 border-b border-dashed border-zinc-700 text-xs space-y-1">
+              <div class="flex items-center justify-between mb-1">
+                <p class="font-bold text-[11px]">CANDY BAR (CONSOLIDADO EN QR):</p>
+                <a routerLink="/checkout/candy" class="text-[10px] text-retro-orange underline font-bold">
+                  + Modificar
+                </a>
+              </div>
+              @for (item of carritoServicio.itemsCandy(); track item.producto.id) {
+                <div class="flex items-center justify-between text-[11px] py-0.5 hover:bg-black/5 px-1 rounded transition-colors group">
+                  <div class="flex items-center gap-1.5 flex-1 min-w-0 pr-2">
+                    <button
+                      type="button"
+                      (click)="quitarCandy(item.producto.id)"
+                      class="text-red-700 hover:text-red-950 font-bold px-1 hover:bg-red-200/60 rounded text-[10px] cursor-pointer transition-colors"
+                      title="Eliminar producto del pedido"
+                    >
+                      [X]
+                    </button>
+                    <span class="truncate">• {{ item.cantidad }}x {{ item.producto.nombre }}</span>
+                  </div>
+                  <span class="font-bold whitespace-nowrap">{{ (item.producto.precio * item.cantidad) | currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
+                </div>
+              }
+              <div class="flex justify-between font-bold pt-1 text-xs">
+                <span>SUBTOTAL CANDY:</span>
+                <span>{{ carritoServicio.subtotalCandy() | currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
+              </div>
+            </div>
+          }
+
+          <div class="py-3 border-b-2 border-dashed border-zinc-800 text-xs space-y-1">
+            <div class="flex justify-between">
+              <span>SUBTOTAL BRUTO:</span>
+              <span>{{ carritoServicio.subtotalBruto() | currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
+            </div>
+
+            @if (carritoServicio.cuponAplicado(); as cup) {
+              <div class="flex justify-between text-emerald-800 font-bold">
+                <span>CUPÓN {{ cup.codigo }} (-{{ cup.porcentaje }}%):</span>
+                <span>-{{ carritoServicio.montoDescuentoCupon() | currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
+              </div>
+            }
+
+            @if (descuentoSaldo() > 0) {
+              <div class="flex justify-between text-purple-800 font-bold">
+                <span>SALDO A FAVOR:</span>
+                <span>-{{ descuentoSaldo() | currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
+              </div>
+            }
+          </div>
+
+          <div class="pt-4 text-center">
+            <p class="text-[11px] tracking-widest text-zinc-700 uppercase">GRAN TOTAL A COBRAR</p>
+            <p class="text-3xl font-black tracking-tight mt-1">
+              {{ totalPagar() | currency:'ARS':'symbol-narrow':'1.0-0' }}
+            </p>
+            @if (estaAutenticado()) {
+              <p class="text-[10px] text-emerald-700 font-bold mt-1">
+                Acumulas +{{ puntosGanados() }} puntos fidelidad con esta compra
+              </p>
+            }
+            <p class="text-[9px] text-zinc-500 mt-2">
+              CONSOLIDA BUTACAS + SNACKS EN UN SOLO QR
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-6">
+          <button
+            type="button"
+            [disabled]="procesandoPago() || carritoVacio()"
+            (click)="confirmarPago()"
+            class="w-full py-4 bg-retro-orange hover:bg-orange-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-display font-black text-sm uppercase tracking-wider rounded-xl border border-amber-500 shadow-neon-orange hover:shadow-neon-cyan hover:border-retro-cyan transition-all flex items-center justify-center gap-2 cursor-pointer"
+          >
+            @if (procesandoPago()) {
+              <span class="inline-block animate-spin text-base">◷</span>
+              <span>PROCESANDO Y GENERANDO QR ÚNICO...</span>
+            } @else {
+              <span>PAGAR {{ totalPagar() | currency:'ARS':'symbol-narrow':'1.0-0' }} Y EMITIR QR</span>
+              <span>▶</span>
+            }
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <footer class="bg-retro-surface border-t border-retro-border py-6 mt-12 text-center text-xs font-mono text-retro-muted">
+    IndieGo Cinema '89 • Transacción Segura & Consolidación QR
+  </footer>
+</div>

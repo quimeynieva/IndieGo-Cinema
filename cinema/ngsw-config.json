@@ -1,0 +1,65 @@
+{
+  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
+  "index": "/index.html",
+  "assetGroups": [
+    {
+      "name": "app",
+      "installMode": "prefetch",
+      "resources": {
+        "files": [
+          "/favicon.ico",
+          "/index.html",
+          "/manifest.webmanifest",
+          "/*.css",
+          "/*.js"
+        ]
+      }
+    },
+    {
+      "name": "assets",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": [
+          "/icons/**",
+          "/*.(svg|cur|jpg|jpeg|png|apng|webp|avif|gif|otf|ttf|woff|woff2)"
+        ],
+        "urls": [
+          "https://fonts.googleapis.com/**",
+          "https://fonts.gstatic.com/**"
+        ]
+      }
+    }
+  ],
+  "dataGroups": [
+    {
+      "name": "supabase-catalogo-peliculas",
+      "urls": [
+        "https://*.supabase.co/rest/v1/movies*",
+        "https://*.supabase.co/rest/v1/functions*",
+        "https://*.supabase.co/rest/v1/salas*",
+        "https://*.supabase.co/rest/v1/candy_products*"
+      ],
+      "cacheConfig": {
+        "maxSize": 100,
+        "maxAge": "12h",
+        "timeout": "3s",
+        "strategy": "freshness"
+      }
+    },
+    {
+      "name": "posters-images-cache",
+      "urls": [
+        "https://images.unsplash.com/**",
+        "https://*.supabase.co/storage/v1/object/public/**"
+      ],
+      "cacheConfig": {
+        "maxSize": 50,
+        "maxAge": "3d",
+        "timeout": "5s",
+        "strategy": "performance"
+      }
+    }
+  ]
+}
+

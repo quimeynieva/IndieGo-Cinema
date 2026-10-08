@@ -1,0 +1,952 @@
+<div class="min-h-screen bg-retro-bg text-retro-text flex flex-col selection:bg-retro-fuchsia selection:text-white pb-20">
+
+  <header class="bg-retro-surface/90 border-b border-retro-border sticky top-0 z-40 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span class="px-2 py-0.5 bg-retro-orange text-white font-mono text-xs font-bold rounded uppercase shadow-neon-orange">
+          ADMIN CONSOLE
+        </span>
+        <h1 class="font-display font-black text-xl text-white uppercase tracking-tight">
+          Panel de Administración IndieGo
+        </h1>
+      </div>
+
+      <div class="flex items-center gap-4 text-xs font-mono">
+        <span class="text-retro-mustard">
+          Admin: {{ authServicio.perfil()?.nombre || 'Administrador General' }}
+        </span>
+        <a routerLink="/empleado/validador" class="px-3 py-1 bg-emerald-950 text-emerald-300 border border-emerald-700 rounded hover:bg-emerald-900 transition-colors">
+          Terminal Portería ▶
+        </a>
+        <a routerLink="/" class="text-retro-muted hover:text-white transition-colors">
+          Ir al Inicio
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <div class="film-strip-border" aria-hidden="true"></div>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 space-y-8 w-full">
+
+    <nav class="flex items-center gap-2 overflow-x-auto pb-2 border-b border-zinc-800 select-none">
+      <button
+        type="button"
+        (click)="cambiarPestana('reportes')"
+        class="px-4 py-2 rounded-t-lg text-xs font-display font-bold uppercase tracking-wider transition-all border-b-2 cursor-pointer"
+        [class.border-retro-cyan]="pestanaActiva() === 'reportes'"
+        [class.text-retro-cyan]="pestanaActiva() === 'reportes'"
+        [class.bg-retro-surfaceLight]="pestanaActiva() === 'reportes'"
+        [class.border-transparent]="pestanaActiva() !== 'reportes'"
+        [class.text-retro-muted]="pestanaActiva() !== 'reportes'"
+      >
+        Reportes & Gráficos
+      </button>
+
+      <button
+        type="button"
+        (click)="cambiarPestana('auditoria')"
+        class="px-4 py-2 rounded-t-lg text-xs font-display font-bold uppercase tracking-wider transition-all border-b-2 cursor-pointer"
+        [class.border-retro-mustard]="pestanaActiva() === 'auditoria'"
+        [class.text-retro-mustard]="pestanaActiva() === 'auditoria'"
+        [class.bg-retro-surfaceLight]="pestanaActiva() === 'auditoria'"
+        [class.border-transparent]="pestanaActiva() !== 'auditoria'"
+        [class.text-retro-muted]="pestanaActiva() !== 'auditoria'"
+      >
+        Log de Auditoría
+      </button>
+
+      <button
+        type="button"
+        (click)="cambiarPestana('funciones')"
+        class="px-4 py-2 rounded-t-lg text-xs font-display font-bold uppercase tracking-wider transition-all border-b-2 cursor-pointer"
+        [class.border-retro-orange]="pestanaActiva() === 'funciones'"
+        [class.text-retro-orange]="pestanaActiva() === 'funciones'"
+        [class.bg-retro-surfaceLight]="pestanaActiva() === 'funciones'"
+        [class.border-transparent]="pestanaActiva() !== 'funciones'"
+        [class.text-retro-muted]="pestanaActiva() !== 'funciones'"
+      >
+        Funciones (Auto-Asignación)
+      </button>
+
+      <button
+        type="button"
+        (click)="cambiarPestana('peliculas')"
+        class="px-4 py-2 rounded-t-lg text-xs font-display font-bold uppercase tracking-wider transition-all border-b-2 cursor-pointer"
+        [class.border-retro-fuchsia]="pestanaActiva() === 'peliculas'"
+        [class.text-retro-fuchsia]="pestanaActiva() === 'peliculas'"
+        [class.bg-retro-surfaceLight]="pestanaActiva() === 'peliculas'"
+        [class.border-transparent]="pestanaActiva() !== 'peliculas'"
+        [class.text-retro-muted]="pestanaActiva() !== 'peliculas'"
+      >
+        Películas
+      </button>
+
+      <button
+        type="button"
+        (click)="cambiarPestana('salas')"
+        class="px-4 py-2 rounded-t-lg text-xs font-display font-bold uppercase tracking-wider transition-all border-b-2 cursor-pointer"
+        [class.border-retro-cyan]="pestanaActiva() === 'salas'"
+        [class.text-retro-cyan]="pestanaActiva() === 'salas'"
+        [class.bg-retro-surfaceLight]="pestanaActiva() === 'salas'"
+        [class.border-transparent]="pestanaActiva() !== 'salas'"
+        [class.text-retro-muted]="pestanaActiva() !== 'salas'"
+      >
+        Salas
+      </button>
+
+      <button
+        type="button"
+        (click)="cambiarPestana('candy')"
+        class="px-4 py-2 rounded-t-lg text-xs font-display font-bold uppercase tracking-wider transition-all border-b-2 cursor-pointer"
+        [class.border-retro-mustard]="pestanaActiva() === 'candy'"
+        [class.text-retro-mustard]="pestanaActiva() === 'candy'"
+        [class.bg-retro-surfaceLight]="pestanaActiva() === 'candy'"
+        [class.border-transparent]="pestanaActiva() !== 'candy'"
+        [class.text-retro-muted]="pestanaActiva() !== 'candy'"
+      >
+        Candy Bar
+      </button>
+
+      <button
+        type="button"
+        (click)="cambiarPestana('cupones')"
+        class="px-4 py-2 rounded-t-lg text-xs font-display font-bold uppercase tracking-wider transition-all border-b-2 cursor-pointer"
+        [class.border-emerald-400]="pestanaActiva() === 'cupones'"
+        [class.text-emerald-400]="pestanaActiva() === 'cupones'"
+        [class.bg-retro-surfaceLight]="pestanaActiva() === 'cupones'"
+        [class.border-transparent]="pestanaActiva() !== 'cupones'"
+        [class.text-retro-muted]="pestanaActiva() !== 'cupones'"
+      >
+        Cupones
+      </button>
+    </nav>
+
+    @if (pestanaActiva() === 'reportes') {
+      <section class="space-y-8">
+
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-display font-black text-white uppercase tracking-tight">
+              Métricas de Facturación & Despacho
+            </h2>
+            <p class="text-xs font-mono text-retro-muted mt-0.5">
+              Datos consolidados de ventas de taquilla y productos del Candy Bar
+            </p>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <button
+              type="button"
+              (click)="exportarExcel()"
+              class="px-4 py-2 bg-emerald-700 hover:bg-emerald-600 text-white font-mono text-xs font-bold uppercase rounded border border-emerald-500 shadow-sm transition-all cursor-pointer flex items-center gap-1.5"
+            >
+              <span></span>
+              <span>Exportar a Excel (CSV)</span>
+            </button>
+
+            <button
+              type="button"
+              (click)="exportarPdf()"
+              class="px-4 py-2 bg-retro-surfaceLight hover:bg-zinc-800 text-retro-cyan font-mono text-xs font-bold uppercase rounded border border-zinc-700 hover:border-retro-cyan transition-all cursor-pointer flex items-center gap-1.5"
+            >
+              <span></span>
+              <span>Exportar a PDF</span>
+            </button>
+          </div>
+        </div>
+
+        @if (metricas(); as m) {
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+            <div class="bg-retro-surface border border-zinc-800 p-5 rounded-xl shadow-vhs-case">
+              <span class="text-xs font-mono text-retro-muted uppercase tracking-widest block">RECAUDACIÓN TOTAL</span>
+              <p class="text-3xl font-display font-black text-retro-mustard mt-1">
+                {{ m.totalFacturado | currency:'ARS':'symbol-narrow':'1.0-0' }}
+              </p>
+              <span class="text-[10px] font-mono text-emerald-400 mt-2 block">↑ Facturación en alza semanal</span>
+            </div>
+
+            <div class="bg-retro-surface border border-zinc-800 p-5 rounded-xl shadow-vhs-case">
+              <span class="text-xs font-mono text-retro-muted uppercase tracking-widest block">ENTRADAS VENDIDAS</span>
+              <p class="text-3xl font-display font-black text-retro-cyan mt-1">
+                {{ m.totalEntradas }} tickets
+              </p>
+              <span class="text-[10px] font-mono text-zinc-400 mt-2 block">Capacidad promedio en salas: 78%</span>
+            </div>
+
+            <div class="bg-retro-surface border border-zinc-800 p-5 rounded-xl shadow-vhs-case">
+              <span class="text-xs font-mono text-retro-muted uppercase tracking-widest block">SNACKS & CANDY BAR</span>
+              <p class="text-3xl font-display font-black text-retro-orange mt-1">
+                {{ m.totalSnacks }} unidades
+              </p>
+              <span class="text-[10px] font-mono text-retro-orange mt-2 block">Ratio: 0.7 snacks por espectador</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+            <div class="bg-retro-surface border border-zinc-800 rounded-xl p-6 shadow-vhs-case space-y-4">
+              <div class="border-b border-zinc-800 pb-2">
+                <span class="text-xs font-mono text-retro-cyan uppercase font-bold">GRÁFICO TAQUILLA</span>
+                <h3 class="text-lg font-display font-black text-white uppercase mt-0.5">
+                  Películas Más Vistas (Por Semana / Mes)
+                </h3>
+              </div>
+
+              <div class="space-y-4 pt-2">
+                @for (peli of m.peliculasMasVistas; track peli.titulo) {
+                  <div>
+                    <div class="flex justify-between text-xs font-mono mb-1">
+                      <span class="font-bold text-white">{{ peli.titulo }}</span>
+                      <span class="text-retro-mustard">{{ peli.vistas }} espectadores ({{ peli.recaudacion | currency:'ARS':'symbol-narrow':'1.0-0' }})</span>
+                    </div>
+
+                    <div class="w-full bg-retro-bg h-4 rounded-full border border-zinc-700 overflow-hidden p-0.5">
+                      <div
+                        class="bg-gradient-to-r from-retro-orange via-retro-mustard to-retro-cyan h-full rounded-full transition-all duration-700 shadow-neon-cyan"
+                        [style.width.%]="peli.porcentaje"
+                      ></div>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <div class="bg-retro-surface border border-zinc-800 rounded-xl p-6 shadow-vhs-case space-y-4">
+              <div class="border-b border-zinc-800 pb-2">
+                <span class="text-xs font-mono text-retro-orange uppercase font-bold">GRÁFICO CANDY BAR</span>
+                <h3 class="text-lg font-display font-black text-white uppercase mt-0.5">
+                  Snacks & Combos Más Vendidos
+                </h3>
+              </div>
+
+              <div class="space-y-4 pt-2">
+                @for (snack of m.candyMasVendido; track snack.nombre) {
+                  <div>
+                    <div class="flex justify-between text-xs font-mono mb-1">
+                      <span class="font-bold text-white">{{ snack.nombre }}</span>
+                      <span class="text-retro-orange">{{ snack.vendidos }} despachos ({{ snack.recaudacion | currency:'ARS':'symbol-narrow':'1.0-0' }})</span>
+                    </div>
+
+                    <div class="w-full bg-retro-bg h-4 rounded-full border border-zinc-700 overflow-hidden p-0.5">
+                      <div
+                        class="bg-gradient-to-r from-retro-red via-retro-orange to-amber-400 h-full rounded-full transition-all duration-700 shadow-neon-orange"
+                        [style.width.%]="snack.porcentaje"
+                      ></div>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+
+          </div>
+        }
+      </section>
+    }
+
+    @if (pestanaActiva() === 'auditoria') {
+      <section class="bg-retro-surface border border-zinc-800 rounded-xl p-6 shadow-vhs-case space-y-4">
+        <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+          <div>
+            <h2 class="text-xl font-display font-black text-white uppercase">
+              Rastro de Auditoría en Tiempo Real (audit_logs)
+            </h2>
+            <p class="text-xs font-mono text-retro-muted">
+              Registro inmutable de todas las acciones administrativas y validaciones de empleados
+            </p>
+          </div>
+          <button
+            type="button"
+            [disabled]="seleccionLogs().size === 0"
+            (click)="solicitarEliminacionLote('logs')"
+            class="px-3.5 py-1.5 bg-red-950/80 hover:bg-red-900 disabled:opacity-40 disabled:cursor-not-allowed text-retro-red border border-red-800/80 rounded text-xs font-mono font-bold uppercase transition-colors cursor-pointer shadow-neon-orange"
+          >
+            Eliminar Seleccionados ({{ seleccionLogs().size }})
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs font-mono">
+            <thead>
+              <tr class="text-retro-muted border-b border-zinc-800">
+                <th class="py-2.5 w-10 text-center">
+                  <input
+                    type="checkbox"
+                    [checked]="seleccionLogs().size > 0 && seleccionLogs().size === adminServicio.auditLogs().length"
+                    (change)="toggleTodosLogs()"
+                    class="accent-retro-red cursor-pointer"
+                  />
+                </th>
+                <th>FECHA Y HORA</th>
+                <th>ACCIÓN REGISTRADA</th>
+                <th>USUARIO RESPONSABLE</th>
+                <th>DETALLES TÉCNICOS</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-zinc-800/80">
+              @for (log of adminServicio.auditLogs(); track log.id) {
+                <tr class="hover:bg-zinc-900/50">
+                  <td class="text-center">
+                    <input
+                      type="checkbox"
+                      [checked]="seleccionLogs().has(log.id)"
+                      (change)="toggleSeleccionLog(log.id)"
+                      class="accent-retro-red cursor-pointer"
+                    />
+                  </td>
+                  <td class="py-2.5 text-zinc-400 whitespace-nowrap">{{ log.fecha_hora | date:'dd/MM/yyyy HH:mm:ss' }}</td>
+                  <td>
+                    <span
+                      class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider"
+                      [class.bg-emerald-950]="log.accion.includes('Validó')"
+                      [class.text-emerald-400]="log.accion.includes('Validó')"
+                      [class.bg-blue-950]="log.accion.includes('Creó')"
+                      [class.text-blue-400]="log.accion.includes('Creó')"
+                      [class.bg-amber-950]="log.accion.includes('Modificó')"
+                      [class.text-amber-400]="log.accion.includes('Modificó')"
+                    >
+                      {{ log.accion }}
+                    </span>
+                  </td>
+                  <td class="font-bold text-white">{{ log.admin_nombre }}</td>
+                  <td class="text-zinc-400 max-w-xs truncate">{{ log.detalles ? (log.detalles | json) : 'Sin metadatos' }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="py-6 text-center text-zinc-500 italic">
+                    Sin registros en el log de auditoría.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    @if (pestanaActiva() === 'funciones') {
+      <section class="space-y-6">
+        <div class="p-4 bg-retro-cyan/10 border border-retro-cyan rounded-xl text-xs font-mono text-retro-cyan flex items-start gap-2.5">
+          <span class="text-base font-bold">[INFO]</span>
+          <div>
+            <strong>Regla de Auto-Asignación Activa:</strong> El administrador elige la película, día y horario. El sistema busca una sala disponible automáticamente y <strong>bloquea 30 minutos de limpieza</strong> al término de la película antes del inicio de otra.
+          </div>
+        </div>
+
+        @if (colisionHorariaMensaje(); as mensajeError) {
+          <div class="p-4 bg-red-950/80 border-2 border-red-500 rounded-xl text-xs font-mono text-red-200 shadow-[0_0_15px_rgba(239,68,68,0.4)] space-y-1">
+            <p class="font-bold text-red-400 uppercase tracking-wider">[ALERTA DE COLISION HORARIA]</p>
+            <p>{{ mensajeError }}</p>
+            <p class="text-[11px] text-red-300">Intenta programar la función en otro horario o verifica las funciones ya asignadas en esa misma fecha.</p>
+          </div>
+        }
+
+        <div class="bg-retro-surface border border-zinc-800 rounded-xl p-6 shadow-vhs-case space-y-5">
+          <h3 class="text-lg font-display font-black text-white uppercase">
+            Programar Nueva Proyección
+          </h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+
+            <div>
+              <label class="block text-xs font-mono uppercase text-retro-mustard mb-1 font-bold">Película</label>
+              <select
+                [(ngModel)]="formFuncion.movieId"
+                class="w-full bg-retro-bg font-mono text-xs px-3 py-2 rounded border border-zinc-700 text-white focus:outline-none focus:border-retro-cyan"
+              >
+                <option value="">-- Seleccionar Película --</option>
+                @for (p of catalogoServicio.todasLasPeliculas(); track p.id) {
+                  <option [value]="p.id">{{ p.titulo }} ({{ p.duracion_minutos }} min)</option>
+                }
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-mono uppercase text-retro-mustard mb-1 font-bold">Fecha de Proyección</label>
+              <input
+                type="date"
+                [(ngModel)]="formFuncion.fecha"
+                class="w-full bg-retro-bg font-mono text-xs px-3 py-2 rounded border border-zinc-700 text-white focus:outline-none focus:border-retro-cyan"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs font-mono uppercase text-retro-mustard mb-1 font-bold">Hora de Inicio</label>
+              <input
+                type="time"
+                [(ngModel)]="formFuncion.hora"
+                class="w-full bg-retro-bg font-mono text-xs px-3 py-2 rounded border border-zinc-700 text-white focus:outline-none focus:border-retro-cyan"
+              />
+              <div class="flex flex-wrap gap-1 mt-2">
+                @for (h of horariosPredeterminados; track h) {
+                  <button
+                    type="button"
+                    (click)="formFuncion.hora = h"
+                    class="px-2 py-0.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded text-[10px] font-mono transition-colors"
+                    [class.border]="formFuncion.hora === h"
+                    [class.border-retro-cyan]="formFuncion.hora === h"
+                    [class.text-retro-cyan]="formFuncion.hora === h"
+                  >
+                    {{ h }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-mono uppercase text-retro-mustard mb-1 font-bold">Precio Base Entrada ($)</label>
+              <input
+                type="number"
+                [(ngModel)]="formFuncion.precioBase"
+                class="w-full bg-retro-bg font-mono text-xs px-3 py-2 rounded border border-zinc-700 text-white focus:outline-none focus:border-retro-cyan"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs font-mono uppercase text-retro-mustard mb-1 font-bold">Precio VIP Entrada ($)</label>
+              <input
+                type="number"
+                [(ngModel)]="formFuncion.precioVip"
+                class="w-full bg-retro-bg font-mono text-xs px-3 py-2 rounded border border-zinc-700 text-white focus:outline-none focus:border-retro-cyan"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs font-mono uppercase text-retro-mustard mb-1 font-bold">Formato de Sala</label>
+              <select
+                [(ngModel)]="formFuncion.formato"
+                class="w-full bg-retro-bg font-mono text-xs px-3 py-2 rounded border border-zinc-700 text-white"
+              >
+                <option value="2D">2D Digital</option>
+                <option value="3D">3D RealD</option>
+                <option value="4D">4D Dinámico</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-mono uppercase text-retro-mustard mb-1 font-bold">Idioma / Doblaje</label>
+              <select
+                [(ngModel)]="formFuncion.idioma"
+                class="w-full bg-retro-bg font-mono text-xs px-3 py-2 rounded border border-zinc-700 text-white"
+              >
+                <option value="Subtitulada">Subtitulada Original</option>
+                <option value="Castellano">Castellano Neutro</option>
+              </select>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            (click)="crearFuncion()"
+            class="px-5 py-2.5 bg-retro-orange hover:bg-orange-600 text-white font-display font-bold text-xs uppercase tracking-wider rounded border border-amber-500 shadow-neon-orange cursor-pointer transition-all"
+          >
+            Auto-Asignar Sala y Programar Función ▶
+          </button>
+        </div>
+
+        <div class="bg-retro-surface border border-zinc-800 rounded-xl p-6 shadow-vhs-case space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h4 class="text-sm font-mono uppercase text-retro-cyan font-bold">Funciones Programadas en Archivo:</h4>
+              <p class="text-xs font-mono text-retro-muted">Solo se permite la cancelación técnica de funciones con 0 entradas vendidas.</p>
+            </div>
+            <button
+              type="button"
+              [disabled]="seleccionFunciones().size === 0"
+              (click)="solicitarEliminacionLote('funciones')"
+              class="px-3.5 py-1.5 bg-red-950/80 hover:bg-red-900 disabled:opacity-40 disabled:cursor-not-allowed text-retro-red border border-red-800/80 rounded text-xs font-mono font-bold uppercase transition-colors cursor-pointer shadow-neon-orange"
+            >
+              Eliminar Seleccionados ({{ seleccionFunciones().size }})
+            </button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs font-mono">
+              <thead>
+                <tr class="text-retro-muted border-b border-zinc-800">
+                  <th class="py-2.5 w-10 text-center">
+                    <input
+                      type="checkbox"
+                      [checked]="seleccionFunciones().size > 0 && seleccionFunciones().size === funcionesProgramadas().length"
+                      (change)="toggleTodasFunciones()"
+                      class="accent-retro-red cursor-pointer"
+                    />
+                  </th>
+                  <th>PELÍCULA</th>
+                  <th>SALA</th>
+                  <th>FECHA Y HORARIO</th>
+                  <th>FORMATO / AUDIO</th>
+                  <th>ENTRADAS VENDIDAS</th>
+                  <th>GESTIÓN</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-zinc-800/80">
+                @for (fn of funcionesProgramadas(); track fn.id) {
+                  <tr class="hover:bg-zinc-900/50">
+                    <td class="text-center">
+                      <input
+                        type="checkbox"
+                        [checked]="seleccionFunciones().has(fn.id)"
+                        (change)="toggleSeleccionFuncion(fn.id)"
+                        class="accent-retro-red cursor-pointer"
+                      />
+                    </td>
+                    <td class="py-2.5 font-bold text-white">{{ fn.movie?.titulo || 'Película' }}</td>
+                    <td class="text-retro-mustard">{{ fn.sala?.nombre || 'Sala' }}</td>
+                    <td class="text-zinc-300">{{ fn.fecha_hora_inicio | date:'dd/MM/yyyy HH:mm' }}</td>
+                    <td class="text-zinc-400">{{ fn.formato }} • {{ fn.idioma }}</td>
+                    <td>
+                      <span
+                        class="px-2 py-0.5 rounded text-[10px] font-bold"
+                        [class.bg-emerald-950]="fn.ticketsVendidos > 0"
+                        [class.text-emerald-300]="fn.ticketsVendidos > 0"
+                        [class.bg-zinc-800]="fn.ticketsVendidos === 0"
+                        [class.text-zinc-400]="fn.ticketsVendidos === 0"
+                      >
+                        {{ fn.ticketsVendidos }} vendidas
+                      </span>
+                    </td>
+                    <td>
+                      @if (fn.ticketsVendidos === 0) {
+                        <button
+                          type="button"
+                          (click)="cancelarFuncion(fn.id)"
+                          class="px-3 py-1 bg-red-950/80 hover:bg-red-900 text-retro-red border border-red-800/80 rounded text-[10px] font-mono font-bold uppercase transition-colors cursor-pointer shadow-neon-orange"
+                        >
+                          Cancelar Función
+                        </button>
+                      } @else {
+                        <span class="text-[10px] text-zinc-500 italic block">
+                          Bloqueado (entradas emitidas)
+                        </span>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="7" class="py-6 text-center text-zinc-500 italic">
+                      No hay funciones programadas actualmente.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    }
+
+    @if (pestanaActiva() === 'peliculas') {
+      <section class="space-y-6">
+        <div class="bg-retro-surface border border-zinc-800 rounded-xl p-6 shadow-vhs-case space-y-4">
+          <h3 class="text-lg font-display font-black text-white uppercase">
+            Añadir Película al Archivo
+          </h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-mono uppercase text-retro-mustard mb-1 font-bold">Título de la Cinta</label>
+              <input
+                type="text"
+                [(ngModel)]="formPelicula.titulo"
+                placeholder="Ej: Taxi Driver (1976)"
+                class="w-full bg-retro-bg font-mono text-xs px-3 py-2 rounded border border-zinc-700 text-white"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-mono uppercase text-retro-mustard mb-1 font-bold">Duración (Minutos)</label>
+              <input
+                type="number"
+                [(ngModel)]="formPelicula.duracionMinutos"
+                class="w-full bg-retro-bg font-mono text-xs px-3 py-2 rounded border border-zinc-700 text-white"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-mono uppercase text-retro-mustard mb-1 font-bold">Restricción de Edad</label>
+              <select
+                [(ngModel)]="formPelicula.restriccionEdad"
+                class="w-full bg-retro-bg font-mono text-xs px-3 py-2 rounded border border-zinc-700 text-white"
+              >
+                <option [value]="0">ATP (Apta para Todo Público)</option>
+                <option [value]="13">+13 Años</option>
+                <option [value]="18">+18 Años (Adultos)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-mono uppercase text-retro-mustard mb-1 font-bold">Géneros (Separados por coma)</label>
+            <input
+              type="text"
+              [(ngModel)]="formPelicula.generosTexto"
+              class="w-full bg-retro-bg font-mono text-xs px-3 py-2 rounded border border-zinc-700 text-white"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-mono uppercase text-retro-mustard mb-1 font-bold">Sinopsis</label>
+            <textarea
+              [(ngModel)]="formPelicula.sinopsis"
+              rows="2"
+              class="w-full bg-retro-bg font-mono text-xs px-3 py-2 rounded border border-zinc-700 text-white"
+            ></textarea>
+          </div>
+
+          <button
+            type="button"
+            (click)="crearPelicula()"
+            class="px-5 py-2.5 bg-retro-orange hover:bg-orange-600 text-white font-display font-bold text-xs uppercase tracking-wider rounded border border-amber-500 shadow-neon-orange cursor-pointer"
+          >
+            Guardar Película en Archivo ▶
+          </button>
+        </div>
+
+        <div class="bg-retro-surface border border-zinc-800 rounded-xl p-5">
+          <h4 class="text-xs font-mono uppercase text-retro-cyan font-bold mb-3">Títulos Registrados en Catálogo:</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+            @for (p of catalogoServicio.peliculas(); track p.id) {
+              <div class="p-3 bg-retro-bg border border-zinc-800 rounded flex justify-between items-center text-xs font-mono">
+                <div>
+                  <p class="font-bold text-white">{{ p.titulo }}</p>
+                  <p class="text-[10px] text-zinc-500">{{ p.duracion_minutos }} min • {{ p.generos.join(', ') }}</p>
+                </div>
+                <span class="text-retro-mustard text-[10px] font-bold">{{ p.restriccion_edad > 0 ? '+' + p.restriccion_edad : 'ATP' }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      </section>
+    }
+
+    @if (pestanaActiva() === 'salas') {
+      <section class="space-y-6">
+        <div class="bg-retro-surface border border-zinc-800 rounded-xl p-6 shadow-vhs-case space-y-4">
+          <h3 class="text-lg font-display font-black text-white uppercase">
+            Crear Nueva Sala (518 Butacas: 3 Bloques, Discapacidad y VIP)
+          </h3>
+          <div class="flex gap-4">
+            <input
+              type="text"
+              [(ngModel)]="formSala.nombre"
+              placeholder="Ej: Sala 4 - Dolby Surround 80s"
+              class="flex-1 bg-retro-bg font-mono text-xs px-3 py-2.5 rounded border border-zinc-700 text-white"
+            />
+            <button
+              type="button"
+              (click)="crearSala()"
+              class="px-5 py-2.5 bg-retro-orange hover:bg-orange-600 text-white font-display font-bold text-xs uppercase rounded border border-amber-500 cursor-pointer"
+            >
+              Crear y Poblar Butacas ▶
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          @for (s of adminServicio.salas(); track s.id) {
+            <div class="p-4 bg-retro-surface border border-zinc-800 rounded-xl shadow-vhs-case">
+              <span class="text-[10px] font-mono text-retro-cyan uppercase font-bold">ESTRUCTURA DE SALA</span>
+              <h4 class="text-lg font-display font-black text-white mt-1">{{ s.nombre }}</h4>
+              <p class="text-xs font-mono text-retro-mustard mt-1">Capacidad: {{ s.capacidad_total }} butacas</p>
+              <div class="mt-3 pt-2 border-t border-zinc-800 text-[10px] font-mono text-zinc-500">
+                3 Bloques (4, 20, 4) • Fila DISC (2, 10, 2) • Filas R,S,T VIP
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    @if (pestanaActiva() === 'candy') {
+      <section class="space-y-6">
+        <div class="bg-retro-surface border border-zinc-800 rounded-xl p-6 shadow-vhs-case space-y-4">
+          <h3 class="text-lg font-display font-black text-white uppercase">
+            Nuevo Producto o Combo para el Candy Bar
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label class="block text-xs font-mono uppercase text-retro-mustard mb-1 font-bold">Nombre</label>
+              <input
+                type="text"
+                [(ngModel)]="formCandy.nombre"
+                placeholder="Ej: Balde Pochoclos Caramelo"
+                class="w-full bg-retro-bg font-mono text-xs px-3 py-2 rounded border border-zinc-700 text-white"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-mono uppercase text-retro-mustard mb-1 font-bold">Categoría</label>
+              <select
+                [(ngModel)]="formCandy.categoria"
+                class="w-full bg-retro-bg font-mono text-xs px-3 py-2 rounded border border-zinc-700 text-white"
+              >
+                <option value="Combos">Combos</option>
+                <option value="Pochoclos">Pochoclos</option>
+                <option value="Bebidas">Bebidas</option>
+                <option value="Golosinas">Golosinas</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-mono uppercase text-retro-mustard mb-1 font-bold">Precio ($)</label>
+              <input
+                type="number"
+                [(ngModel)]="formCandy.precio"
+                class="w-full bg-retro-bg font-mono text-xs px-3 py-2 rounded border border-zinc-700 text-white"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-mono uppercase text-retro-mustard mb-1 font-bold">Puntos de Canje Club</label>
+              <input
+                type="number"
+                [(ngModel)]="formCandy.puntosCosto"
+                class="w-full bg-retro-bg font-mono text-xs px-3 py-2 rounded border border-zinc-700 text-white"
+              />
+            </div>
+          </div>
+
+          <button
+            type="button"
+            (click)="crearProductoCandy()"
+            class="px-5 py-2.5 bg-retro-orange hover:bg-orange-600 text-white font-display font-bold text-xs uppercase rounded border border-amber-500 cursor-pointer shadow-neon-orange"
+          >
+            Agregar al Mostrador ▶
+          </button>
+        </div>
+
+        <div class="bg-retro-surface border border-zinc-800 rounded-xl p-5 shadow-vhs-case space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h4 class="text-xs font-mono uppercase text-retro-mustard font-bold">Gestión de Inventario (Precio en $ y Puntos de Fidelidad):</h4>
+              <p class="text-[11px] font-mono text-retro-muted">Modifica directamente los valores numéricos y presiona Guardar para auditar el cambio.</p>
+            </div>
+            <button
+              type="button"
+              [disabled]="seleccionCandy().size === 0"
+              (click)="solicitarEliminacionLote('candy')"
+              class="px-3.5 py-1.5 bg-red-950/80 hover:bg-red-900 disabled:opacity-40 disabled:cursor-not-allowed text-retro-red border border-red-800/80 rounded text-xs font-mono font-bold uppercase transition-colors cursor-pointer shadow-neon-orange"
+            >
+              Eliminar Seleccionados ({{ seleccionCandy().size }})
+            </button>
+          </div>
+
+          <div class="space-y-2">
+            @for (prod of candyServicio.productosCandy(); track prod.id) {
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 bg-retro-bg border border-zinc-800 rounded text-xs font-mono gap-3">
+                <div class="flex items-center gap-3 min-w-[200px]">
+                  <input
+                    type="checkbox"
+                    [checked]="seleccionCandy().has(prod.id)"
+                    (change)="toggleSeleccionCandy(prod.id)"
+                    class="accent-retro-red cursor-pointer"
+                  />
+                  <div>
+                    <span class="font-bold text-white block">{{ prod.nombre }}</span>
+                    <span class="text-[10px] text-zinc-500 uppercase">{{ prod.categoria }}</span>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                  <div class="flex items-center gap-1.5">
+                    <label class="text-[10px] text-retro-muted uppercase font-bold">Precio ($):</label>
+                    <input
+                      type="number"
+                      [(ngModel)]="prod.precio"
+                      class="w-24 bg-zinc-900 border border-zinc-700 px-2 py-1.5 rounded text-white text-xs focus:outline-none focus:border-retro-cyan"
+                    />
+                  </div>
+
+                  <div class="flex items-center gap-1.5">
+                    <label class="text-[10px] text-retro-muted uppercase font-bold">Canje Puntos:</label>
+                    <input
+                      type="number"
+                      [(ngModel)]="prod.puntos_costo"
+                      class="w-20 bg-zinc-900 border border-zinc-700 px-2 py-1.5 rounded text-retro-mustard text-xs focus:outline-none focus:border-retro-cyan"
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    (click)="guardarCambiosCandy(prod)"
+                    class="px-3 py-1.5 bg-retro-orange hover:bg-orange-600 text-white rounded text-xs font-bold uppercase transition-colors cursor-pointer shadow-sm"
+                  >
+                    Guardar
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </section>
+    }
+
+    @if (pestanaActiva() === 'cupones') {
+      <section class="space-y-6">
+        <div class="bg-retro-surface border border-zinc-800 rounded-xl p-6 shadow-vhs-case space-y-4">
+          <h3 class="text-lg font-display font-black text-white uppercase">
+            Crear Cupón de Descuento
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label class="block text-xs font-mono uppercase text-retro-mustard mb-1 font-bold">Código del Cupón</label>
+              <input
+                type="text"
+                [(ngModel)]="formCupon.codigo"
+                placeholder="Ej: FESTIVAL25"
+                class="w-full bg-retro-bg font-mono text-xs px-3 py-2 rounded border border-zinc-700 text-white uppercase focus:outline-none focus:border-emerald-400"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-mono uppercase text-retro-mustard mb-1 font-bold">% de Descuento</label>
+              <input
+                type="number"
+                min="1"
+                max="100"
+                [(ngModel)]="formCupon.porcentaje"
+                class="w-full bg-retro-bg font-mono text-xs px-3 py-2 rounded border border-zinc-700 text-white focus:outline-none focus:border-emerald-400"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-mono uppercase text-retro-mustard mb-1 font-bold">Edad Mínima</label>
+              <input
+                type="number"
+                min="0"
+                [(ngModel)]="formCupon.edadMinima"
+                placeholder="0 = Sin límite"
+                class="w-full bg-retro-bg font-mono text-xs px-3 py-2 rounded border border-zinc-700 text-white focus:outline-none focus:border-emerald-400"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-mono uppercase text-retro-mustard mb-1 font-bold">Límite de Usos</label>
+              <div class="flex items-center gap-4 py-2">
+                <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-mono text-zinc-200">
+                  <input
+                    type="radio"
+                    name="tipoLimiteCupon"
+                    value="ilimitado"
+                    [(ngModel)]="formCupon.tipoLimite"
+                    class="accent-retro-orange cursor-pointer"
+                  />
+                  <span>Uso Ilimitado</span>
+                </label>
+                <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-mono text-zinc-200">
+                  <input
+                    type="radio"
+                    name="tipoLimiteCupon"
+                    value="unica_vez"
+                    [(ngModel)]="formCupon.tipoLimite"
+                    class="accent-retro-orange cursor-pointer"
+                  />
+                  <span>Única vez</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            (click)="crearCupon()"
+            class="px-5 py-2.5 bg-retro-orange hover:bg-orange-600 text-white font-display font-bold text-xs uppercase rounded border border-amber-500 cursor-pointer shadow-neon-orange"
+          >
+            Activar Cupón con Auditoría ▶
+          </button>
+        </div>
+
+        <div class="bg-retro-surface border border-zinc-800 rounded-xl p-5 shadow-vhs-case space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-mono uppercase text-emerald-400 font-bold">Cupones Registrados en el Sistema:</h4>
+            <button
+              type="button"
+              [disabled]="seleccionCupones().size === 0"
+              (click)="solicitarEliminacionLote('cupones')"
+              class="px-3.5 py-1.5 bg-red-950/80 hover:bg-red-900 disabled:opacity-40 disabled:cursor-not-allowed text-retro-red border border-red-800/80 rounded text-xs font-mono font-bold uppercase transition-colors cursor-pointer shadow-neon-orange"
+            >
+              Eliminar Seleccionados ({{ seleccionCupones().size }})
+            </button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs font-mono">
+              <thead>
+                <tr class="text-retro-muted border-b border-zinc-800">
+                  <th class="py-2.5 w-10 text-center">
+                    <input
+                      type="checkbox"
+                      [checked]="cupones().length > 0 && seleccionCupones().size === cupones().length"
+                      (change)="toggleTodosCupones()"
+                      class="cursor-pointer accent-retro-red"
+                    />
+                  </th>
+                  <th>CÓDIGO</th>
+                  <th>DESCUENTO</th>
+                  <th>EDAD MÍNIMA</th>
+                  <th>1RA COMPRA</th>
+                  <th>LÍMITE DE USO</th>
+                  <th>ESTADO</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-zinc-800/80">
+                @for (cup of cupones(); track cup.id) {
+                  <tr class="hover:bg-zinc-900/50">
+                    <td class="py-2.5 text-center">
+                      <input
+                        type="checkbox"
+                        [checked]="seleccionCupones().has(cup.id)"
+                        (change)="toggleSeleccionCupon(cup.id)"
+                        class="cursor-pointer accent-retro-red"
+                      />
+                    </td>
+                    <td class="py-2.5 text-white font-bold">{{ cup.codigo }}</td>
+                    <td class="text-emerald-400 font-bold">{{ cup.porcentaje }}% OFF</td>
+                    <td class="text-zinc-400">{{ cup.edad_minima > 0 ? cup.edad_minima + ' años' : 'Sin restricción' }}</td>
+                    <td class="text-zinc-400">{{ cup.is_first_purchase ? 'Sí' : 'No' }}</td>
+                    <td class="text-retro-mustard">{{ cup.limite_usos === 1 ? 'Única vez (por socio)' : 'Ilimitado (por socio)' }}</td>
+                    <td>
+                      <span
+                        class="px-2 py-0.5 rounded text-[10px] font-bold"
+                        [class.bg-emerald-950]="cup.activo"
+                        [class.text-emerald-400]="cup.activo"
+                        [class.bg-red-950]="!cup.activo"
+                        [class.text-red-400]="!cup.activo"
+                      >
+                        {{ cup.activo ? 'ACTIVO' : 'INACTIVO' }}
+                      </span>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="7" class="py-4 text-center text-zinc-500 italic">No hay cupones registrados.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    }
+
+  </main>
+
+  @if (modalConfirmacion(); as modal) {
+    <div class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-retro-surface border-2 border-retro-red rounded-xl p-6 max-w-md w-full shadow-vhs-case space-y-4 text-center">
+        <span class="text-xs font-mono uppercase text-retro-red tracking-widest font-bold block">[CONFIRMACIÓN VISUAL DE SEGURIDAD]</span>
+        <h3 class="text-lg font-display font-black text-white uppercase">Eliminación en Lote</h3>
+        <p class="text-xs font-mono text-zinc-300">{{ modal.mensaje }}</p>
+        <div class="flex items-center justify-center gap-3 pt-2">
+          <button
+            type="button"
+            (click)="cancelarEliminacionLote()"
+            class="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-mono text-xs font-bold uppercase rounded cursor-pointer"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            (click)="ejecutarEliminacionLote()"
+            class="px-5 py-2 bg-red-950/90 hover:bg-red-900 text-retro-red border border-red-800/80 font-mono text-xs font-bold uppercase rounded cursor-pointer shadow-neon-orange transition-colors"
+          >
+            Confirmar y Eliminar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

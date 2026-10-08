@@ -1,0 +1,215 @@
+<div class="min-h-screen bg-retro-bg text-retro-text flex flex-col selection:bg-retro-fuchsia selection:text-white">
+
+  <header class="bg-retro-surface/90 border-b border-retro-border sticky top-0 z-40 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+
+      <div class="flex items-center gap-4">
+        <a routerLink="/" class="text-xs font-mono uppercase text-retro-mustard hover:text-white flex items-center gap-1.5 transition-colors">
+          <span>◀</span>
+          <span>Volver al Inicio</span>
+        </a>
+        <span class="text-zinc-700">|</span>
+        <span class="font-display font-black text-xl text-white uppercase tracking-tight">
+          Catálogo <span class="text-retro-cyan">VHS</span>
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button
+          type="button"
+          (click)="carritoServicio.abrirModalTicket()"
+          class="px-2.5 py-1 bg-retro-surface hover:bg-zinc-800 text-retro-mustard hover:text-white text-[10px] font-mono uppercase font-bold rounded border border-retro-mustard/60 hover:border-retro-mustard transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
+          title="Ver Ticket de Compra / Carrito"
+        >
+          <span>Ticket Compra</span>
+          @if (carritoServicio.totalItems() > 0) {
+            <span class="px-1.5 py-0.2 rounded-full bg-retro-orange text-white text-[9px] font-bold">
+              {{ carritoServicio.totalItems() }}
+            </span>
+          }
+        </button>
+        @if (authServicio.estaAutenticado()) {
+          <a
+            routerLink="/mis-entradas"
+            class="px-2.5 py-1 bg-retro-surface hover:bg-zinc-800 text-retro-cyan hover:text-white text-[10px] font-mono uppercase font-bold rounded border border-retro-cyan/50 hover:border-retro-cyan transition-all hidden sm:inline-block"
+            title="Mis Entradas y Códigos QR"
+          >
+            Mis Entradas
+          </a>
+          <span class="text-xs font-mono text-retro-mustard truncate max-w-[120px]">
+            {{ authServicio.perfil()?.nombre || authServicio.usuario()?.email }}
+          </span>
+        } @else {
+          <a
+            routerLink="/login"
+            class="px-3 py-1 bg-retro-surfaceLight text-retro-text text-xs font-display font-bold uppercase rounded border border-zinc-700 hover:border-retro-cyan hover:text-retro-cyan transition-all"
+          >
+            Ingresar
+          </a>
+        }
+      </div>
+    </div>
+  </header>
+
+  <div class="film-strip-border" aria-hidden="true"></div>
+
+  @if (mensajeAlerta()) {
+    <div class="bg-retro-surfaceLight border-b border-retro-cyan py-2 px-4 text-center text-xs font-mono text-retro-cyan animate-pulse">
+      {{ mensajeAlerta() }}
+    </div>
+  }
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1">
+
+    <div class="mb-8">
+      <span class="text-xs font-mono uppercase tracking-widest text-retro-mustard font-bold block mb-1">
+        ARCHIVO CINEMATOGRÁFICO
+      </span>
+      <h1 class="text-3xl sm:text-4xl font-display font-black text-white uppercase tracking-tight">
+        Buscador de Películas por Título y Género
+      </h1>
+      <p class="text-xs font-mono text-retro-muted mt-1 max-w-2xl">
+        Explora todos los títulos disponibles en IndieGo Cinema. Filtra por uno o varios géneros o busca directamente por nombre.
+      </p>
+    </div>
+
+    <div class="bg-retro-surface border border-zinc-800 rounded-xl p-5 mb-8 shadow-vhs-case space-y-5">
+
+      <div class="relative">
+        <label for="buscador" class="block text-xs font-mono uppercase text-retro-mustard mb-1.5 font-bold">
+          Buscar por Título o Sinopsis
+        </label>
+        <div class="relative">
+          <input
+            id="buscador"
+            type="text"
+            [ngModel]="busquedaTexto()"
+            (ngModelChange)="busquedaTexto.set($event)"
+            placeholder="Ej: Blade Runner, Pulp Fiction, Terror..."
+            class="w-full bg-retro-bg text-retro-text font-mono text-sm px-4 py-3 rounded-lg border border-zinc-700 focus:outline-none focus:border-retro-cyan focus:ring-1 focus:ring-retro-cyan placeholder-zinc-600 transition-colors pr-10"
+          />
+          @if (busquedaTexto()) {
+            <button
+              (click)="busquedaTexto.set('')"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white font-mono text-sm px-1 cursor-pointer"
+              title="Borrar texto"
+            >
+              X
+            </button>
+          }
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-mono uppercase text-retro-mustard mb-2 font-bold">
+          Clasificación Temporal (Reglas 2026-10-07):
+        </label>
+        <div class="flex flex-wrap gap-2">
+          @for (cat of listaCategorias; track cat.id) {
+            <button
+              type="button"
+              (click)="cambiarCategoria(cat.id)"
+              class="px-3.5 py-1.5 rounded text-xs font-display font-bold uppercase tracking-wider transition-all cursor-pointer border"
+              [class.bg-retro-surfaceLight]="categoriaSeleccionada() === cat.id"
+              [class.border-retro-mustard]="categoriaSeleccionada() === cat.id"
+              [class.text-retro-mustard]="categoriaSeleccionada() === cat.id"
+              [class.shadow-neon-orange]="categoriaSeleccionada() === cat.id"
+              [class.bg-retro-bg]="categoriaSeleccionada() !== cat.id"
+              [class.border-zinc-800]="categoriaSeleccionada() !== cat.id"
+              [class.text-retro-muted]="categoriaSeleccionada() !== cat.id"
+              [class.hover:border-zinc-700]="categoriaSeleccionada() !== cat.id"
+              [class.hover:text-retro-text]="categoriaSeleccionada() !== cat.id"
+            >
+              {{ cat.label }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-mono uppercase text-retro-mustard font-bold">
+            Filtrar por Géneros (Selección Múltiple):
+          </span>
+          @if (generosSeleccionados().length > 0 || busquedaTexto() || categoriaSeleccionada() !== 'todas') {
+            <button
+              (click)="limpiarFiltros()"
+              class="text-xs font-mono text-retro-cyan hover:text-retro-mustard hover:underline cursor-pointer"
+            >
+              Restablecer Filtros
+            </button>
+          }
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          @for (genero of listaGeneros; track genero) {
+            <button
+              type="button"
+              (click)="toggleGenero(genero)"
+              class="px-3 py-1.5 rounded text-xs font-display font-bold uppercase tracking-wider transition-all cursor-pointer border"
+              [class.bg-retro-surfaceLight]="esGeneroActivo(genero)"
+              [class.border-retro-cyan]="esGeneroActivo(genero)"
+              [class.text-retro-cyan]="esGeneroActivo(genero)"
+              [class.shadow-neon-cyan]="esGeneroActivo(genero)"
+              [class.bg-retro-bg]="!esGeneroActivo(genero)"
+              [class.border-zinc-800]="!esGeneroActivo(genero)"
+              [class.text-retro-muted]="!esGeneroActivo(genero)"
+              [class.hover:border-zinc-700]="!esGeneroActivo(genero)"
+              [class.hover:text-retro-text]="!esGeneroActivo(genero)"
+            >
+              {{ genero }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-zinc-800/80 flex items-center justify-between text-xs font-mono text-retro-muted">
+        <span>
+          Mostrando <strong class="text-white">{{ peliculasFiltradas().length }}</strong> títulos disponibles
+        </span>
+        @if (generosSeleccionados().length > 0) {
+          <span class="text-retro-cyan">
+            Filtros activos: {{ generosSeleccionados().join(', ') }}
+          </span>
+        }
+      </div>
+    </div>
+
+    @if (peliculasFiltradas().length > 0) {
+      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        @for (pelicula of peliculasFiltradas(); track pelicula.id) {
+          <app-movie-card
+            [pelicula]="pelicula"
+            [esProximamente]="catalogoServicio.esProximamente(pelicula)"
+            [alertaActiva]="alertasActivas().has(pelicula.id)"
+            (alActivarAlerta)="alternarAlerta($event)"
+          />
+        }
+      </div>
+    } @else {
+
+      <div class="bg-retro-surface border border-dashed border-zinc-800 rounded-xl p-12 text-center my-8">
+        <div class="text-4xl mb-3 text-zinc-600"></div>
+        <h3 class="text-xl font-display font-black text-white uppercase">
+          No se encontraron cassettes
+        </h3>
+        <p class="text-xs font-mono text-retro-muted mt-2 max-w-md mx-auto">
+          No hay películas que coincidan con "{{ busquedaTexto() }}" y los géneros seleccionados. Prueba limpiando los filtros para ver todos los títulos.
+        </p>
+        <button
+          (click)="limpiarFiltros()"
+          class="mt-4 px-4 py-2 bg-retro-orange hover:bg-orange-600 text-white font-display font-bold text-xs uppercase tracking-wider rounded transition-all cursor-pointer"
+        >
+          Limpiar Filtros y Mostrar Todo
+        </button>
+      </div>
+    }
+
+  </main>
+
+  <footer class="bg-retro-surface border-t border-retro-border py-6 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs font-mono text-retro-muted">
+      IndieGo Cinema '89 • Archivo General de Películas
+    </div>
+  </footer>
+</div>

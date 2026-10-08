@@ -1,26 +1,20 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 :root {
-  --color-header-bg: #3c1248;
-  --color-header-bg-dark: #270830;
-  --color-sprocket-bg: #1d0524;
-  --color-body-bg: #320c1b;
-  --color-body-bg-gradient: #1e0510;
-
-  --color-marquee-border: #480e1e;
-  --color-marquee-inner-frame: #611428;
-  --color-bulb-off: #6d5010;
-  --color-bulb-on: #ffe642;
-  --color-bulb-glow: rgba(255, 220, 60, 0.85);
-
-  --color-vhs-plastic: #111115;
-  --color-vhs-yellow: #ffb800;
-  --color-vhs-paper: #f8f6f0;
-  --color-vhs-paper-border: #d4d0c5;
-  --color-vhs-text: #19191d;
-  --color-vhs-accent-red: #c92f1b;
+  --color-bg-dark: #0a0a0c;
+  --color-surface: #14151a;
+  --color-surface-light: #1e2026;
+  --color-text-retro: #f5f2eb;
+  --color-retro-orange: #c2410c;
+  --color-retro-mustard: #ca8a04;
+  --color-retro-red: #991b1b;
+  --color-neon-cyan: #06b6d4;
+  --color-neon-fuchsia: #db2777;
 
   --font-logo: 'Rubik', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-heading: 'Rubik', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-vhs: 'Outfit', 'Chakra Petch', sans-serif;
   --font-body: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
@@ -33,11 +27,43 @@
 html, body {
   min-height: 100%;
   font-family: var(--font-body);
-  background-color: var(--color-body-bg);
-  color: #ffffff;
+  background-color: var(--color-bg-dark);
+  color: var(--color-text-retro);
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(
+    rgba(18, 16, 16, 0) 50%,
+    rgba(0, 0, 0, 0.22) 50%
+  ), linear-gradient(
+    90deg,
+    rgba(255, 0, 0, 0.02),
+    rgba(0, 255, 0, 0.008),
+    rgba(0, 0, 255, 0.02)
+  );
+  background-size: 100% 3px, 6px 100%;
+  z-index: 99;
+  pointer-events: none;
+  opacity: 0.35;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(
+    circle at center,
+    transparent 55%,
+    rgba(0, 0, 0, 0.5) 100%
+  );
+  z-index: 98;
+  pointer-events: none;
 }
 
 a {
@@ -50,4 +76,129 @@ button {
   cursor: pointer;
   border: none;
   background: none;
+}
+
+.film-strip-border {
+  height: 8px;
+  background-color: #000000;
+  border-bottom: 1px solid #27272a;
+  background-image: repeating-linear-gradient(
+    90deg,
+    #27272a 0px,
+    #27272a 12px,
+    transparent 12px,
+    transparent 36px
+  );
+  background-position: center;
+  user-select: none;
+}
+
+.vhs-rainbow-bar {
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    #991b1b 0%,
+    #c2410c 33%,
+    #ca8a04 66%,
+    #06b6d4 100%
+  );
+}
+
+.vhs-wear {
+  position: relative;
+}
+.vhs-wear::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.04) 0%,
+    transparent 20%,
+    transparent 80%,
+    rgba(0, 0, 0, 0.4) 100%
+  );
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+@media print {
+  @page {
+    margin: 8mm;
+    size: auto;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    min-height: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body::before,
+  body::after {
+    display: none !important;
+    content: none !important;
+  }
+
+  header,
+  footer,
+  nav,
+  button,
+  .no-print,
+  .film-strip-border,
+  app-toast-container,
+  .toast-container,
+  .vhs-rainbow-bar {
+    display: none !important;
+  }
+
+  .print-modal-container {
+    position: static !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    display: block !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+
+  main {
+    padding: 0 !important;
+    margin: 0 auto !important;
+    max-width: 100% !important;
+  }
+
+  .ticket-printable {
+    background-color: #f8f6f0 !important;
+    color: #09090b !important;
+    border: 2px dashed #18181b !important;
+    box-shadow: none !important;
+    margin: 0 auto !important;
+    max-width: 540px !important;
+    width: 100% !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    display: block !important;
+    overflow: hidden !important;
+  }
+
+  .ticket-printable * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
 }

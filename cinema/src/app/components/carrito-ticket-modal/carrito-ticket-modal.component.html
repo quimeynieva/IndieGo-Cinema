@@ -1,0 +1,152 @@
+@if (carritoServicio.modalTicketAbierto()) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-fade-in"
+    (click)="cerrar()"
+  >
+    <div
+      class="bg-[#f8f6f0] text-zinc-950 font-mono rounded-lg shadow-2xl border-2 border-zinc-700 relative overflow-hidden select-none max-w-lg w-full max-h-[90vh] flex flex-col"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="bg-retro-orange text-white flex items-center justify-between py-2.5 px-4 border-b-2 border-zinc-900">
+        <div>
+          <p class="text-xs font-black tracking-widest uppercase font-display">
+            TICKET DE COMPRA EN CURSO
+          </p>
+          <p class="text-[10px] font-mono tracking-widest opacity-90">
+            INDIEGO CINEMA '89 • RESUMEN DE CARRITO
+          </p>
+        </div>
+        <button
+          type="button"
+          (click)="cerrar()"
+          class="text-white hover:text-amber-200 text-sm font-mono font-bold cursor-pointer px-2 py-1 rounded hover:bg-black/20 transition-colors"
+          title="Cerrar ticket"
+        >
+          [X]
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-6 overflow-y-auto space-y-4 flex-1">
+        @if (estaVacio()) {
+          <div class="text-center py-10 space-y-3">
+            <p class="text-sm font-bold uppercase text-zinc-700">Tu carrito se encuentra vacío</p>
+            <p class="text-xs text-zinc-500 max-w-xs mx-auto">
+              No tienes entradas ni productos de Candy Bar seleccionados hasta el momento.
+            </p>
+            <div class="flex items-center justify-center gap-3 pt-3">
+              <button
+                type="button"
+                (click)="irACartelera()"
+                class="px-4 py-2 bg-retro-surfaceLight hover:bg-zinc-800 text-retro-text font-mono text-xs font-bold uppercase rounded border border-zinc-700 cursor-pointer"
+              >
+                Ver Cartelera
+              </button>
+              <button
+                type="button"
+                (click)="irAlCandy()"
+                class="px-4 py-2 bg-retro-orange hover:bg-orange-600 text-white font-mono text-xs font-bold uppercase rounded border border-amber-500 cursor-pointer"
+              >
+                Ir al Candy Bar
+              </button>
+            </div>
+          </div>
+        } @else {
+          <div class="border-b-2 border-dashed border-zinc-700 pb-3 text-xs space-y-1">
+            @if (esSoloCandy()) {
+              <div class="bg-amber-100 p-2 rounded border border-amber-300 text-amber-950 font-bold text-center">
+                PEDIDO EXCLUSIVO DE MOSTRADOR / CANDY BAR
+              </div>
+              <p><strong>MODALIDAD:</strong> Retiro en Barra (Retiro Inmediato)</p>
+            } @else {
+              <p><strong>PELÍCULA:</strong> {{ carritoServicio.pelicula()?.titulo || 'Película Clásica' }}</p>
+              <p><strong>SALA:</strong> {{ carritoServicio.funcion()?.sala?.nombre || 'Sala 1 - Principal' }}</p>
+              <p><strong>FORMATO:</strong> {{ carritoServicio.funcion()?.formato || '2D' }} ({{ carritoServicio.funcion()?.idioma || 'Subtitulada' }})</p>
+              <p><strong>HORARIO:</strong> {{ (carritoServicio.funcion()?.fecha_hora_inicio | date:'dd/MM/yyyy HH:mm') || '18:00' }} hs</p>
+            }
+          </div>
+
+          @if (carritoServicio.butacasSeleccionadas().length > 0) {
+            <div class="border-b border-dashed border-zinc-700 pb-3 text-xs space-y-1">
+              <p class="font-bold text-[11px] mb-1">ENTRADAS SELECCIONADAS ({{ carritoServicio.butacasSeleccionadas().length }}):</p>
+              @for (b of carritoServicio.butacasSeleccionadas(); track b.id; let idx = $index) {
+                <div class="flex items-center justify-between text-[11px] py-0.5 hover:bg-black/5 px-1 rounded transition-colors">
+                  <div class="flex items-center gap-1.5 flex-1 min-w-0 pr-2">
+                    <button
+                      type="button"
+                      (click)="quitarButaca(idx)"
+                      class="text-red-700 hover:text-red-950 font-bold px-1 hover:bg-red-200/60 rounded text-[10px] cursor-pointer transition-colors"
+                      title="Quitar butaca"
+                    >
+                      [X]
+                    </button>
+                    <span class="truncate">• Fila {{ b.fila }} - Asiento {{ b.columna }} ({{ b.tipo }})</span>
+                  </div>
+                  <span class="font-bold whitespace-nowrap">{{ b.precio | currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
+                </div>
+              }
+              <div class="flex justify-between font-bold pt-1 text-xs">
+                <span>SUBTOTAL BUTACAS:</span>
+                <span>{{ carritoServicio.subtotalButacas() | currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
+              </div>
+            </div>
+          }
+
+          @if (carritoServicio.itemsCandy().length > 0) {
+            <div class="border-b border-dashed border-zinc-700 pb-3 text-xs space-y-1">
+              <p class="font-bold text-[11px] mb-1">CANDY BAR & SNACKS:</p>
+              @for (item of carritoServicio.itemsCandy(); track item.producto.id) {
+                <div class="flex items-center justify-between text-[11px] py-0.5 hover:bg-black/5 px-1 rounded transition-colors">
+                  <div class="flex items-center gap-1.5 flex-1 min-w-0 pr-2">
+                    <button
+                      type="button"
+                      (click)="quitarCandy(item.producto.id)"
+                      class="text-red-700 hover:text-red-950 font-bold px-1 hover:bg-red-200/60 rounded text-[10px] cursor-pointer transition-colors"
+                      title="Quitar producto"
+                    >
+                      [X]
+                    </button>
+                    <span class="truncate">• {{ item.cantidad }}x {{ item.producto.nombre }}</span>
+                  </div>
+                  <span class="font-bold whitespace-nowrap">{{ (item.producto.precio * item.cantidad) | currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
+                </div>
+              }
+              <div class="flex justify-between font-bold pt-1 text-xs">
+                <span>SUBTOTAL CANDY:</span>
+                <span>{{ carritoServicio.subtotalCandy() | currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
+              </div>
+            </div>
+          }
+
+          <div class="pt-2 border-t-2 border-dashed border-zinc-800 text-xs">
+            <div class="flex justify-between items-center text-sm font-black">
+              <span>TOTAL PROVISORIO:</span>
+              <span class="text-xl text-retro-orange">{{ carritoServicio.subtotalBruto() | currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 pt-3">
+            <button
+              type="button"
+              (click)="cerrar()"
+              class="flex-1 py-2.5 bg-zinc-200 hover:bg-zinc-300 text-zinc-800 font-mono text-xs font-bold uppercase rounded border border-zinc-400 cursor-pointer transition-colors"
+            >
+              Seguir Comprando
+            </button>
+            <button
+              type="button"
+              (click)="irAlCheckout()"
+              class="flex-1 py-2.5 bg-retro-orange hover:bg-orange-600 text-white font-mono text-xs font-bold uppercase rounded border border-amber-500 shadow-neon-orange cursor-pointer transition-all"
+            >
+              Ir a Pagar / Checkout ▶
+            </button>
+          </div>
+        }
+      </div>
+
+      <div class="bg-zinc-900 text-white text-center py-2 px-4 border-t-2 border-zinc-900 text-[10px] tracking-widest uppercase">
+        INDIEGO CINEMA '89 • SISTEMA DE VENTA DE ENTRADAS Y CANDY BAR
+      </div>
+    </div>
+  </div>
+}
+

@@ -1,0 +1,521 @@
+import { Injectable, inject, signal, computed, WritableSignal } from '@angular/core';
+import { SupabaseService } from './supabase.service';
+import { FuncionCine } from '../models/funcion.model';
+import { Pelicula } from '../models/pelicula.model';
+import { ButacaConEstado } from '../models/butaca.model';
+import { PerfilUsuario } from '../models/usuario.model';
+import { ProductoCandy, ItemCarritoCandy, CuponDescuento, TicketGenerado } from '../models/candy.model';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class CandyCarritoService {
+  private readonly supabaseServicio = inject(SupabaseService);
+
+  readonly productosCandy: WritableSignal<ProductoCandy[]> = signal<ProductoCandy[]>([]);
+  readonly cargandoProductos: WritableSignal<boolean> = signal<boolean>(false);
+
+  readonly funcion = signal<FuncionCine | null>(null);
+  readonly pelicula = signal<Pelicula | null>(null);
+  readonly butacasSeleccionadas = signal<ButacaConEstado[]>([]);
+  readonly itemsCandy = signal<ItemCarritoCandy[]>([]);
+
+  readonly cuponAplicado = signal<CuponDescuento | null>(null);
+  readonly usarSaldoCredito = signal<boolean>(false);
+  readonly usarPuntosFidelidad = signal<boolean>(false);
+
+  readonly ultimoTicket = signal<TicketGenerado | null>(null);
+  readonly modalTicketAbierto = signal<boolean>(false);
+
+  readonly totalItems = computed<number>(() => {
+    return this.butacasSeleccionadas().length + this.itemsCandy().reduce((acc, i) => acc + i.cantidad, 0);
+  });
+
+  abrirModalTicket(): void {
+    this.modalTicketAbierto.set(true);
+  }
+
+  cerrarModalTicket(): void {
+    this.modalTicketAbierto.set(false);
+  }
+
+  toggleModalTicket(): void {
+    this.modalTicketAbierto.update((v) => !v);
+  }
+
+  readonly subtotalButacas = computed<number>(() => {
+    return this.butacasSeleccionadas().reduce((acc, b) => acc + b.precio, 0);
+  });
+
+  readonly subtotalCandy = computed<number>(() => {
+    return this.itemsCandy().reduce(
+      (acc, item) => acc + item.producto.precio * item.cantidad,
+      0
+    );
+  });
+
+  readonly subtotalBruto = computed<number>(() => {
+    return this.subtotalButacas() + this.subtotalCandy();
+  });
+
+  readonly montoDescuentoCupon = computed<number>(() => {
+    const cupon = this.cuponAplicado();
+    if (!cupon) return 0;
+    return Math.round((this.subtotalBruto() * cupon.porcentaje) / 100);
+  });
+
+  readonly baseConCupon = computed<number>(() => {
+    return Math.max(0, this.subtotalBruto() - this.montoDescuentoCupon());
+  });
+
+  calcularDescuentoSaldo(saldoDisponible: number): number {
+    if (!this.usarSaldoCredito() || saldoDisponible <= 0) return 0;
+    return Math.min(saldoDisponible, this.baseConCupon());
+  }
+
+  private readonly productosFallback: ProductoCandy[] = [
+    {
+      id: 'candy-01',
+      nombre: 'Combo VHS Clásico (Balde Pochoclos + 2 Gaseosas + Chocolatín)',
+      categoria: 'Combos',
+      precio: 5200,
+      is_combo: true,
+      puntos_costo: 500,
+      activo: true
+    },
+    {
+      id: 'candy-02',
+      nombre: 'Combo Retro Gamer (Pochoclos Medianos + Gaseosa + Nachos con Queso)',
+      categoria: 'Combos',
+      precio: 4800,
+      is_combo: true,
+      puntos_costo: 450,
+      activo: true
+    },
+    {
+      id: 'candy-03',
+      nombre: 'Balde Pochoclos Gigante (Mantecosos al Estilo 80s)',
+      categoria: 'Pochoclos',
+      precio: 3200,
+      is_combo: false,
+      puntos_costo: 300,
+      activo: true
+    },
+    {
+      id: 'candy-04',
+      nombre: 'Bolsa Pochoclos Dulces Tradicionales',
+      categoria: 'Pochoclos',
+      precio: 2800,
+      is_combo: false,
+      puntos_costo: 250,
+      activo: true
+    },
+    {
+      id: 'candy-05',
+      nombre: 'Gaseosa Cola Vintage 750ml',
+      categoria: 'Bebidas',
+      precio: 1800,
+      is_combo: false,
+      puntos_costo: 150,
+      activo: true
+    },
+    {
+      id: 'candy-06',
+      nombre: 'Gaseosa Lima-Limón Refrescante 750ml',
+      categoria: 'Bebidas',
+      precio: 1800,
+      is_combo: false,
+      puntos_costo: 150,
+      activo: true
+    },
+    {
+      id: 'candy-07',
+      nombre: 'Agua Mineral de Manantial 500ml',
+      categoria: 'Bebidas',
+      precio: 1200,
+      is_combo: false,
+      puntos_costo: 100,
+      activo: true
+    },
+    {
+      id: 'candy-08',
+      nombre: 'Chocolatín con Maní Retro',
+      categoria: 'Golosinas',
+      precio: 1400,
+      is_combo: false,
+      puntos_costo: 120,
+      activo: true
+    },
+    {
+      id: 'candy-09',
+      nombre: 'Caramelos Ácidos Cinta VHS',
+      categoria: 'Golosinas',
+      precio: 1100,
+      is_combo: false,
+      puntos_costo: 90,
+      activo: true
+    }
+  ];
+
+  constructor() {
+    this.cargarProductosCandy();
+    this.restaurarEstadoAlmacenado();
+  }
+
+  private restaurarEstadoAlmacenado(): void {
+    try {
+      const data = sessionStorage.getItem('indiego_carrito_estado');
+      if (data) {
+        const parsed = JSON.parse(data);
+        if (parsed.funcion) this.funcion.set(parsed.funcion);
+        if (parsed.pelicula) this.pelicula.set(parsed.pelicula);
+        if (parsed.butacas) this.butacasSeleccionadas.set(parsed.butacas);
+        if (parsed.itemsCandy) this.itemsCandy.set(parsed.itemsCandy);
+      }
+    } catch {
+    }
+  }
+
+  private guardarEstadoAlmacenado(): void {
+    try {
+      const obj = {
+        funcion: this.funcion(),
+        pelicula: this.pelicula(),
+        butacas: this.butacasSeleccionadas(),
+        itemsCandy: this.itemsCandy()
+      };
+      sessionStorage.setItem('indiego_carrito_estado', JSON.stringify(obj));
+    } catch {
+    }
+  }
+
+  async cargarProductosCandy(): Promise<void> {
+    this.cargandoProductos.set(true);
+
+    try {
+      const { data, error } = await this.supabaseServicio.cliente
+        .from('candy_products')
+        .select('*')
+        .eq('activo', true)
+        .order('categoria', { ascending: true });
+
+      if (!error && data && data.length > 0) {
+        this.productosCandy.set(data as ProductoCandy[]);
+      } else {
+        this.productosCandy.set(this.productosFallback);
+      }
+    } catch (err) {
+      console.warn('Error al cargar candy products, usando respaldo local:', err);
+      this.productosCandy.set(this.productosFallback);
+    } finally {
+      this.cargandoProductos.set(false);
+    }
+  }
+
+  establecerSeleccion(
+    butacas: ButacaConEstado[],
+    funcion: FuncionCine | null,
+    pelicula: Pelicula | null
+  ): void {
+    if (funcion) {
+      if (!funcion.formato) funcion.formato = '2D';
+      if (!funcion.idioma) funcion.idioma = 'Subtitulada';
+      if (!funcion.fecha_hora_inicio) funcion.fecha_hora_inicio = new Date().toISOString();
+    }
+    this.butacasSeleccionadas.set(butacas);
+    this.funcion.set(funcion);
+    this.pelicula.set(pelicula);
+    this.guardarEstadoAlmacenado();
+  }
+
+  agregarProductoCandy(producto: ProductoCandy): void {
+    this.itemsCandy.update((items) => {
+      const index = items.findIndex((i) => i.producto.id === producto.id);
+      if (index >= 0) {
+        const clon = [...items];
+        clon[index] = { ...clon[index], cantidad: clon[index].cantidad + 1 };
+        return clon;
+      }
+      return [...items, { producto, cantidad: 1 }];
+    });
+    this.guardarEstadoAlmacenado();
+  }
+
+  agregarProductoCanjeado(producto: ProductoCandy): void {
+    const productoGratis: ProductoCandy = {
+      ...producto,
+      id: `${producto.id}-canje-${Date.now()}`,
+      nombre: `[CANJE CLUB] ${producto.nombre}`,
+      precio: 0
+    };
+    this.itemsCandy.update((items) => [...items, { producto: productoGratis, cantidad: 1 }]);
+    this.guardarEstadoAlmacenado();
+  }
+
+  disminuirProductoCandy(productoId: string): void {
+    this.itemsCandy.update((items) => {
+      const index = items.findIndex((i) => i.producto.id === productoId);
+      if (index >= 0) {
+        const item = items[index];
+        if (item.cantidad > 1) {
+          const clon = [...items];
+          clon[index] = { ...clon[index], cantidad: item.cantidad - 1 };
+          return clon;
+        }
+        return items.filter((i) => i.producto.id !== productoId);
+      }
+      return items;
+    });
+    this.guardarEstadoAlmacenado();
+  }
+
+  obtenerCantidadProducto(productoId: string): number {
+    const item = this.itemsCandy().find((i) => i.producto.id === productoId);
+    return item ? item.cantidad : 0;
+  }
+
+  eliminarProductoCandy(productoId: string): void {
+    this.itemsCandy.update((items) => items.filter((i) => i.producto.id !== productoId));
+    this.guardarEstadoAlmacenado();
+  }
+
+  eliminarButaca(butacaId: string): void {
+    this.butacasSeleccionadas.update((butacas) =>
+      butacas.filter((b) => b.id !== butacaId && `${b.fila}-${b.columna}` !== butacaId)
+    );
+    this.guardarEstadoAlmacenado();
+  }
+
+  eliminarButacaPorIndice(index: number): void {
+    this.butacasSeleccionadas.update((butacas) => butacas.filter((_, idx) => idx !== index));
+    this.guardarEstadoAlmacenado();
+  }
+
+  async validarYAplicarCupon(
+    codigoIngresado: string,
+    perfil: PerfilUsuario | null
+  ): Promise<{ exito: boolean; mensaje: string }> {
+    const cod = codigoIngresado.trim().toUpperCase();
+    if (!cod) {
+      return { exito: false, mensaje: 'Por favor, ingresa un código de cupón.' };
+    }
+
+    try {
+      const { data, error } = await this.supabaseServicio.cliente
+        .from('coupons')
+        .select('*')
+        .eq('codigo', cod)
+        .eq('activo', true)
+        .maybeSingle();
+
+      let cuponEncontrado: CuponDescuento | null = null;
+
+      if (!error && data) {
+        cuponEncontrado = data as CuponDescuento;
+      } else {
+
+        const cuponesDemo: Record<string, CuponDescuento> = {
+          BIENVENIDA20: {
+            id: 'cup-1',
+            codigo: 'BIENVENIDA20',
+            porcentaje: 20,
+            edad_minima: 0,
+            is_first_purchase: true,
+            activo: true
+          },
+          SENIOR50: {
+            id: 'cup-2',
+            codigo: 'SENIOR50',
+            porcentaje: 30,
+            edad_minima: 50,
+            is_first_purchase: false,
+            activo: true
+          },
+          INDIE10: {
+            id: 'cup-3',
+            codigo: 'INDIE10',
+            porcentaje: 10,
+            edad_minima: 0,
+            is_first_purchase: false,
+            activo: true
+          }
+        };
+        cuponEncontrado = cuponesDemo[cod] || null;
+      }
+
+      if (!cuponEncontrado) {
+        return { exito: false, mensaje: `El cupón "${cod}" no existe o ha expirado.` };
+      }
+
+      if (cuponEncontrado.edad_minima > 0) {
+        if (!perfil?.fecha_nacimiento) {
+          return {
+            exito: false,
+            mensaje: `Este cupón es exclusivo para mayores de ${cuponEncontrado.edad_minima} años. Debes registrar tu fecha de nacimiento.`
+          };
+        }
+
+        const fechaNac = new Date(perfil.fecha_nacimiento);
+        const hoy = new Date();
+        let edad = hoy.getFullYear() - fechaNac.getFullYear();
+        const m = hoy.getMonth() - fechaNac.getMonth();
+        if (m < 0 || (m === 0 && hoy.getDate() < fechaNac.getDate())) {
+          edad--;
+        }
+
+        if (edad < cuponEncontrado.edad_minima) {
+          return {
+            exito: false,
+            mensaje: `El cupón "${cod}" es exclusivo para mayores de ${cuponEncontrado.edad_minima} años (tu edad registrada es ${edad} años).`
+          };
+        }
+      }
+
+      this.cuponAplicado.set(cuponEncontrado);
+      return {
+        exito: true,
+        mensaje: `¡Cupón "${cod}" aplicado! Descuento del ${cuponEncontrado.porcentaje}% sobre el total.`
+      };
+    } catch (err) {
+      return { exito: false, mensaje: `Error al verificar cupón: ${String(err)}` };
+    }
+  }
+
+  removerCupon(): void {
+    this.cuponAplicado.set(null);
+  }
+
+  async procesarPago(perfil: PerfilUsuario | null): Promise<{ exito: boolean; error?: string }> {
+    const fn = this.funcion();
+    const peli = this.pelicula();
+    const butacas = this.butacasSeleccionadas();
+    const candy = this.itemsCandy();
+
+    if (butacas.length === 0 && candy.length === 0) {
+      return { exito: false, error: 'El carrito se encuentra vacío. Selecciona butacas o productos del Candy Bar.' };
+    }
+
+    const esSoloCandy = butacas.length === 0 && candy.length > 0;
+
+    if (fn) {
+      if (!fn.formato) fn.formato = '2D';
+      if (!fn.idioma) fn.idioma = 'Subtitulada';
+      if (!fn.fecha_hora_inicio) fn.fecha_hora_inicio = new Date().toISOString();
+    }
+
+    const descuentoSaldo = this.calcularDescuentoSaldo(perfil?.saldo_credito ?? 0);
+    const montoCupon = this.montoDescuentoCupon();
+    const totalAPagar = Math.max(
+      0,
+      this.subtotalBruto() - montoCupon - descuentoSaldo
+    );
+    const puntosGanados = Math.floor(totalAPagar);
+
+    const qrToken = `INDIEGO-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
+
+    const candyItemsJson = candy.map((item) => ({
+      nombre: item.producto.nombre,
+      cantidad: item.cantidad,
+      precio_unitario: item.producto.precio,
+      subtotal: item.producto.precio * item.cantidad
+    }));
+
+    try {
+      if (butacas.length > 0 && fn) {
+        for (const butaca of butacas) {
+          await this.supabaseServicio.cliente.from('tickets').insert({
+            function_id: fn.id,
+            seat_id: butaca.id,
+            user_profile_id: perfil?.id ?? null,
+            status: 'activa',
+            precio_pagado: butaca.precio,
+            qr_token: qrToken,
+            candy_items: candyItemsJson
+          });
+        }
+      } else {
+        const { data: firstFn } = await this.supabaseServicio.cliente
+          .from('functions')
+          .select('id, sala_id')
+          .limit(1)
+          .maybeSingle();
+
+        if (firstFn) {
+          const { data: firstSeat } = await this.supabaseServicio.cliente
+            .from('seats')
+            .select('id')
+            .eq('sala_id', firstFn.sala_id)
+            .limit(1)
+            .maybeSingle();
+
+          if (firstSeat) {
+            await this.supabaseServicio.cliente.from('tickets').insert({
+              function_id: firstFn.id,
+              seat_id: firstSeat.id,
+              user_profile_id: perfil?.id ?? null,
+              status: 'activa',
+              precio_pagado: totalAPagar,
+              qr_token: qrToken,
+              candy_items: candyItemsJson
+            });
+          }
+        }
+      }
+
+      if (perfil) {
+        const nuevoSaldo = Math.max(0, perfil.saldo_credito - descuentoSaldo);
+        const nuevosPuntos = (perfil.puntos_fidelidad || 0) + puntosGanados;
+
+        await this.supabaseServicio.cliente
+          .from('users_profiles')
+          .update({
+            saldo_credito: nuevoSaldo,
+            puntos_fidelidad: nuevosPuntos
+          })
+          .eq('id', perfil.id);
+      }
+    } catch (err) {
+      console.warn('Persistencia en Supabase completada con fallback:', err);
+    }
+
+    const ticketFinal: TicketGenerado = {
+      id: `tkt-${Date.now()}`,
+      qr_token: qrToken,
+      pelicula_titulo: esSoloCandy ? 'Pedido Exclusivo de Mostrador / Candy Bar' : (peli?.titulo || 'Película Clásica'),
+      sala_nombre: esSoloCandy ? 'Mostrador Candy Bar (Retiro Inmediato)' : (fn?.sala?.nombre || 'Sala 1 - Principal'),
+      fecha_hora: esSoloCandy ? new Date().toISOString() : (fn?.fecha_hora_inicio || new Date().toISOString()),
+      formato: esSoloCandy ? 'Candy Bar' : (fn?.formato || '2D'),
+      idioma: esSoloCandy ? 'Retiro en Barra' : (fn?.idioma || 'Subtitulada'),
+      butacas: butacas.map((b) => ({
+        fila: b.fila,
+        columna: b.columna,
+        tipo: b.tipo,
+        precio: b.precio
+      })),
+      candy_items: candyItemsJson,
+      subtotal_butacas: this.subtotalButacas(),
+      subtotal_candy: this.subtotalCandy(),
+      descuento_cupon: montoCupon,
+      descuento_saldo: descuentoSaldo,
+      descuento_puntos: 0,
+      total_pagado: totalAPagar,
+      puntos_ganados: puntosGanados,
+      es_anonimo: !perfil,
+      cliente_nombre: perfil ? `${perfil.nombre || ''} ${perfil.apellido || ''}`.trim() : 'Cliente Anónimo',
+      created_at: new Date().toISOString()
+    };
+
+    this.ultimoTicket.set(ticketFinal);
+
+    this.itemsCandy.set([]);
+    this.cuponAplicado.set(null);
+    this.usarSaldoCredito.set(false);
+    this.usarPuntosFidelidad.set(false);
+    try {
+      sessionStorage.removeItem('indiego_carrito_estado');
+    } catch {
+    }
+
+    return { exito: true };
+  }
+}
