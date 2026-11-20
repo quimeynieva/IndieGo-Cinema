@@ -216,7 +216,7 @@ export class CatalogoService {
     const listaProximamente: Pelicula[] = [];
 
     for (const pelicula of peliculas) {
-      const funcionesPeli = funciones.filter((f) => f.movie_id === pelicula.id);
+      const funcionesPeli = funciones.filter((f) => f.movie_id === pelicula.id && f.estado !== 'cancelada');
       const diasEstreno = diferenciaDiasDesdeReferencia(pelicula.estreno_fecha);
 
       const funcionesEn1a6Dias = funcionesPeli.filter((f) => {
@@ -229,14 +229,15 @@ export class CatalogoService {
         return d >= 7.5 && d <= 31;
       });
 
-      if (diasEstreno > 31 && funcionesEn1a6Dias.length === 0) {
+      if (diasEstreno > 31 && funcionesPeli.length === 0) {
         pelicula.is_preventa = false;
         pelicula.categoria_temporal = 'proximamente';
         listaProximamente.push(pelicula);
       } else if (
         pelicula.is_preventa ||
         (diasEstreno >= 7.5 && diasEstreno <= 31) ||
-        funcionesEn8a31Dias.length > 0
+        funcionesEn8a31Dias.length > 0 ||
+        (diasEstreno > 31 && funcionesPeli.length > 0 && funcionesEn1a6Dias.length === 0)
       ) {
         pelicula.is_preventa = true;
         pelicula.categoria_temporal = 'preventa';
@@ -309,10 +310,6 @@ export class CatalogoService {
       this.todasLasPeliculas().find((p) => p.id === movieId) ||
       (await this.obtenerPeliculaPorId(movieId));
 
-    if (pelicula && this.esProximamente(pelicula)) {
-      return [];
-    }
-
     const refIso = `${FECHA_REFERENCIA_BASE}T00:00:00`;
     try {
       const { data, error } = await this.supabaseServicio.cliente
@@ -322,14 +319,25 @@ export class CatalogoService {
         .gte('fecha_hora_inicio', refIso)
         .order('fecha_hora_inicio', { ascending: true });
 
-      if (!error && data && data.length > 0) {
-        return (data as FuncionCine[]).filter((f) => {
+      if (!error && data) {
+        const activas = (data as FuncionCine[]).filter((f) => {
           if (f.estado === 'cancelada') return false;
           const d = diferenciaDiasDesdeReferencia(f.fecha_hora_inicio);
           return d >= 0;
         });
+
+        if (activas.length > 0) {
+          return activas;
+        }
+        if (pelicula && this.esProximamente(pelicula)) {
+          return [];
+        }
       }
     } catch {
+    }
+
+    if (pelicula && this.esProximamente(pelicula)) {
+      return [];
     }
 
     return this.generarFuncionesFallback(movieId);

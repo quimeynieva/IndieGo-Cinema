@@ -264,6 +264,8 @@ export class AdminService {
 
     const inicio = new Date(fechaHoraInicio);
     const finConLimpieza = new Date(inicio.getTime() + (duracionMinutos + 30) * 60 * 1000);
+    const diasHastaFuncion = (inicio.getTime() - Date.now()) / (1000 * 60 * 60 * 24);
+    const esPreventaFuncion = diasHastaFuncion > 7;
 
     try {
       const { data, error } = await this.supabaseServicio.cliente
@@ -277,12 +279,15 @@ export class AdminService {
           precio_vip: precioVip,
           formato,
           idioma,
-          is_preventa: false
+          is_preventa: esPreventaFuncion,
+          estado: 'activa'
         })
         .select()
         .single();
 
       if (!error && data) {
+        await this.promoverPeliculaYNotificarAlertas(movieId, String(data.id), inicio, esPreventaFuncion);
+
         await this.registrarAuditLog(
           'Creó función',
           {
@@ -301,6 +306,71 @@ export class AdminService {
       return { exito: false, error: formatearErrorAmigable(error, 'No se pudo programar la función.') };
     } catch (err) {
       return { exito: false, error: formatearErrorAmigable(err, 'No se pudo programar la función.') };
+    }
+  }
+
+  private async promoverPeliculaYNotificarAlertas(
+    movieId: string,
+    functionId: string,
+    inicioFuncion: Date,
+    esPreventa: boolean
+  ): Promise<void> {
+    try {
+      const { data: movieData } = await this.supabaseServicio.cliente
+        .from('movies')
+        .select('id, titulo, estreno_fecha, is_preventa')
+        .eq('id', movieId)
+        .maybeSingle();
+
+      const tituloPelicula = movieData?.titulo ? String(movieData.titulo) : 'la película';
+
+      if (movieData) {
+        const fechaEstrenoActual = movieData.estreno_fecha ? new Date(movieData.estreno_fecha) : null;
+        const fechaFuncionIso = inicioFuncion.toISOString().split('T')[0];
+        const patchPelicula: Record<string, unknown> = {
+          is_preventa: esPreventa
+        };
+
+        if (fechaEstrenoActual && fechaEstrenoActual.getTime() > inicioFuncion.getTime()) {
+          patchPelicula['estreno_fecha'] = fechaFuncionIso;
+        }
+
+        await this.supabaseServicio.cliente
+          .from('movies')
+          .update(patchPelicula)
+          .eq('id', movieId);
+      }
+
+      const { data: alertasPendientes } = await this.supabaseServicio.cliente
+        .from('movie_alerts')
+        .select('id, user_profile_id')
+        .eq('movie_id', movieId)
+        .eq('notificado', false);
+
+      if (alertasPendientes && alertasPendientes.length > 0) {
+        const notificaciones = (alertasPendientes as Array<{ id: string; user_profile_id: string }>).map((a) => ({
+          user_id: a.user_profile_id,
+          tipo: 'general',
+          titulo: '¡Ya hay funciones disponibles!',
+          mensaje: `Se habilitaron funciones para "${tituloPelicula}". Ya podés elegir tus butacas en IndieGo.`,
+          metadata: {
+            movie_id: movieId,
+            movie_titulo: tituloPelicula,
+            function_id: functionId
+          }
+        }));
+
+        await this.supabaseServicio.cliente
+          .from('notificaciones_usuario')
+          .insert(notificaciones);
+
+        const alertaIds = (alertasPendientes as Array<{ id: string }>).map((a) => a.id);
+        await this.supabaseServicio.cliente
+          .from('movie_alerts')
+          .update({ notificado: true })
+          .in('id', alertaIds);
+      }
+    } catch {
     }
   }
 

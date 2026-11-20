@@ -80,7 +80,29 @@ export class AdminDashboardComponent implements OnInit {
     { valor: 'Castellano', etiqueta: 'Castellano' }
   ];
 
-  readonly horariosPredeterminados = ['14:00', '16:30', '18:00', '19:30', '21:00', '22:30', '23:45'];
+  readonly horariosPredeterminados = ['14:00', '16:00', '18:00', '19:30', '21:00', '22:30', '23:45'];
+  readonly diasSelector: readonly string[] = Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, '0'));
+  readonly mesesSelector: readonly { valor: string; etiqueta: string }[] = [
+    { valor: '01', etiqueta: 'Ene' },
+    { valor: '02', etiqueta: 'Feb' },
+    { valor: '03', etiqueta: 'Mar' },
+    { valor: '04', etiqueta: 'Abr' },
+    { valor: '05', etiqueta: 'May' },
+    { valor: '06', etiqueta: 'Jun' },
+    { valor: '07', etiqueta: 'Jul' },
+    { valor: '08', etiqueta: 'Ago' },
+    { valor: '09', etiqueta: 'Sep' },
+    { valor: '10', etiqueta: 'Oct' },
+    { valor: '11', etiqueta: 'Nov' },
+    { valor: '12', etiqueta: 'Dic' }
+  ];
+  readonly horasSelector: readonly string[] = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+  readonly minutosSelector: readonly string[] = ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'];
+  readonly proximosDias: readonly { iso: string; diaSemana: string; fechaCorta: string }[] = this.generarProximosDias(10);
+
+  private readonly fechaDefaultManana = this.proximosDias[1]?.iso || this.formatearFechaLocalIso(new Date());
+  private readonly fechaDefaultHoy = this.proximosDias[0]?.iso || this.formatearFechaLocalIso(new Date());
+
   readonly colisionHorariaMensaje = signal<string | null>(null);
   readonly funcionesProgramadas = signal<(FuncionCine & { ticketsVendidos: number; enListaEspera: number; movie?: Pelicula; sala?: SalaCine })[]>([]);
   readonly modalCancelarAtomica = signal<(FuncionCine & { ticketsVendidos: number; enListaEspera: number; movie?: Pelicula; sala?: SalaCine }) | null>(null);
@@ -146,8 +168,8 @@ export class AdminDashboardComponent implements OnInit {
   readonly formFuncion = this.fb.nonNullable.group(
     {
       movieId: ['', [Validators.required]],
-      fecha: ['2026-10-08', [Validators.required, fechaCoherenteValidator(2026, 2035)]],
-      hora: ['18:00', [Validators.required, Validators.pattern(/^([01]\d|2[0-3]):[0-5]\d$/)]],
+      fecha: [this.fechaDefaultManana, [Validators.required, fechaCoherenteValidator(2025, 2035)]],
+      hora: ['19:30', [Validators.required, Validators.pattern(/^([01]\d|2[0-3]):[0-5]\d$/)]],
       precioBase: [4500, [Validators.required, numeroValidoValidator(1, 1000000)]],
       precioVip: [6000, [Validators.required, numeroValidoValidator(1, 1000000)]],
       formato: ['2D' as FormatoProyeccion, [Validators.required]],
@@ -162,7 +184,7 @@ export class AdminDashboardComponent implements OnInit {
     posterUrl: ['', [urlOpcionalValidator(), Validators.maxLength(500)]],
     duracionMinutos: [110, [Validators.required, numeroValidoValidator(15, 480)]],
     restriccionEdad: [0, [Validators.required]],
-    estrenoFecha: ['2026-10-10', [Validators.required, fechaCoherenteValidator(1900, 2035)]],
+    estrenoFecha: [this.fechaDefaultHoy, [Validators.required, fechaCoherenteValidator(1900, 2035)]],
     generosTexto: ['Drama, Suspenso', [textoRequeridoTrimValidator(), Validators.minLength(2), Validators.maxLength(120)]]
   });
 
@@ -338,6 +360,89 @@ export class AdminDashboardComponent implements OnInit {
     this.pestanaActiva.set(tab);
   }
 
+  private formatearFechaLocalIso(fecha: Date): string {
+    const anio = fecha.getFullYear();
+    const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+    const dia = String(fecha.getDate()).padStart(2, '0');
+    return `${anio}-${mes}-${dia}`;
+  }
+
+  private generarProximosDias(cantidad: number): { iso: string; diaSemana: string; fechaCorta: string }[] {
+    const nombresDias = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+    const resultado: { iso: string; diaSemana: string; fechaCorta: string }[] = [];
+    const base = new Date();
+    base.setHours(12, 0, 0, 0);
+
+    for (let i = 0; i < cantidad; i++) {
+      const d = new Date(base);
+      d.setDate(base.getDate() + i);
+      const iso = this.formatearFechaLocalIso(d);
+      const dia = String(d.getDate()).padStart(2, '0');
+      const mes = String(d.getMonth() + 1).padStart(2, '0');
+      const etiquetaDia = i === 0 ? 'Hoy' : i === 1 ? 'Mañ' : nombresDias[d.getDay()];
+      resultado.push({
+        iso,
+        diaSemana: etiquetaDia,
+        fechaCorta: `${dia}/${mes}`
+      });
+    }
+    return resultado;
+  }
+
+  obtenerParteFecha(valorIso: string, parte: 'dia' | 'mes' | 'anio'): string {
+    const partes = (valorIso || '').split('-');
+    if (partes.length !== 3) {
+      const fallback = this.fechaDefaultHoy.split('-');
+      return parte === 'anio' ? fallback[0] : parte === 'mes' ? fallback[1] : fallback[2];
+    }
+    if (parte === 'anio') return partes[0];
+    if (parte === 'mes') return partes[1];
+    return partes[2];
+  }
+
+  actualizarParteFecha(
+    controlName: 'funcion' | 'pelicula',
+    parte: 'dia' | 'mes' | 'anio',
+    valor: string
+  ): void {
+    const control =
+      controlName === 'funcion'
+        ? this.formFuncion.controls.fecha
+        : this.formPelicula.controls.estrenoFecha;
+    const actual = control.value || this.fechaDefaultHoy;
+    let anio = this.obtenerParteFecha(actual, 'anio');
+    let mes = this.obtenerParteFecha(actual, 'mes');
+    let dia = this.obtenerParteFecha(actual, 'dia');
+
+    if (parte === 'anio') anio = valor.trim();
+    if (parte === 'mes') mes = valor.padStart(2, '0');
+    if (parte === 'dia') dia = valor.padStart(2, '0');
+
+    control.setValue(`${anio}-${mes}-${dia}`);
+    control.markAsTouched();
+  }
+
+  seleccionarFechaRapida(controlName: 'funcion' | 'pelicula', iso: string): void {
+    const control =
+      controlName === 'funcion'
+        ? this.formFuncion.controls.fecha
+        : this.formPelicula.controls.estrenoFecha;
+    control.setValue(iso);
+    control.markAsTouched();
+  }
+
+  obtenerParteHora(parte: 'hh' | 'mm'): string {
+    const [hh, mm] = (this.formFuncion.controls.hora.value || '19:30').split(':');
+    return parte === 'hh' ? (hh || '19') : (mm || '30');
+  }
+
+  actualizarParteHora(parte: 'hh' | 'mm', valor: string): void {
+    const hh = parte === 'hh' ? valor.padStart(2, '0') : this.obtenerParteHora('hh');
+    const mm = parte === 'mm' ? valor.padStart(2, '0') : this.obtenerParteHora('mm');
+    this.formFuncion.controls.hora.setValue(`${hh}:${mm}`);
+    this.formFuncion.controls.hora.markAsTouched();
+  }
+
   seleccionarHoraRapida(hora: string): void {
     this.formFuncion.controls.hora.setValue(hora);
     this.formFuncion.controls.hora.markAsTouched();
@@ -420,7 +525,7 @@ export class AdminDashboardComponent implements OnInit {
       posterUrl: '',
       duracionMinutos: 110,
       restriccionEdad: 0,
-      estrenoFecha: '2026-10-10',
+      estrenoFecha: this.fechaDefaultHoy,
       generosTexto: 'Drama, Suspenso'
     });
   }

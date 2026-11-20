@@ -1,7 +1,7 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CatalogoService } from '../../services/catalogo.service';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
@@ -10,15 +10,25 @@ import { NavbarComponent } from '../../components/navbar/navbar.component';
 import { Pelicula } from '../../models/pelicula.model';
 import { DisponibilidadFuncion, FuncionCine, ItemListaEspera, ResenaPelicula } from '../../models/funcion.model';
 import { DuracionPipe } from '../../pipes/duracion.pipe';
+import { textoRequeridoTrimValidator } from '../../utils/validadores';
+
+const ETIQUETAS_ESTRELLAS: Record<number, string> = {
+  1: '1 · Mala',
+  2: '2 · Regular',
+  3: '3 · Buena',
+  4: '4 · Muy buena',
+  5: '5 · Excelente'
+};
 
 @Component({
   selector: 'app-detalle-pelicula',
-  imports: [RouterLink, FormsModule, CurrencyPipe, DatePipe, DuracionPipe, NavbarComponent],
+  imports: [RouterLink, ReactiveFormsModule, CurrencyPipe, DatePipe, DuracionPipe, NavbarComponent],
   templateUrl: './detalle-pelicula.component.html'
 })
 export class DetallePeliculaComponent implements OnInit {
   private readonly rutaActiva = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly fb = inject(FormBuilder);
   readonly catalogoServicio = inject(CatalogoService);
   readonly authServicio = inject(AuthService);
   readonly toastServicio = inject(ToastService);
@@ -34,11 +44,19 @@ export class DetallePeliculaComponent implements OnInit {
 
   readonly fechaSeleccionada = signal<string>('todas');
 
-  readonly puntuacionesDisponibles: readonly number[] = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0];
-  readonly nuevaPuntuacion = signal<number>(4.5);
-  readonly nuevoComentario = signal<string>('');
+  readonly estrellasDisponibles: readonly number[] = [1, 2, 3, 4, 5];
+  readonly puntuacionHover = signal<number>(0);
+  readonly nuevaPuntuacion = signal<number>(5);
   readonly enviandoResena = signal<boolean>(false);
   readonly mensajeResena = signal<string | null>(null);
+
+  readonly formularioResena = this.fb.nonNullable.group({
+    puntuacion: [5, [Validators.required, Validators.min(1), Validators.max(5)]],
+    comentario: ['', [textoRequeridoTrimValidator(), Validators.minLength(4), Validators.maxLength(600)]]
+  });
+
+  readonly puntuacionVisual = computed<number>(() => this.puntuacionHover() || this.nuevaPuntuacion());
+  readonly etiquetaPuntuacion = computed<string>(() => ETIQUETAS_ESTRELLAS[this.puntuacionVisual()] || '5 · Excelente');
 
   readonly fechasDisponibles = computed<string[]>(() => {
     const listado = this.funciones();
@@ -199,12 +217,24 @@ export class DetallePeliculaComponent implements OnInit {
 
   fijarPuntuacion(valor: number): void {
     this.nuevaPuntuacion.set(valor);
+    this.formularioResena.controls.puntuacion.setValue(valor);
+  }
+
+  hoverEstrella(valor: number): void {
+    this.puntuacionHover.set(valor);
+  }
+
+  limpiarHoverEstrella(): void {
+    this.puntuacionHover.set(0);
+  }
+
+  estrellaRellena(estrella: number, puntuacion: number): boolean {
+    return estrella <= Math.round(puntuacion);
   }
 
   async enviarResena(): Promise<void> {
     const usuario = this.authServicio.usuario();
     const peliculaActual = this.pelicula();
-    const comentario = this.nuevoComentario().trim();
 
     if (!usuario) {
       this.mensajeResena.set('Debes iniciar sesión para publicar una reseña.');
@@ -213,10 +243,17 @@ export class DetallePeliculaComponent implements OnInit {
 
     if (!peliculaActual) return;
 
-    if (!comentario) {
-      this.mensajeResena.set('Por favor, escribe un comentario para tu reseña.');
+    this.formularioResena.controls.comentario.setValue(
+      this.formularioResena.controls.comentario.value.trim()
+    );
+
+    if (this.formularioResena.invalid) {
+      this.formularioResena.markAllAsTouched();
+      this.mensajeResena.set('Por favor, escribe un comentario de al menos 4 caracteres.');
       return;
     }
+
+    const { puntuacion, comentario } = this.formularioResena.getRawValue();
 
     this.enviandoResena.set(true);
     this.mensajeResena.set(null);
@@ -224,17 +261,18 @@ export class DetallePeliculaComponent implements OnInit {
     const { error } = await this.catalogoServicio.agregarResena(
       peliculaActual.id,
       usuario.id,
-      this.nuevaPuntuacion(),
+      puntuacion,
       comentario
     );
 
     this.enviandoResena.set(false);
 
     if (error) {
-      this.mensajeResena.set(`Error: ${error}`);
+      this.mensajeResena.set(error);
     } else {
-      this.mensajeResena.set('¡Tu reseña se ha publicado con éxito!');
-      this.nuevoComentario.set('');
+      this.mensajeResena.set('Tu reseña se publicó con éxito.');
+      this.formularioResena.reset({ puntuacion: 5, comentario: '' });
+      this.nuevaPuntuacion.set(5);
       const nuevasResenas = await this.catalogoServicio.obtenerResenasPorPelicula(peliculaActual.id);
       this.resenas.set(nuevasResenas);
     }

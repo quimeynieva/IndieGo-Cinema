@@ -277,50 +277,127 @@
               }
             </div>
 
-            <div>
-              <label class="block text-xs font-medium text-cinema-muted mb-1.5">Fecha de proyección</label>
-              <input
-                type="date"
-                formControlName="fecha"
-                class="w-full bg-cinema-bg font-mono text-xs px-3 py-2.5 rounded-lg border text-cinema-text focus:outline-none"
-                [class.border-red-500]="esCampoInvalido(formFuncion, 'fecha')"
-                [class.border-white/10]="!esCampoInvalido(formFuncion, 'fecha')"
-                [class.focus:border-cinema-accent]="!esCampoInvalido(formFuncion, 'fecha')"
-              />
-              @if (esCampoInvalido(formFuncion, 'fecha')) {
-                <small class="text-xs text-red-400 mt-1 block">{{ obtenerError(formFuncion, 'fecha') }}</small>
-              }
-            </div>
+            <div class="sm:col-span-2 lg:col-span-3 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <label class="block text-xs font-medium text-cinema-muted">Fecha de proyección</label>
+                <span class="font-mono text-[11px] text-cinema-text">
+                  {{ obtenerParteFecha(formFuncion.controls.fecha.value, 'dia') }}/{{ obtenerParteFecha(formFuncion.controls.fecha.value, 'mes') }}/{{ obtenerParteFecha(formFuncion.controls.fecha.value, 'anio') }}
+                </span>
+              </div>
 
-            <div>
-              <label class="block text-xs font-medium text-cinema-muted mb-1.5">Hora de inicio</label>
-              <input
-                type="time"
-                formControlName="hora"
-                class="w-full bg-cinema-bg font-mono text-xs px-3 py-2.5 rounded-lg border text-cinema-text focus:outline-none"
-                [class.border-red-500]="esCampoInvalido(formFuncion, 'hora')"
-                [class.border-white/10]="!esCampoInvalido(formFuncion, 'hora')"
-                [class.focus:border-cinema-accent]="!esCampoInvalido(formFuncion, 'hora')"
-              />
-              <div class="flex flex-wrap gap-1.5 mt-2">
-                @for (h of horariosPredeterminados; track h) {
+              <div class="flex items-center gap-1.5 overflow-x-auto pb-1 select-none">
+                @for (d of proximosDias; track d.iso) {
                   <button
                     type="button"
-                    (click)="seleccionarHoraRapida(h)"
-                    class="px-2 py-0.5 rounded text-[11px] font-mono border transition-colors cursor-pointer"
-                    [class.bg-cinema-accent]="formFuncion.controls.hora.value === h"
-                    [class.border-cinema-accent]="formFuncion.controls.hora.value === h"
-                    [class.text-white]="formFuncion.controls.hora.value === h"
-                    [class.bg-cinema-bg]="formFuncion.controls.hora.value !== h"
-                    [class.border-white/10]="formFuncion.controls.hora.value !== h"
-                    [class.text-cinema-muted]="formFuncion.controls.hora.value !== h"
+                    (click)="seleccionarFechaRapida('funcion', d.iso)"
+                    class="px-3 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5"
+                    [class.bg-cinema-accent]="formFuncion.controls.fecha.value === d.iso"
+                    [class.border-cinema-accent]="formFuncion.controls.fecha.value === d.iso"
+                    [class.text-white]="formFuncion.controls.fecha.value === d.iso"
+                    [class.bg-cinema-bg]="formFuncion.controls.fecha.value !== d.iso"
+                    [class.border-white/10]="formFuncion.controls.fecha.value !== d.iso"
+                    [class.text-cinema-muted]="formFuncion.controls.fecha.value !== d.iso"
+                    [class.hover:text-cinema-text]="formFuncion.controls.fecha.value !== d.iso"
                   >
-                    {{ h }}
+                    <span class="font-medium">{{ d.diaSemana }}</span>
+                    <span class="font-mono text-[11px] opacity-90">{{ d.fechaCorta }}</span>
                   </button>
                 }
               </div>
+
+              <div class="grid grid-cols-3 gap-2 max-w-xs">
+                <select
+                  aria-label="Día de función"
+                  [value]="obtenerParteFecha(formFuncion.controls.fecha.value, 'dia')"
+                  (change)="actualizarParteFecha('funcion', 'dia', $any($event.target).value)"
+                  class="bg-cinema-bg font-mono text-xs px-2.5 py-2 rounded-lg border border-white/10 focus:border-cinema-accent text-cinema-text focus:outline-none cursor-pointer"
+                >
+                  @for (dia of diasSelector; track dia) {
+                    <option [value]="dia">{{ dia }}</option>
+                  }
+                </select>
+
+                <select
+                  aria-label="Mes de función"
+                  [value]="obtenerParteFecha(formFuncion.controls.fecha.value, 'mes')"
+                  (change)="actualizarParteFecha('funcion', 'mes', $any($event.target).value)"
+                  class="bg-cinema-bg text-xs px-2.5 py-2 rounded-lg border border-white/10 focus:border-cinema-accent text-cinema-text focus:outline-none cursor-pointer"
+                >
+                  @for (m of mesesSelector; track m.valor) {
+                    <option [value]="m.valor">{{ m.etiqueta }}</option>
+                  }
+                </select>
+
+                <input
+                  type="number"
+                  aria-label="Año de función"
+                  min="2025"
+                  max="2035"
+                  [value]="obtenerParteFecha(formFuncion.controls.fecha.value, 'anio')"
+                  (input)="actualizarParteFecha('funcion', 'anio', $any($event.target).value)"
+                  class="bg-cinema-bg font-mono text-xs px-2.5 py-2 rounded-lg border border-white/10 focus:border-cinema-accent text-cinema-text focus:outline-none"
+                />
+              </div>
+
+              @if (esCampoInvalido(formFuncion, 'fecha')) {
+                <small class="text-xs text-red-400 block">{{ obtenerError(formFuncion, 'fecha') }}</small>
+              }
+            </div>
+
+            <div class="sm:col-span-2 lg:col-span-3 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <label class="block text-xs font-medium text-cinema-muted">Horario de inicio</label>
+                <span class="font-mono text-[11px] text-cinema-text">{{ formFuncion.controls.hora.value }} hs</span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="flex flex-wrap gap-1.5">
+                  @for (h of horariosPredeterminados; track h) {
+                    <button
+                      type="button"
+                      (click)="seleccionarHoraRapida(h)"
+                      class="px-3 py-1.5 rounded-lg text-xs font-mono border transition-colors cursor-pointer"
+                      [class.bg-cinema-accent]="formFuncion.controls.hora.value === h"
+                      [class.border-cinema-accent]="formFuncion.controls.hora.value === h"
+                      [class.text-white]="formFuncion.controls.hora.value === h"
+                      [class.bg-cinema-bg]="formFuncion.controls.hora.value !== h"
+                      [class.border-white/10]="formFuncion.controls.hora.value !== h"
+                      [class.text-cinema-muted]="formFuncion.controls.hora.value !== h"
+                      [class.hover:text-cinema-text]="formFuncion.controls.hora.value !== h"
+                    >
+                      {{ h }}
+                    </button>
+                  }
+                </div>
+
+                <div class="flex items-center gap-1.5 pl-0 sm:pl-2 sm:border-l sm:border-white/10">
+                  <span class="text-[11px] text-cinema-muted">Otro:</span>
+                  <select
+                    aria-label="Hora"
+                    [value]="obtenerParteHora('hh')"
+                    (change)="actualizarParteHora('hh', $any($event.target).value)"
+                    class="bg-cinema-bg font-mono text-xs px-2 py-1.5 rounded-lg border border-white/10 focus:border-cinema-accent text-cinema-text focus:outline-none cursor-pointer"
+                  >
+                    @for (hh of horasSelector; track hh) {
+                      <option [value]="hh">{{ hh }}</option>
+                    }
+                  </select>
+                  <span class="font-mono text-xs text-cinema-muted">:</span>
+                  <select
+                    aria-label="Minutos"
+                    [value]="obtenerParteHora('mm')"
+                    (change)="actualizarParteHora('mm', $any($event.target).value)"
+                    class="bg-cinema-bg font-mono text-xs px-2 py-1.5 rounded-lg border border-white/10 focus:border-cinema-accent text-cinema-text focus:outline-none cursor-pointer"
+                  >
+                    @for (mm of minutosSelector; track mm) {
+                      <option [value]="mm">{{ mm }}</option>
+                    }
+                  </select>
+                </div>
+              </div>
+
               @if (esCampoInvalido(formFuncion, 'hora')) {
-                <small class="text-xs text-red-400 mt-1 block">{{ obtenerError(formFuncion, 'hora') }}</small>
+                <small class="text-xs text-red-400 block">{{ obtenerError(formFuncion, 'hora') }}</small>
               }
             </div>
 
@@ -595,18 +672,70 @@
               </select>
             </div>
 
-            <div>
-              <label class="block text-xs font-medium text-cinema-muted mb-1.5">Fecha de estreno</label>
-              <input
-                type="date"
-                formControlName="estrenoFecha"
-                class="w-full bg-cinema-bg font-mono text-xs px-3 py-2.5 rounded-lg border text-cinema-text focus:outline-none"
-                [class.border-red-500]="esCampoInvalido(formPelicula, 'estrenoFecha')"
-                [class.border-white/10]="!esCampoInvalido(formPelicula, 'estrenoFecha')"
-                [class.focus:border-cinema-accent]="!esCampoInvalido(formPelicula, 'estrenoFecha')"
-              />
+            <div class="sm:col-span-2 lg:col-span-4 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <label class="block text-xs font-medium text-cinema-muted">Fecha de estreno</label>
+                <span class="font-mono text-[11px] text-cinema-text">
+                  {{ obtenerParteFecha(formPelicula.controls.estrenoFecha.value, 'dia') }}/{{ obtenerParteFecha(formPelicula.controls.estrenoFecha.value, 'mes') }}/{{ obtenerParteFecha(formPelicula.controls.estrenoFecha.value, 'anio') }}
+                </span>
+              </div>
+
+              <div class="flex items-center gap-1.5 overflow-x-auto pb-1 select-none">
+                @for (d of proximosDias; track d.iso) {
+                  <button
+                    type="button"
+                    (click)="seleccionarFechaRapida('pelicula', d.iso)"
+                    class="px-3 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5"
+                    [class.bg-cinema-accent]="formPelicula.controls.estrenoFecha.value === d.iso"
+                    [class.border-cinema-accent]="formPelicula.controls.estrenoFecha.value === d.iso"
+                    [class.text-white]="formPelicula.controls.estrenoFecha.value === d.iso"
+                    [class.bg-cinema-bg]="formPelicula.controls.estrenoFecha.value !== d.iso"
+                    [class.border-white/10]="formPelicula.controls.estrenoFecha.value !== d.iso"
+                    [class.text-cinema-muted]="formPelicula.controls.estrenoFecha.value !== d.iso"
+                    [class.hover:text-cinema-text]="formPelicula.controls.estrenoFecha.value !== d.iso"
+                  >
+                    <span class="font-medium">{{ d.diaSemana }}</span>
+                    <span class="font-mono text-[11px] opacity-90">{{ d.fechaCorta }}</span>
+                  </button>
+                }
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 max-w-xs">
+                <select
+                  aria-label="Día de estreno"
+                  [value]="obtenerParteFecha(formPelicula.controls.estrenoFecha.value, 'dia')"
+                  (change)="actualizarParteFecha('pelicula', 'dia', $any($event.target).value)"
+                  class="bg-cinema-bg font-mono text-xs px-2.5 py-2 rounded-lg border border-white/10 focus:border-cinema-accent text-cinema-text focus:outline-none cursor-pointer"
+                >
+                  @for (dia of diasSelector; track dia) {
+                    <option [value]="dia">{{ dia }}</option>
+                  }
+                </select>
+
+                <select
+                  aria-label="Mes de estreno"
+                  [value]="obtenerParteFecha(formPelicula.controls.estrenoFecha.value, 'mes')"
+                  (change)="actualizarParteFecha('pelicula', 'mes', $any($event.target).value)"
+                  class="bg-cinema-bg text-xs px-2.5 py-2 rounded-lg border border-white/10 focus:border-cinema-accent text-cinema-text focus:outline-none cursor-pointer"
+                >
+                  @for (m of mesesSelector; track m.valor) {
+                    <option [value]="m.valor">{{ m.etiqueta }}</option>
+                  }
+                </select>
+
+                <input
+                  type="number"
+                  aria-label="Año de estreno"
+                  min="1900"
+                  max="2035"
+                  [value]="obtenerParteFecha(formPelicula.controls.estrenoFecha.value, 'anio')"
+                  (input)="actualizarParteFecha('pelicula', 'anio', $any($event.target).value)"
+                  class="bg-cinema-bg font-mono text-xs px-2.5 py-2 rounded-lg border border-white/10 focus:border-cinema-accent text-cinema-text focus:outline-none"
+                />
+              </div>
+
               @if (esCampoInvalido(formPelicula, 'estrenoFecha')) {
-                <small class="text-xs text-red-400 mt-1 block">{{ obtenerError(formPelicula, 'estrenoFecha') }}</small>
+                <small class="text-xs text-red-400 block">{{ obtenerError(formPelicula, 'estrenoFecha') }}</small>
               }
             </div>
           </div>
