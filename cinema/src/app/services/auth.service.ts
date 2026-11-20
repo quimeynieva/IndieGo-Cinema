@@ -1,6 +1,7 @@
 import { Injectable, inject, signal, computed, WritableSignal } from '@angular/core';
 import { User, AuthChangeEvent, Session } from '@supabase/supabase-js';
 import { SupabaseService } from './supabase.service';
+import { formatearErrorAmigable } from '../utils/errores';
 import {
   PerfilUsuario,
   DatosRegistro,
@@ -342,11 +343,10 @@ export class AuthService {
     });
 
     if (error) {
-      const msg = error.message.toLowerCase();
-      if (msg.includes('already') || msg.includes('registered') || msg.includes('exists')) {
-        return { usuario: null, error: 'El correo electrónico ya se encuentra registrado en el sistema. Por favor, inicia sesión.' };
-      }
-      return { usuario: null, error: error.message };
+      return {
+        usuario: null,
+        error: formatearErrorAmigable(error, 'No pudimos completar tu registro. Verificá los datos e intentá nuevamente.')
+      };
     }
 
     if (data?.user && (!data.user.identities || data.user.identities.length === 0)) {
@@ -387,7 +387,10 @@ export class AuthService {
     });
 
     if (error) {
-      return { usuario: null, error: error.message };
+      return {
+        usuario: null,
+        error: formatearErrorAmigable(error, 'No pudimos iniciar sesión. Verificá tus credenciales.')
+      };
     }
 
     if (data.user) {
@@ -424,7 +427,7 @@ export class AuthService {
     if (!eraDemo) {
       const { error } = await this.supabaseServicio.cliente.auth.signOut();
       if (error) {
-        return { error: error.message };
+        return { error: formatearErrorAmigable(error, 'No pudimos cerrar sesión correctamente.') };
       }
     }
 
@@ -440,7 +443,10 @@ export class AuthService {
     });
 
     if (error) {
-      return { exito: false, error: error.message };
+      return {
+        exito: false,
+        error: formatearErrorAmigable(error, 'No pudimos enviar el correo de recuperación. Intentá nuevamente.')
+      };
     }
     return { exito: true, error: null };
   }
@@ -472,7 +478,10 @@ export class AuthService {
       .eq('id', usuarioActual.id);
 
     if (error) {
-      return { exito: false, error: error.message };
+      return {
+        exito: false,
+        error: formatearErrorAmigable(error, 'No pudimos guardar los cambios de tu perfil.')
+      };
     }
 
     await this.supabaseServicio.cliente.auth.updateUser({
@@ -493,7 +502,10 @@ export class AuthService {
     });
 
     if (error) {
-      return { exito: false, error: error.message };
+      return {
+        exito: false,
+        error: formatearErrorAmigable(error, 'No pudimos actualizar tu contraseña.')
+      };
     }
     return { exito: true, error: null };
   }

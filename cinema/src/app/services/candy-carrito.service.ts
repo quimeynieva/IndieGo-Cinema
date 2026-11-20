@@ -1,6 +1,7 @@
 import { Injectable, inject, signal, computed, WritableSignal } from '@angular/core';
 import { SupabaseService } from './supabase.service';
 import { ListaEsperaService } from './lista-espera.service';
+import { formatearErrorAmigable } from '../utils/errores';
 import { FuncionCine } from '../models/funcion.model';
 import { Pelicula } from '../models/pelicula.model';
 import { ButacaConEstado } from '../models/butaca.model';
@@ -371,7 +372,7 @@ export class CandyCarritoService {
         mensaje: `¡Cupón "${cod}" aplicado! Descuento del ${cuponEncontrado.porcentaje}% sobre el total.`
       };
     } catch (err) {
-      return { exito: false, mensaje: `Error al verificar cupón: ${String(err)}` };
+      return { exito: false, mensaje: formatearErrorAmigable(err, 'No se pudo verificar el cupón en este momento.') };
     }
   }
 

@@ -2,6 +2,7 @@ import { Injectable, inject, signal, WritableSignal } from '@angular/core';
 import { SupabaseService } from './supabase.service';
 import { NotificacionesService } from './notificaciones.service';
 import { DisponibilidadFuncion, EstadoListaEspera, ItemListaEspera } from '../models/funcion.model';
+import { formatearErrorAmigable } from '../utils/errores';
 
 const WAITLIST_LOCAL_KEY = 'indiego_lista_espera_local';
 
@@ -150,13 +151,13 @@ export class ListaEsperaService {
           this.misListasEspera.update((prev) => [...prev, nuevo]);
           return { exito: true };
         }
-        return { exito: false, error: error.message };
+        return { exito: false, error: formatearErrorAmigable(error, 'No se pudo completar tu inscripción en la lista de espera.') };
       }
 
       await this.cargarMiListaEspera(userId);
       return { exito: true };
     } catch (err) {
-      return { exito: false, error: String(err) };
+      return { exito: false, error: formatearErrorAmigable(err, 'No se pudo completar tu inscripción en la lista de espera.') };
     }
   }
 
@@ -170,12 +171,12 @@ export class ListaEsperaService {
           .update({ estado: 'cancelado' })
           .eq('id', item.id);
         if (error) {
-          return { exito: false, error: error.message };
+          return { exito: false, error: formatearErrorAmigable(error, 'No se pudo cancelar tu lugar en la lista de espera.') };
         }
       }
     } catch (err) {
       if (!item.id.startsWith('le-')) {
-        return { exito: false, error: String(err) };
+        return { exito: false, error: formatearErrorAmigable(err, 'No se pudo cancelar tu lugar en la lista de espera.') };
       }
     }
 
@@ -198,13 +199,13 @@ export class ListaEsperaService {
       });
 
       if (error) {
-        return { notificado: false, error: error.message };
+        return { notificado: false, error: formatearErrorAmigable(error, 'No se pudo actualizar la lista de espera.') };
       }
 
       const res = data as Record<string, unknown> | null;
       return { notificado: Boolean(res?.['notificado']) };
     } catch (err) {
-      return { notificado: false, error: String(err) };
+      return { notificado: false, error: formatearErrorAmigable(err, 'No se pudo actualizar la lista de espera.') };
     }
   }
 

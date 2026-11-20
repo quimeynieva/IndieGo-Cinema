@@ -2,6 +2,7 @@ import { Injectable, inject, signal, WritableSignal } from '@angular/core';
 import { SupabaseService } from './supabase.service';
 import { Pelicula } from '../models/pelicula.model';
 import { FuncionCine, ResenaPelicula, AlertaEstreno, FormatoProyeccion, IdiomaProyeccion } from '../models/funcion.model';
+import { formatearErrorAmigable } from '../utils/errores';
 
 export const FECHA_REFERENCIA_BASE = '2026-10-07';
 
@@ -422,11 +423,11 @@ export class CatalogoService {
         });
 
       if (error) {
-        return { error: error.message };
+        return { error: formatearErrorAmigable(error, 'No se pudo publicar tu reseña.') };
       }
       return { error: null };
     } catch (err) {
-      return { error: String(err) };
+      return { error: formatearErrorAmigable(err, 'No se pudo publicar tu reseña.') };
     }
   }
 
@@ -441,11 +442,11 @@ export class CatalogoService {
         });
 
       if (error) {
-        return { error: error.message };
+        return { error: formatearErrorAmigable(error, 'No se pudo activar la alerta de estreno.') };
       }
       return { error: null };
     } catch (err) {
-      return { error: String(err) };
+      return { error: formatearErrorAmigable(err, 'No se pudo activar la alerta de estreno.') };
     }
   }
 
@@ -458,11 +459,11 @@ export class CatalogoService {
         .eq('user_profile_id', userProfileId);
 
       if (error) {
-        return { error: error.message };
+        return { error: formatearErrorAmigable(error, 'No se pudo desactivar la alerta de estreno.') };
       }
       return { error: null };
     } catch (err) {
-      return { error: String(err) };
+      return { error: formatearErrorAmigable(err, 'No se pudo desactivar la alerta de estreno.') };
     }
   }
 

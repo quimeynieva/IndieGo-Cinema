@@ -7,6 +7,7 @@ import { Pelicula } from '../models/pelicula.model';
 import { FuncionCine, SalaCine, FormatoProyeccion, IdiomaProyeccion, ResultadoCancelacionAtomica } from '../models/funcion.model';
 import { ProductoCandy, CuponDescuento } from '../models/candy.model';
 import { PermisoAdmin, RolPersonalizado, RolUsuario } from '../models/usuario.model';
+import { formatearErrorAmigable } from '../utils/errores';
 
 const ROLES_LOCAL_KEY = 'indiego_roles_personalizados_local';
 
@@ -163,7 +164,7 @@ export class AdminService {
     } catch (err) {
       return {
         exito: false,
-        mensaje: `Error al validar en la base de datos: ${String(err)}`
+        mensaje: formatearErrorAmigable(err, 'No se pudo validar el código QR en este momento.')
       };
     }
   }
@@ -297,9 +298,9 @@ export class AdminService {
         );
         return { exito: true, funcion: data as FuncionCine };
       }
-      return { exito: false, error: error?.message };
+      return { exito: false, error: formatearErrorAmigable(error, 'No se pudo programar la función.') };
     } catch (err) {
-      return { exito: false, error: String(err) };
+      return { exito: false, error: formatearErrorAmigable(err, 'No se pudo programar la función.') };
     }
   }
 
@@ -515,7 +516,7 @@ export class AdminService {
           credito_total_acreditado: 0,
           usuarios_notificados: 0,
           espera_cancelados: 0,
-          error: error.message
+          error: formatearErrorAmigable(error, 'No se pudo cancelar la función.')
         };
       }
 
@@ -536,7 +537,7 @@ export class AdminService {
         credito_total_acreditado: 0,
         usuarios_notificados: 0,
         espera_cancelados: 0,
-        error: String(err)
+        error: formatearErrorAmigable(err, 'No se pudo cancelar la función.')
       };
     }
   }
@@ -591,7 +592,7 @@ export class AdminService {
       );
       return { exito: true };
     } catch (err) {
-      return { exito: false, error: String(err) };
+      return { exito: false, error: formatearErrorAmigable(err, 'No se pudo completar la operación.') };
     }
   }
 
@@ -634,7 +635,7 @@ export class AdminService {
       );
       return { exito: true };
     } catch (err) {
-      return { exito: false, error: String(err) };
+      return { exito: false, error: formatearErrorAmigable(err, 'No se pudo completar la operación.') };
     }
   }
 
@@ -847,7 +848,7 @@ export class AdminService {
           await this.registrarAuditLog('Creó rol personalizado', { nombre: payload.nombre, permisos: payload.permisos }, adminId);
           return { exito: true, rol: nuevoLocal };
         }
-        return { exito: false, error: error.message };
+        return { exito: false, error: formatearErrorAmigable(error, 'No se pudo guardar el rol personalizado.') };
       }
 
       if (data) {
@@ -856,7 +857,7 @@ export class AdminService {
         return { exito: true, rol: data as RolPersonalizado };
       }
     } catch (err) {
-      return { exito: false, error: String(err) };
+      return { exito: false, error: formatearErrorAmigable(err, 'No se pudo completar la operación.') };
     }
 
     return { exito: false, error: 'No se pudo crear el rol personalizado.' };
@@ -884,12 +885,12 @@ export class AdminService {
           return { exito: false, error: `Ya existe otro rol con el nombre "${payload.nombre}".` };
         }
         if (!id.startsWith('rol-')) {
-          return { exito: false, error: error.message };
+          return { exito: false, error: formatearErrorAmigable(error, 'No se pudo guardar el rol personalizado.') };
         }
       }
     } catch (err) {
       if (!id.startsWith('rol-')) {
-        return { exito: false, error: String(err) };
+        return { exito: false, error: formatearErrorAmigable(err, 'No se pudo actualizar el rol personalizado.') };
       }
     }
 
@@ -917,11 +918,11 @@ export class AdminService {
         .eq('id', id);
 
       if (error && !id.startsWith('rol-')) {
-        return { exito: false, error: error.message };
+        return { exito: false, error: formatearErrorAmigable(error, 'No se pudo eliminar el rol personalizado.') };
       }
     } catch (err) {
       if (!id.startsWith('rol-')) {
-        return { exito: false, error: String(err) };
+        return { exito: false, error: formatearErrorAmigable(err, 'No se pudo eliminar el rol personalizado.') };
       }
     }
 
@@ -1005,7 +1006,7 @@ export class AdminService {
         .eq('id', targetUserId);
 
       if (error) {
-        return { exito: false, error: error.message };
+        return { exito: false, error: formatearErrorAmigable(error, 'No se pudo guardar el rol personalizado.') };
       }
 
       this.usuariosAdmin.update((lista) =>
@@ -1033,7 +1034,7 @@ export class AdminService {
 
       return { exito: true };
     } catch (err) {
-      return { exito: false, error: String(err) };
+      return { exito: false, error: formatearErrorAmigable(err, 'No se pudo completar la operación.') };
     }
   }
 

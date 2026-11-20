@@ -1,4 +1,5 @@
 import { Injectable, signal, WritableSignal } from '@angular/core';
+import { formatearErrorAmigable } from '../utils/errores';
 
 export type TipoToast = 'exito' | 'error' | 'info' | 'retro';
 
@@ -29,8 +30,9 @@ export class ToastService {
     this.mostrar(texto, 'exito', duracionMs);
   }
 
-  error(texto: string, duracionMs: number = 4000): void {
-    this.mostrar(texto, 'error', duracionMs);
+  error(error: unknown, duracionMs: number = 4000, fallback?: string): void {
+    const mensajeLimpio = formatearErrorAmigable(error, fallback);
+    this.mostrar(mensajeLimpio, 'error', duracionMs);
   }
 
   info(texto: string, duracionMs: number = 3500): void {

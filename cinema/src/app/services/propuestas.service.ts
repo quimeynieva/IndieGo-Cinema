@@ -1,6 +1,7 @@
 import { Injectable, inject, signal, WritableSignal } from '@angular/core';
 import { SupabaseService } from './supabase.service';
 import { EstadoPropuesta, PropuestaPelicula } from '../models/admin.model';
+import { formatearErrorAmigable } from '../utils/errores';
 
 const PROPUESTAS_STORAGE_KEY = 'indiego_propuestas_local_cache';
 
@@ -156,7 +157,7 @@ export class PropuestasService {
           return { exito: true, propuesta: nuevaLocal };
         }
 
-        return { exito: false, error: error.message };
+        return { exito: false, error: formatearErrorAmigable(error, 'No se pudo enviar la propuesta.') };
       }
 
       if (data) {
@@ -169,7 +170,7 @@ export class PropuestasService {
         return { exito: true, propuesta: creada };
       }
     } catch (err) {
-      return { exito: false, error: String(err) };
+      return { exito: false, error: formatearErrorAmigable(err, 'No se pudo enviar la propuesta.') };
     }
 
     return { exito: false, error: 'No se pudo registrar la propuesta en este momento.' };
@@ -186,11 +187,11 @@ export class PropuestasService {
         .eq('id', propuestaId);
 
       if (error && !propuestaId.startsWith('prop-')) {
-        return { exito: false, error: error.message };
+        return { exito: false, error: formatearErrorAmigable(error, 'No se pudo actualizar el estado de la propuesta.') };
       }
     } catch (err) {
       if (!propuestaId.startsWith('prop-')) {
-        return { exito: false, error: String(err) };
+        return { exito: false, error: formatearErrorAmigable(err, 'No se pudo actualizar el estado de la propuesta.') };
       }
     }
 
