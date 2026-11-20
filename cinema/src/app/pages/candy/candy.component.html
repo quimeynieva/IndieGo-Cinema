@@ -1,37 +1,35 @@
-<div class="min-h-screen bg-retro-bg text-retro-text flex flex-col selection:bg-retro-fuchsia selection:text-white pb-28 max-w-full overflow-x-clip">
+<div class="min-h-screen bg-cinema-bg text-cinema-text flex flex-col pb-28 max-w-full overflow-x-clip">
 
   <app-navbar seccionActiva="candy" />
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1 w-full">
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex-1 w-full">
 
-    <div class="bg-retro-surface border-2 border-retro-mustard rounded-2xl p-6 sm:p-8 mb-8 text-center relative overflow-hidden shadow-neon-mustard">
-      <div class="absolute inset-0 opacity-5 bg-[linear-gradient(to_right,#ca8a04_1px,transparent_1px),linear-gradient(to_bottom,#ca8a04_1px,transparent_1px)] bg-[size:16px_16px]"></div>
-
-      <span class="relative z-10 px-3 py-1 bg-retro-bg border border-retro-mustard text-retro-mustard font-mono text-xs uppercase tracking-[0.25em] rounded-full inline-block mb-2">
-        ARCADE SNACK BAR 1989 </span>
-      <h1 class="relative z-10 text-3xl sm:text-5xl font-display font-black text-white uppercase tracking-tight">
-        El Mostrador del <span class="text-retro-mustard">Candy Bar & Snacks</span>
+    <div class="bg-cinema-surface border border-white/10 rounded-2xl p-6 sm:p-10 mb-8 shadow-card">
+      <span class="text-[11px] font-mono uppercase tracking-widest text-cinema-accent block mb-2">
+        Barra & Gastronomía
+      </span>
+      <h1 class="font-display font-extrabold text-3xl sm:text-4xl text-cinema-text tracking-tight">
+        Candy Bar & Combos
       </h1>
-      <p class="relative z-10 text-xs sm:text-sm font-mono text-retro-muted mt-2 max-w-xl mx-auto">
-        Todo tu pedido se consolidará en un único código QR para retirar sin filas en la barra antes de tu función.
+      <p class="text-xs sm:text-sm text-cinema-muted mt-2 max-w-2xl leading-relaxed">
+        Suma pochoclos, bebidas o combos a tu entrada o realiza un pedido directo de mostrador. Todo se consolida en un único pase QR para retirar sin esperas.
       </p>
     </div>
 
-    <div class="flex items-center gap-2 overflow-x-auto pb-4 mb-8 select-none">
+    <div class="flex items-center gap-2 overflow-x-auto pb-4 mb-6 select-none">
       @for (cat of listaCategorias; track cat) {
         <button
           type="button"
           (click)="seleccionarCategoria(cat)"
-          class="px-4 py-2 rounded-lg text-xs font-display font-bold uppercase tracking-wider transition-all whitespace-nowrap border cursor-pointer"
-          [class.bg-retro-orange]="categoriaActiva() === cat"
-          [class.border-amber-400]="categoriaActiva() === cat"
+          class="px-4 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap border cursor-pointer"
+          [class.bg-cinema-accent]="categoriaActiva() === cat"
+          [class.border-cinema-accent]="categoriaActiva() === cat"
           [class.text-white]="categoriaActiva() === cat"
-          [class.shadow-neon-orange]="categoriaActiva() === cat"
-          [class.bg-retro-surface]="categoriaActiva() !== cat"
-          [class.border-zinc-800]="categoriaActiva() !== cat"
-          [class.text-retro-muted]="categoriaActiva() !== cat"
-          [class.hover:border-zinc-700]="categoriaActiva() !== cat"
-          [class.hover:text-white]="categoriaActiva() !== cat"
+          [class.bg-cinema-surface]="categoriaActiva() !== cat"
+          [class.border-white/10]="categoriaActiva() !== cat"
+          [class.text-cinema-muted]="categoriaActiva() !== cat"
+          [class.hover:border-white/20]="categoriaActiva() !== cat"
+          [class.hover:text-cinema-text]="categoriaActiva() !== cat"
         >
           {{ cat }}
         </button>
@@ -41,77 +39,76 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
       @for (producto of productosFiltrados(); track producto.id) {
         <div
-          class="bg-retro-surface border rounded-xl p-5 shadow-vhs-case transition-all duration-200 flex flex-col justify-between gap-4 group"
-          [class.border-retro-mustard]="obtenerCantidad(producto.id) > 0"
-          [class.shadow-neon-mustard]="obtenerCantidad(producto.id) > 0"
-          [class.border-zinc-800]="obtenerCantidad(producto.id) === 0"
-          [class.hover:border-zinc-700]="obtenerCantidad(producto.id) === 0"
+          class="bg-cinema-surface border rounded-xl p-5 shadow-card transition-all duration-200 flex flex-col justify-between gap-5"
+          [class.border-cinema-accent]="obtenerCantidad(producto.id) > 0"
+          [class.border-white/10]="obtenerCantidad(producto.id) === 0"
+          [class.hover:border-white/25]="obtenerCantidad(producto.id) === 0"
         >
 
           <div>
-            <div class="flex items-start justify-between gap-2 mb-2">
+            <div class="flex items-start justify-between gap-3 mb-3">
               <span
-                class="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider border"
-                [class.bg-retro-orange/20]="producto.is_combo"
-                [class.border-retro-orange]="producto.is_combo"
-                [class.text-retro-orange]="producto.is_combo"
-                [class.bg-zinc-900]="!producto.is_combo"
-                [class.border-zinc-800]="!producto.is_combo"
-                [class.text-zinc-400]="!producto.is_combo"
+                class="px-2.5 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider border"
+                [class.bg-cinema-accent/15]="producto.is_combo"
+                [class.border-cinema-accent/35]="producto.is_combo"
+                [class.text-cinema-accent]="producto.is_combo"
+                [class.bg-white/5]="!producto.is_combo"
+                [class.border-white/10]="!producto.is_combo"
+                [class.text-cinema-muted]="!producto.is_combo"
               >
-                {{ producto.is_combo ? 'COMBO PROMO' : producto.categoria }}
+                {{ producto.is_combo ? 'Combo' : producto.categoria }}
               </span>
 
-              <span class="text-lg font-display font-black text-retro-mustard">
+              <span class="font-mono text-lg font-semibold text-cinema-text">
                 {{ producto.precio | currency:'ARS':'symbol-narrow':'1.0-0' }}
               </span>
             </div>
 
-            <h3 class="text-base font-display font-black text-white group-hover:text-retro-mustard transition-colors leading-snug">
+            <h3 class="font-display font-bold text-base sm:text-lg text-cinema-text leading-snug">
               {{ producto.nombre }}
             </h3>
 
             @if (producto.puntos_costo) {
-              <div class="mt-2 flex items-center justify-between gap-2 pt-2 border-t border-zinc-800">
-                <span class="text-[10px] font-mono text-retro-cyan">
-                  Club: {{ producto.puntos_costo }} pts
+              <div class="mt-3 flex items-center justify-between gap-2 pt-3 border-t border-white/10">
+                <span class="text-[11px] font-mono text-amber-400">
+                  Club · {{ producto.puntos_costo }} pts
                 </span>
                 <button
                   type="button"
                   (click)="canjearConPuntos(producto)"
-                  class="px-2 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 text-retro-cyan hover:text-white border border-retro-cyan/50 hover:border-retro-cyan text-[10px] font-mono font-bold uppercase transition-all cursor-pointer"
+                  class="px-2.5 py-1 rounded bg-white/5 hover:bg-white/10 text-cinema-text border border-white/10 hover:border-white/25 text-[11px] font-medium transition-colors cursor-pointer"
                   title="Canjear por puntos del club"
                 >
-                  Canjear Premio
+                  Canjear premio
                 </button>
               </div>
             }
           </div>
 
-          <div class="pt-3 border-t border-zinc-800/80 flex items-center justify-between">
-            <span class="text-xs font-mono text-retro-muted">
-              {{ obtenerCantidad(producto.id) > 0 ? (obtenerCantidad(producto.id) * producto.precio | currency:'ARS':'symbol-narrow':'1.0-0') : 'Seleccionar cantidad' }}
+          <div class="pt-3 border-t border-white/10 flex items-center justify-between gap-3">
+            <span class="text-xs font-mono text-cinema-muted">
+              {{ obtenerCantidad(producto.id) > 0 ? (obtenerCantidad(producto.id) * producto.precio | currency:'ARS':'symbol-narrow':'1.0-0') : 'Cantidad' }}
             </span>
 
-            <div class="flex items-center gap-2 bg-retro-bg p-1 rounded-lg border border-zinc-700">
+            <div class="flex items-center gap-2 bg-cinema-bg p-1 rounded-lg border border-white/10">
               <button
                 type="button"
                 [disabled]="obtenerCantidad(producto.id) === 0"
                 (click)="disminuirProducto(producto.id)"
-                class="w-7 h-7 rounded bg-retro-surface hover:bg-zinc-800 disabled:opacity-30 disabled:cursor-not-allowed text-white font-mono font-bold text-sm flex items-center justify-center transition-colors cursor-pointer"
+                class="w-7 h-7 rounded bg-cinema-surface hover:bg-cinema-elevated disabled:opacity-30 disabled:cursor-not-allowed text-cinema-text font-mono text-sm flex items-center justify-center transition-colors cursor-pointer"
                 title="Quitar uno"
               >
-                -
+                −
               </button>
 
-              <span class="w-6 text-center font-mono font-bold text-sm text-retro-mustard">
+              <span class="w-6 text-center font-mono font-semibold text-sm text-cinema-text">
                 {{ obtenerCantidad(producto.id) }}
               </span>
 
               <button
                 type="button"
                 (click)="agregarProducto(producto)"
-                class="w-7 h-7 rounded bg-retro-orange hover:bg-orange-600 text-white font-mono font-bold text-sm flex items-center justify-center transition-colors shadow-sm cursor-pointer"
+                class="w-7 h-7 rounded bg-cinema-accent hover:bg-cinema-accentHover text-white font-mono text-sm flex items-center justify-center transition-colors cursor-pointer"
                 title="Agregar uno"
               >
                 +
@@ -124,29 +121,31 @@
 
   </main>
 
-  <aside class="fixed bottom-0 left-0 right-0 bg-retro-surface/95 border-t-2 border-retro-orange px-3 py-3 sm:p-4 z-50 backdrop-blur-md shadow-2xl">
-    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-4">
+  <aside class="fixed bottom-0 left-0 right-0 bg-cinema-surface/95 border-t border-white/10 px-4 py-3.5 z-50 backdrop-blur-md shadow-elevated">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4">
 
       <div class="hidden sm:flex items-center gap-6 flex-wrap">
         <div>
-          <span class="text-[10px] font-mono uppercase tracking-widest text-retro-muted block">BUTACAS SELECCIONADAS</span>
-          <span class="text-sm font-display font-bold text-white">
-            {{ carritoServicio.butacasSeleccionadas().length }} asientos ({{ carritoServicio.subtotalButacas() | currency:'ARS':'symbol-narrow':'1.0-0' }})
+          <span class="text-[10px] font-mono uppercase tracking-wider text-cinema-muted block">Entradas</span>
+          <span class="text-sm font-medium text-cinema-text">
+            {{ carritoServicio.butacasSeleccionadas().length }} asientos
+            <span class="font-mono text-cinema-muted">({{ carritoServicio.subtotalButacas() | currency:'ARS':'symbol-narrow':'1.0-0' }})</span>
           </span>
         </div>
 
-        <div class="border-l border-zinc-700 pl-4">
-          <span class="text-[10px] font-mono uppercase tracking-widest text-retro-muted block">ITEMS DEL CANDY BAR</span>
-          <span class="text-sm font-display font-bold text-retro-mustard">
-            {{ cantidadItemsCandy() }} productos ({{ carritoServicio.subtotalCandy() | currency:'ARS':'symbol-narrow':'1.0-0' }})
+        <div class="border-l border-white/10 pl-5">
+          <span class="text-[10px] font-mono uppercase tracking-wider text-cinema-muted block">Candy Bar</span>
+          <span class="text-sm font-medium text-cinema-text">
+            {{ cantidadItemsCandy() }} productos
+            <span class="font-mono text-cinema-muted">({{ carritoServicio.subtotalCandy() | currency:'ARS':'symbol-narrow':'1.0-0' }})</span>
           </span>
         </div>
       </div>
 
-      <div class="flex items-center gap-3 sm:gap-5 w-full sm:w-auto justify-between sm:justify-end">
+      <div class="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end">
         <div class="text-left sm:text-right">
-          <span class="text-[10px] font-mono uppercase tracking-widest text-retro-muted block">TOTAL PROVISORIO</span>
-          <span class="text-xl sm:text-2xl font-display font-black text-white">
+          <span class="text-[10px] font-mono uppercase tracking-wider text-cinema-muted block">Total provisorio</span>
+          <span class="font-mono text-xl sm:text-2xl font-semibold text-cinema-text">
             {{ carritoServicio.subtotalBruto() | currency:'ARS':'symbol-narrow':'1.0-0' }}
           </span>
         </div>
@@ -154,10 +153,10 @@
         <button
           type="button"
           (click)="irAlPago()"
-          class="px-4 sm:px-6 py-2.5 sm:py-3 bg-retro-orange hover:bg-orange-600 text-white font-display font-black text-xs uppercase tracking-wider rounded border border-amber-500 shadow-neon-orange transition-all flex items-center gap-2 cursor-pointer shrink-0"
+          class="px-5 sm:px-6 py-2.5 sm:py-3 rounded-md bg-cinema-accent hover:bg-cinema-accentHover text-white text-xs font-semibold shadow-accent transition-colors flex items-center gap-2 cursor-pointer shrink-0"
         >
-          <span>Ir a Checkout</span>
-          <span>▶</span>
+          <span>Ir al Checkout</span>
+          <span aria-hidden="true">→</span>
         </button>
       </div>
 

@@ -1,63 +1,63 @@
-<div class="min-h-screen bg-retro-bg text-retro-text flex flex-col selection:bg-retro-fuchsia selection:text-white pb-20 max-w-full overflow-x-clip">
+<div class="min-h-screen bg-cinema-bg text-cinema-text flex flex-col pb-20 max-w-full overflow-x-clip">
 
-  <app-navbar seccionActiva="mis-entradas" badgeSeccion="BOLETERÍA" [ocultarEnImpresion]="true" />
+  <app-navbar seccionActiva="mis-entradas" badgeSeccion="Boletería" [ocultarEnImpresion]="true" />
 
-  <main class="no-print max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 space-y-8 w-full">
+  <main class="no-print max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex-1 space-y-10 w-full">
 
-    <div class="bg-retro-surface border border-zinc-800 rounded-xl p-5 shadow-vhs-case space-y-4">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-800 pb-3">
+    <div class="bg-cinema-surface border border-white/10 rounded-2xl p-5 sm:p-6 shadow-card space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
         <div class="min-w-0">
-          <span class="text-[10px] font-mono text-retro-cyan uppercase tracking-widest font-bold block">
-            ESTADO DE CUENTA • CLUB INDIEGO
+          <span class="text-[11px] font-mono text-cinema-accent uppercase tracking-widest block">
+            Estado de Cuenta · Club IndieGo
           </span>
-          <h2 class="text-lg font-display font-black text-white uppercase truncate">
+          <h2 class="font-display text-xl font-bold text-cinema-text truncate mt-0.5">
             {{ authServicio.perfil()?.nombre || authServicio.usuario()?.email }}
           </h2>
         </div>
         <a
           routerLink="/checkout/candy"
-          class="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-retro-cyan border border-retro-cyan/40 hover:border-retro-cyan text-xs font-mono font-bold uppercase rounded transition-all w-fit shrink-0"
+          class="px-4 py-2 rounded-md bg-cinema-elevated hover:bg-white/10 text-cinema-text border border-white/10 text-xs font-medium transition-colors w-fit shrink-0"
         >
-          Canjear Premios
+          Canjear premios
         </a>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div class="bg-zinc-950/70 border border-emerald-900/50 p-4 rounded-lg flex flex-col justify-between">
+        <div class="bg-cinema-bg border border-white/10 p-4 rounded-xl flex flex-col justify-between">
           <div>
-            <span class="text-[10px] font-mono uppercase text-emerald-400 font-bold block">
-              SALDO DE CRÉDITO ($)
+            <span class="text-[11px] font-mono uppercase tracking-wider text-cinema-muted block">
+              Saldo de Crédito
             </span>
-            <p class="text-2xl font-display font-black text-white mt-1">
+            <p class="font-mono text-2xl font-semibold text-emerald-400 mt-1">
               {{ (authServicio.perfil()?.saldo_credito ?? 0) | currency:'ARS':'symbol-narrow':'1.0-0' }}
             </p>
           </div>
-          <p class="text-[10px] font-mono text-zinc-400 mt-2">
-            Proveniente exclusivamente de cancelaciones. Aplicable como dinero real en checkout.
+          <p class="text-xs text-cinema-muted mt-2">
+            Crédito por cancelaciones utilizable como medio de pago en checkout.
           </p>
         </div>
 
-        <div class="bg-zinc-950/70 border border-retro-cyan/30 p-4 rounded-lg flex flex-col justify-between">
+        <div class="bg-cinema-bg border border-white/10 p-4 rounded-xl flex flex-col justify-between">
           <div>
-            <span class="text-[10px] font-mono uppercase text-retro-cyan font-bold block">
-              PUNTOS DEL CLUB / FIDELIDAD
+            <span class="text-[11px] font-mono uppercase tracking-wider text-cinema-muted block">
+              Puntos de Fidelidad
             </span>
-            <p class="text-2xl font-display font-black text-retro-cyan mt-1">
-              {{ authServicio.perfil()?.puntos_fidelidad ?? 0 }} PTS
+            <p class="font-mono text-2xl font-semibold text-amber-400 mt-1">
+              {{ authServicio.perfil()?.puntos_fidelidad ?? 0 }} pts
             </p>
           </div>
-          <p class="text-[10px] font-mono text-zinc-400 mt-2">
-            Ganados a razón de 1 punto por cada $1 gastado. Canjeables por premios en el Candy Bar.
+          <p class="text-xs text-cinema-muted mt-2">
+            1 punto por cada $1 abonado. Canjeables por productos en el Candy Bar.
           </p>
         </div>
       </div>
 
-      <div class="border-t border-zinc-800/80 pt-3">
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-xs font-mono uppercase text-retro-mustard font-bold">
-            HISTORIAL DE CANJES DE PREMIOS
+      <div class="border-t border-white/10 pt-4">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-xs font-medium text-cinema-text">
+            Canjes recientes
           </span>
-          <span class="text-[10px] font-mono text-zinc-500">
+          <span class="text-[11px] font-mono text-cinema-muted">
             {{ authServicio.historialCanjes().length }} canje(s)
           </span>
         </div>
@@ -65,49 +65,48 @@
         @if (authServicio.historialCanjes().length > 0) {
           <div class="space-y-2 max-h-40 overflow-y-auto pr-1">
             @for (canje of authServicio.historialCanjes(); track canje.id) {
-              <div class="p-2.5 rounded bg-zinc-900/80 border border-zinc-800 flex items-center justify-between text-xs font-mono">
-                <div>
-                  <span class="font-bold text-white">{{ canje.producto_nombre }}</span>
-                  <span class="text-[10px] text-zinc-500 block">
-                    {{ canje.fecha | date:'dd/MM/yyyy HH:mm' }} • Código: {{ canje.codigo_retiro }}
+              <div class="p-3 rounded-lg bg-cinema-bg border border-white/10 flex items-center justify-between gap-3 text-xs">
+                <div class="min-w-0">
+                  <span class="font-medium text-cinema-text block truncate">{{ canje.producto_nombre }}</span>
+                  <span class="text-[11px] font-mono text-cinema-muted block mt-0.5">
+                    {{ canje.fecha | date:'dd/MM/yyyy HH:mm' }} · {{ canje.codigo_retiro }}
                   </span>
                 </div>
-                <span class="px-2 py-0.5 rounded bg-cyan-950 border border-retro-cyan/40 text-retro-cyan font-bold text-[11px]">
-                  -{{ canje.puntos_gastados }} PTS
+                <span class="px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/25 font-mono text-amber-400 font-medium text-[11px] shrink-0">
+                  -{{ canje.puntos_gastados }} pts
                 </span>
               </div>
             }
           </div>
         } @else {
-          <p class="text-xs font-mono text-zinc-500 italic bg-zinc-950/40 p-2.5 rounded border border-zinc-900">
-            Sin canjes de premios realizados aún. Visita el mostrador del Candy Bar para canjear tus puntos del club por snacks.
+          <p class="text-xs text-cinema-muted bg-cinema-bg p-3 rounded-lg border border-white/5">
+            Sin canjes realizados todavía. Visita el Candy Bar para canjear tus puntos.
           </p>
         }
       </div>
     </div>
 
-    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-zinc-800 pb-4">
+    <div class="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 border-b border-white/10 pb-4">
       <div>
-        <h2 class="text-2xl font-display font-black text-white uppercase tracking-tight">
-          Pases de Entrada Emitidos
-        </h2>
-        <p class="text-xs font-mono text-retro-muted mt-0.5">
-          Consulta los horarios de tus proyecciones y exhibe el código QR en el acceso a sala
+        <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-cinema-text tracking-tight">
+          Mis Entradas y Pases QR
+        </h1>
+        <p class="text-xs sm:text-sm text-cinema-muted mt-1">
+          Consulta tus proyecciones activas y presenta el código QR al ingresar a sala.
         </p>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2 select-none">
+      <div class="flex flex-wrap items-center gap-1.5 select-none">
         <button
           type="button"
           (click)="cambiarFiltro('todas')"
-          class="px-3.5 py-1.5 rounded text-xs font-display font-bold uppercase tracking-wider transition-all border cursor-pointer"
-          [class.bg-retro-surfaceLight]="filtroActual() === 'todas'"
-          [class.text-retro-cyan]="filtroActual() === 'todas'"
-          [class.border-retro-cyan]="filtroActual() === 'todas'"
-          [class.shadow-neon-cyan]="filtroActual() === 'todas'"
-          [class.bg-transparent]="filtroActual() !== 'todas'"
-          [class.text-retro-muted]="filtroActual() !== 'todas'"
-          [class.border-transparent]="filtroActual() !== 'todas'"
+          class="px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors border cursor-pointer"
+          [class.bg-cinema-accent]="filtroActual() === 'todas'"
+          [class.text-white]="filtroActual() === 'todas'"
+          [class.border-cinema-accent]="filtroActual() === 'todas'"
+          [class.bg-cinema-surface]="filtroActual() !== 'todas'"
+          [class.text-cinema-muted]="filtroActual() !== 'todas'"
+          [class.border-white/10]="filtroActual() !== 'todas'"
         >
           Todas ({{ entradas().length }})
         </button>
@@ -115,14 +114,13 @@
         <button
           type="button"
           (click)="cambiarFiltro('futuras')"
-          class="px-3.5 py-1.5 rounded text-xs font-display font-bold uppercase tracking-wider transition-all border cursor-pointer"
-          [class.bg-retro-surfaceLight]="filtroActual() === 'futuras'"
-          [class.text-retro-mustard]="filtroActual() === 'futuras'"
-          [class.border-retro-mustard]="filtroActual() === 'futuras'"
-          [class.shadow-neon-mustard]="filtroActual() === 'futuras'"
-          [class.bg-transparent]="filtroActual() !== 'futuras'"
-          [class.text-retro-muted]="filtroActual() !== 'futuras'"
-          [class.border-transparent]="filtroActual() !== 'futuras'"
+          class="px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors border cursor-pointer"
+          [class.bg-cinema-accent]="filtroActual() === 'futuras'"
+          [class.text-white]="filtroActual() === 'futuras'"
+          [class.border-cinema-accent]="filtroActual() === 'futuras'"
+          [class.bg-cinema-surface]="filtroActual() !== 'futuras'"
+          [class.text-cinema-muted]="filtroActual() !== 'futuras'"
+          [class.border-white/10]="filtroActual() !== 'futuras'"
         >
           Próximas
         </button>
@@ -130,13 +128,13 @@
         <button
           type="button"
           (click)="cambiarFiltro('pasadas')"
-          class="px-3.5 py-1.5 rounded text-xs font-display font-bold uppercase tracking-wider transition-all border cursor-pointer"
-          [class.bg-retro-surfaceLight]="filtroActual() === 'pasadas'"
-          [class.text-retro-orange]="filtroActual() === 'pasadas'"
-          [class.border-retro-orange]="filtroActual() === 'pasadas'"
-          [class.bg-transparent]="filtroActual() !== 'pasadas'"
-          [class.text-retro-muted]="filtroActual() !== 'pasadas'"
-          [class.border-transparent]="filtroActual() !== 'pasadas'"
+          class="px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors border cursor-pointer"
+          [class.bg-cinema-accent]="filtroActual() === 'pasadas'"
+          [class.text-white]="filtroActual() === 'pasadas'"
+          [class.border-cinema-accent]="filtroActual() === 'pasadas'"
+          [class.bg-cinema-surface]="filtroActual() !== 'pasadas'"
+          [class.text-cinema-muted]="filtroActual() !== 'pasadas'"
+          [class.border-white/10]="filtroActual() !== 'pasadas'"
         >
           Historial
         </button>
@@ -144,96 +142,91 @@
     </div>
 
     @if (cargando()) {
-      <div class="py-16 text-center space-y-3 font-mono">
-        <span class="text-2xl animate-spin inline-block"></span>
-        <p class="text-retro-muted text-xs uppercase tracking-wider">Cargando archivo de entradas del cliente...</p>
+      <div class="py-16 text-center font-mono text-xs uppercase tracking-widest text-cinema-muted animate-pulse">
+        Cargando tus entradas...
       </div>
     } @else {
-      <div class="space-y-6">
+      <div class="space-y-5">
         @for (item of entradasFiltradas(); track item.qr_token) {
-          <article class="bg-retro-surface border-2 rounded-xl overflow-hidden shadow-vhs-case transition-all duration-300 relative"
-            [class.border-emerald-600/70]="item.status === 'activa'"
-            [class.border-zinc-800]="item.status !== 'activa'"
+          <article
+            class="bg-cinema-surface border rounded-2xl overflow-hidden shadow-card transition-colors"
+            [class.border-emerald-500/35]="item.status === 'activa'"
+            [class.border-white/10]="item.status !== 'activa'"
           >
-
-            <div class="h-2 bg-gradient-to-r from-retro-red via-retro-orange to-retro-mustard"></div>
-
             <div class="p-5 sm:p-6 flex flex-col md:flex-row gap-6 items-start md:items-center justify-between">
 
-              <div class="space-y-3 flex-1">
+              <div class="space-y-3.5 flex-1 min-w-0">
 
-                <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+                <div class="flex flex-wrap items-center gap-2 text-xs">
                   @switch (item.status) {
                     @case ('activa') {
-                      <span class="px-2 py-0.5 bg-emerald-950 text-emerald-400 border border-emerald-600 rounded font-bold uppercase text-[10px] flex items-center gap-1.5 shadow-[0_0_8px_rgba(16,185,129,0.3)]">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
-                        ACTIVA • LISTA PARA ENTRAR
+                      <span class="px-2.5 py-0.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 rounded-full font-mono text-[10px] font-semibold uppercase flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                        Activa
                       </span>
                     }
                     @case ('validada') {
-                      <span class="px-2 py-0.5 bg-blue-950 text-blue-300 border border-blue-700 rounded font-bold uppercase text-[10px]">
-                        INGRESO CONSUMADO
+                      <span class="px-2.5 py-0.5 bg-sky-500/10 text-sky-400 border border-sky-500/25 rounded-full font-mono text-[10px] font-semibold uppercase">
+                        Validada
                       </span>
                     }
                     @case ('cancelada') {
-                      <span class="px-2 py-0.5 bg-red-950 text-red-300 border border-red-700 rounded font-bold uppercase text-[10px]">
-                        TICKET CANCELADO
+                      <span class="px-2.5 py-0.5 bg-red-500/10 text-red-400 border border-red-500/25 rounded-full font-mono text-[10px] font-semibold uppercase">
+                        Cancelada
                       </span>
                     }
                     @default {
-                      <span class="px-2 py-0.5 bg-zinc-800 text-zinc-300 rounded font-bold uppercase text-[10px]">
+                      <span class="px-2.5 py-0.5 bg-white/5 text-cinema-muted border border-white/10 rounded-full font-mono text-[10px] uppercase">
                         {{ item.status }}
                       </span>
                     }
                   }
 
-                  <span class="text-retro-mustard font-bold">{{ item.sala_nombre }}</span>
-                  <span class="text-zinc-600">•</span>
-                  <span class="text-zinc-400">{{ item.formato }} ({{ item.idioma }})</span>
+                  <span class="font-medium text-cinema-text">{{ item.sala_nombre }}</span>
+                  <span class="text-white/20">·</span>
+                  <span class="font-mono text-cinema-muted">{{ item.formato }} ({{ item.idioma }})</span>
                 </div>
 
-                <h3 class="text-2xl font-display font-black text-white uppercase tracking-tight">
+                <h3 class="font-display text-xl sm:text-2xl font-bold text-cinema-text tracking-tight">
                   {{ item.pelicula_titulo }}
                 </h3>
 
-                <div class="flex items-center gap-2 text-xs font-mono text-retro-cyan bg-retro-bg/80 px-3 py-1.5 rounded border border-zinc-800 w-fit">
-                  <span>Fecha: </span>
-                  <span class="font-bold uppercase">{{ item.fecha_hora | date:'EEEE d MMMM y' }}</span>
-                  <span>Hora: </span>
-                  <span class="font-bold text-white">{{ item.fecha_hora | date:'HH:mm' }} hs</span>
+                <div class="inline-flex flex-wrap items-center gap-2 text-xs font-mono text-cinema-text bg-cinema-bg px-3 py-1.5 rounded-lg border border-white/10">
+                  <span class="capitalize">{{ item.fecha_hora | date:'EEEE d MMMM y' }}</span>
+                  <span class="text-white/20">·</span>
+                  <span class="font-semibold">{{ item.fecha_hora | date:'HH:mm' }} hs</span>
                 </div>
 
                 @if (item.butacas && item.butacas.length > 0) {
-                  <div class="space-y-1 pt-1">
-                    <span class="text-[10px] font-mono text-zinc-500 uppercase tracking-wider block">
-                      BUTACAS ASIGNADAS ({{ item.butacas.length }}):
+                  <div class="space-y-1.5 pt-1">
+                    <span class="text-[10px] font-mono text-cinema-muted uppercase tracking-wider block">
+                      Butacas ({{ item.butacas.length }})
                     </span>
                     <div class="flex flex-wrap gap-2">
                       @for (b of item.butacas; track b.fila + b.columna) {
-                        <span class="px-2.5 py-1 bg-retro-surfaceLight border border-zinc-700 rounded text-xs font-mono text-retro-text font-bold">
-                          Fila {{ b.fila }} • Butaca {{ b.columna }}
-                          <span class="text-[10px] text-retro-muted">({{ b.tipo }})</span>
+                        <span class="px-2.5 py-1 bg-cinema-elevated border border-white/10 rounded-md text-xs font-mono text-cinema-text">
+                          Fila {{ b.fila }}{{ b.columna }} <span class="text-cinema-muted">({{ b.tipo }})</span>
                         </span>
                       }
                     </div>
                   </div>
                 } @else {
                   <div class="pt-1">
-                    <span class="px-2.5 py-1 bg-amber-950/40 border border-amber-800/60 rounded text-xs font-mono text-amber-300 font-bold inline-block">
-                      Pedido Exclusivo de Mostrador / Candy Bar
+                    <span class="px-2.5 py-1 bg-amber-500/10 border border-amber-500/25 rounded-md text-xs font-medium text-amber-300 inline-block">
+                      Pedido exclusivo de mostrador · Candy Bar
                     </span>
                   </div>
                 }
 
                 @if (item.candy_items && item.candy_items.length > 0) {
-                  <div class="pt-1">
-                    <span class="text-[10px] font-mono text-zinc-500 uppercase tracking-wider block">
-                      RETIRO EN CANDY BAR:
+                  <div class="space-y-1.5 pt-1">
+                    <span class="text-[10px] font-mono text-cinema-muted uppercase tracking-wider block">
+                      Candy Bar incluido
                     </span>
-                    <div class="flex flex-wrap gap-2 mt-1">
+                    <div class="flex flex-wrap gap-2">
                       @for (c of item.candy_items; track c.nombre) {
-                        <span class="px-2 py-0.5 bg-amber-950/70 border border-amber-700 text-amber-300 rounded text-[11px] font-mono font-bold">
-                          {{ c.cantidad }}x {{ c.nombre }}
+                        <span class="px-2.5 py-1 bg-white/5 border border-white/10 text-cinema-text rounded-md text-xs">
+                          <span class="font-mono text-cinema-muted">{{ c.cantidad }}x</span> {{ c.nombre }}
                         </span>
                       }
                     </div>
@@ -242,23 +235,23 @@
 
               </div>
 
-              <div class="w-full md:w-auto flex md:flex-col items-center md:items-end justify-between md:justify-center gap-4 pt-4 md:pt-0 border-t md:border-t-0 md:border-l border-zinc-800 md:pl-6">
+              <div class="w-full md:w-auto flex md:flex-col items-center md:items-end justify-between md:justify-center gap-4 pt-4 md:pt-0 border-t md:border-t-0 md:border-l border-white/10 md:pl-6 shrink-0">
 
-                <div class="text-left md:text-right font-mono">
-                  <span class="text-[10px] text-zinc-500 uppercase block">TOTAL PAGADO</span>
-                  <span class="text-xl font-bold text-retro-mustard">
+                <div class="text-left md:text-right">
+                  <span class="text-[10px] font-mono text-cinema-muted uppercase block">Total pagado</span>
+                  <span class="font-mono text-xl font-semibold text-cinema-text">
                     {{ item.total_pagado | currency:'ARS':'symbol-narrow':'1.0-0' }}
                   </span>
                 </div>
 
-                <div class="flex flex-col gap-2 w-full sm:w-auto items-stretch sm:items-end">
+                <div class="flex flex-col gap-2 w-auto items-stretch sm:items-end">
                   <button
                     type="button"
                     (click)="abrirModalQr(item)"
-                    class="px-5 py-2.5 bg-retro-cyan hover:bg-cyan-400 text-black font-display font-bold text-xs uppercase tracking-wider rounded border border-cyan-300 shadow-neon-cyan transition-all cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
+                    class="px-5 py-2.5 rounded-md bg-cinema-accent hover:bg-cinema-accentHover text-white text-xs font-semibold shadow-accent transition-colors cursor-pointer whitespace-nowrap"
                     title="Ver código QR para ingresar a la sala"
                   >
-                    <span>VER CODIGO QR</span>
+                    Ver código QR
                   </button>
 
                   @if (item.status === 'activa') {
@@ -266,14 +259,14 @@
                       <button
                         type="button"
                         (click)="abrirModalCancelacion(item)"
-                        class="px-4 py-1.5 bg-zinc-900 hover:bg-red-950 text-red-400 hover:text-red-200 border border-red-900/60 hover:border-red-600 rounded text-[11px] font-mono uppercase font-bold tracking-wider transition-all cursor-pointer text-center"
+                        class="px-4 py-1.5 rounded-md bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/25 text-xs font-medium transition-colors cursor-pointer text-center"
                         [title]="tiempoRestanteCancelacion(item)"
                       >
-                        Cancelar Entrada
+                        Cancelar entrada
                       </button>
                     } @else {
                       <span
-                        class="text-[10px] font-mono text-zinc-500 text-center"
+                        class="text-[11px] font-mono text-zinc-500 text-center"
                         title="Cancelación cerrada por haber ingresado en la ventana de 2 horas previas a la función"
                       >
                         Cancelación cerrada (&lt; 2hs)
@@ -287,20 +280,18 @@
             </div>
           </article>
         } @empty {
-
-          <div class="text-center py-16 bg-retro-surface border border-zinc-800 rounded-xl p-8 space-y-4 shadow-vhs-case">
-            <span class="text-5xl block text-zinc-700"></span>
-            <h3 class="text-xl font-display font-black text-white uppercase">
-              No tienes entradas registradas en este filtro
+          <div class="text-center py-16 bg-cinema-surface border border-white/10 rounded-2xl p-8 space-y-4 shadow-card">
+            <h3 class="font-display text-xl font-bold text-cinema-text">
+              Sin entradas en esta vista
             </h3>
-            <p class="text-xs font-mono text-retro-muted max-w-md mx-auto">
-              Cuando compres entradas para una proyección en IndieGo Cinema, tus pases con código QR y pedidos de Candy Bar aparecerán aquí.
+            <p class="text-xs sm:text-sm text-cinema-muted max-w-md mx-auto leading-relaxed">
+              Cuando compres entradas o combos del Candy Bar en IndieGo Cinema, tus pases con código QR aparecerán aquí.
             </p>
             <a
               routerLink="/"
-              class="inline-block px-6 py-2.5 bg-retro-orange hover:bg-orange-600 text-white font-display font-bold text-xs uppercase tracking-wider rounded border border-amber-500 shadow-neon-orange transition-all cursor-pointer"
+              class="inline-block px-6 py-2.5 rounded-md bg-cinema-accent hover:bg-cinema-accentHover text-white text-xs font-semibold shadow-accent transition-colors cursor-pointer"
             >
-              Explorar Cartelera ▶
+              Explorar cartelera
             </a>
           </div>
         }
@@ -311,46 +302,46 @@
 
   @if (modalQrEntrada(); as sel) {
     <div
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-fade-in print-modal-container"
+      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm print-modal-container"
       (click)="cerrarModalQr()"
     >
       <div
-        class="ticket-printable bg-[#f8f6f0] text-zinc-950 font-mono rounded-lg shadow-2xl border-2 border-zinc-700 relative overflow-hidden select-none max-w-md w-full"
+        class="ticket-printable bg-[#FAF9F6] text-zinc-950 rounded-xl shadow-elevated border border-zinc-200 relative overflow-hidden select-none max-w-md w-full"
         (click)="$event.stopPropagation()"
       >
         <button
           type="button"
           (click)="cerrarModalQr()"
-          class="no-print absolute top-2 right-2 text-zinc-500 hover:text-black text-sm font-mono font-bold cursor-pointer px-2 py-1 z-10"
+          class="no-print absolute top-3 right-3 w-7 h-7 rounded-md flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 font-mono text-xs cursor-pointer z-10 transition-colors"
         >
-          [X]
+          ×
         </button>
 
-        <div class="bg-retro-orange text-white text-center py-2 px-4 border-b-2 border-zinc-900">
-          <p class="text-xs font-black tracking-[0.25em] uppercase font-display">
-            BOLETO OFICIAL DE ACCESO Y RETIRO
+        <div class="bg-[#141418] text-[#F5F5F2] text-center py-3.5 px-4 border-b-2 border-cinema-accent">
+          <p class="font-display text-sm font-extrabold tracking-tight">
+            INDIE<span class="text-cinema-accent">GO</span> CINEMA
           </p>
-          <p class="text-[10px] font-mono tracking-widest opacity-90">
-            INDIEGO CINEMA '89 • CÓDIGO QR CONSOLIDADO ÚNICO
+          <p class="text-[10px] font-mono tracking-widest text-zinc-400 uppercase mt-0.5">
+            Pase Oficial Consolidado · Acceso y Candy Bar
           </p>
         </div>
 
         <div class="p-6 space-y-4">
-          <div class="text-center border-b-2 border-dashed border-zinc-700 pb-3">
-            <span class="text-[10px] text-zinc-600 uppercase tracking-widest block">PROYECCIÓN CINEMATOGRÁFICA</span>
-            <h2 class="text-2xl font-black uppercase tracking-tight mt-1">
+          <div class="text-center border-b border-dashed border-zinc-300 pb-3.5">
+            <span class="text-[10px] font-mono text-zinc-500 uppercase tracking-widest block">Proyección</span>
+            <h2 class="font-display text-xl font-extrabold tracking-tight text-zinc-950 mt-1">
               {{ sel.pelicula_titulo }}
             </h2>
-            <p class="text-xs font-bold text-retro-orange mt-1">
-              {{ sel.sala_nombre }} • {{ sel.formato }} ({{ sel.idioma }})
+            <p class="text-xs font-semibold text-cinema-accent mt-1">
+              {{ sel.sala_nombre }} · {{ sel.formato }} ({{ sel.idioma }})
             </p>
-            <p class="text-xs text-zinc-700 mt-0.5">
-              Fecha: {{ sel.fecha_hora | date:'dd/MM/yyyy HH:mm' }} hs
+            <p class="text-xs font-mono text-zinc-600 mt-0.5">
+              {{ sel.fecha_hora | date:'dd/MM/yyyy HH:mm' }} hs
             </p>
           </div>
 
-          <div class="bg-zinc-950 text-white p-4 rounded-xl border border-zinc-800 text-center shadow-inner">
-            <div class="inline-block p-3 bg-white rounded-lg shadow-md mb-2">
+          <div class="bg-[#141418] text-white p-4 rounded-xl text-center">
+            <div class="inline-block p-3 bg-white rounded-lg mb-2.5">
               <svg class="w-36 h-36 mx-auto" viewBox="0 0 100 100" fill="black">
                 <rect x="5" y="5" width="26" height="26" fill="black" />
                 <rect x="9" y="9" width="18" height="18" fill="white" />
@@ -367,7 +358,7 @@
                 <rect x="56" y="22" width="8" height="8" />
                 <rect x="8" y="36" width="8" height="14" />
                 <rect x="22" y="44" width="8" height="8" />
-                <rect x="36" y="36" width="28" height="28" fill="#c2410c" />
+                <rect x="36" y="36" width="28" height="28" fill="#E11D48" />
                 <rect x="42" y="42" width="16" height="16" fill="white" />
                 <rect x="46" y="46" width="8" height="8" fill="black" />
                 <rect x="68" y="44" width="12" height="6" />
@@ -377,21 +368,23 @@
                 <rect x="76" y="70" width="16" height="16" />
               </svg>
             </div>
-            <div class="font-mono text-xs text-retro-cyan font-bold uppercase tracking-widest">
+            <div class="font-mono text-xs text-[#F5F5F2] font-semibold uppercase tracking-widest">
               TOKEN: {{ sel.qr_token }}
             </div>
-            <p class="text-[10px] font-mono text-zinc-400 mt-0.5">
-              Presenta este código en la terminal CRT de portería al ingresar
+            <p class="text-[10px] text-zinc-400 mt-1">
+              Presenta este código en el ingreso a sala y en la barra del Candy Bar
             </p>
           </div>
 
-          <div class="bg-zinc-100 p-3 rounded border border-zinc-300 text-xs">
-            <span class="font-bold text-[11px] uppercase text-zinc-700 block mb-1">BUTACAS ASIGNADAS ({{ sel.butacas.length }}):</span>
+          <div class="bg-zinc-100/80 p-3.5 rounded-lg border border-zinc-200 text-xs">
+            <span class="font-mono font-semibold text-[10px] uppercase tracking-wider text-zinc-500 block mb-1.5">
+              Butacas ({{ sel.butacas.length }})
+            </span>
             @if (sel.butacas && sel.butacas.length > 0) {
               <div class="flex flex-wrap gap-1.5">
                 @for (b of sel.butacas; track b.fila + b.columna) {
-                  <span class="px-2 py-0.5 bg-white border border-zinc-300 rounded font-bold text-[11px]">
-                    Fila {{ b.fila }} • Asiento {{ b.columna }} ({{ b.tipo }})
+                  <span class="px-2 py-0.5 bg-white border border-zinc-200 rounded font-mono text-[11px] font-medium">
+                    Fila {{ b.fila }}{{ b.columna }} ({{ b.tipo }})
                   </span>
                 }
               </div>
@@ -401,21 +394,23 @@
           </div>
 
           @if (sel.candy_items && sel.candy_items.length > 0) {
-            <div class="bg-zinc-100 p-3 rounded border border-zinc-300 text-xs">
-              <span class="font-bold text-[11px] uppercase text-zinc-700 block mb-1">CANDY BAR ASOCIADO:</span>
+            <div class="bg-zinc-100/80 p-3.5 rounded-lg border border-zinc-200 text-xs">
+              <span class="font-mono font-semibold text-[10px] uppercase tracking-wider text-zinc-500 block mb-1.5">
+                Candy Bar
+              </span>
               <div class="flex flex-wrap gap-1.5">
                 @for (c of sel.candy_items; track c.nombre) {
-                  <span class="px-2 py-0.5 bg-white border border-zinc-300 rounded font-bold text-[11px]">
-                    {{ c.cantidad }}x {{ c.nombre }}
+                  <span class="px-2 py-0.5 bg-white border border-zinc-200 rounded text-[11px] font-medium">
+                    <span class="font-mono">{{ c.cantidad }}x</span> {{ c.nombre }}
                   </span>
                 }
               </div>
             </div>
           }
 
-          <div class="flex items-center justify-between text-xs font-bold pt-1 border-t border-dashed border-zinc-700">
-            <span class="text-zinc-600">TOTAL ABONADO:</span>
-            <span class="text-lg font-black text-zinc-950">
+          <div class="flex items-center justify-between text-xs pt-2 border-t border-dashed border-zinc-300">
+            <span class="text-zinc-500 font-medium">Total abonado</span>
+            <span class="font-mono text-lg font-bold text-zinc-950">
               {{ sel.total_pagado | currency:'ARS':'symbol-narrow':'1.0-0' }}
             </span>
           </div>
@@ -424,72 +419,72 @@
             <button
               type="button"
               (click)="imprimir()"
-              class="flex-1 py-2 bg-retro-surfaceLight hover:bg-zinc-800 text-retro-text font-mono text-xs font-bold uppercase rounded border border-zinc-700 cursor-pointer"
+              class="flex-1 py-2.5 rounded-md bg-zinc-200 hover:bg-zinc-300 text-zinc-900 text-xs font-semibold cursor-pointer transition-colors"
             >
-              Imprimir Ticket
+              Imprimir ticket
             </button>
             <button
               type="button"
               (click)="cerrarModalQr()"
-              class="flex-1 py-2 bg-retro-orange hover:bg-orange-600 text-white font-mono text-xs font-bold uppercase rounded border border-amber-500 cursor-pointer"
+              class="flex-1 py-2.5 rounded-md bg-cinema-accent hover:bg-cinema-accentHover text-white text-xs font-semibold cursor-pointer transition-colors"
             >
-              Entendido
+              Cerrar
             </button>
           </div>
         </div>
 
-        <div class="bg-zinc-900 text-white text-center py-2 px-4 border-t-2 border-zinc-900 text-[10px] tracking-widest uppercase">
-          CONSERVE ESTE TICKET HASTA EL TÉRMINO DE LA FUNCIÓN • INDIEGO 1989
+        <div class="bg-[#141418] text-zinc-400 text-center py-2 px-4 font-mono text-[10px] tracking-widest uppercase">
+          Conserve este pase hasta finalizar la función · IndieGo Cinema
         </div>
       </div>
     </div>
   }
 
   @if (modalCancelarEntrada(); as cancel) {
-    <div 
-      class="no-print fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm"
+    <div
+      class="no-print fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
       (click)="cerrarModalCancelacion()"
     >
-      <div 
-        class="bg-retro-surface border-2 border-red-600 rounded-2xl max-w-md w-full p-6 sm:p-8 shadow-[0_0_35px_rgba(220,38,38,0.4)] text-center space-y-5 relative"
+      <div
+        class="bg-cinema-surface border border-red-500/30 rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-elevated space-y-5 relative"
         (click)="$event.stopPropagation()"
       >
         <button
           type="button"
           (click)="cerrarModalCancelacion()"
-          class="absolute top-4 right-4 text-zinc-400 hover:text-white text-lg font-mono font-bold cursor-pointer"
+          class="absolute top-4 right-4 w-8 h-8 rounded-md flex items-center justify-center text-cinema-muted hover:text-cinema-text hover:bg-white/10 font-mono text-xs cursor-pointer transition-colors"
         >
-          X
+          ×
         </button>
 
-        <div class="border-b border-zinc-800 pb-3">
-          <span class="text-[10px] font-mono text-retro-error uppercase tracking-widest font-bold block">
-            [CANCELACION DE ENTRADA]
+        <div class="border-b border-white/10 pb-4">
+          <span class="text-[11px] font-mono text-red-400 uppercase tracking-widest block">
+            Cancelar entrada
           </span>
-          <h2 class="text-2xl font-display font-black text-white uppercase mt-1">
+          <h2 class="font-display text-xl font-bold text-cinema-text mt-1">
             {{ cancel.pelicula_titulo }}
           </h2>
-          <p class="text-xs font-mono text-retro-mustard mt-1">
-            {{ cancel.sala_nombre }} - {{ cancel.fecha_hora | date:'dd/MM/yyyy HH:mm' }} hs
+          <p class="text-xs font-mono text-cinema-muted mt-1">
+            {{ cancel.sala_nombre }} · {{ cancel.fecha_hora | date:'dd/MM/yyyy HH:mm' }} hs
           </p>
         </div>
 
-        <div class="bg-retro-bg p-4 rounded-xl border border-zinc-800 text-left font-mono text-xs space-y-2 text-zinc-300">
-          <p class="text-white font-bold uppercase">Politica de Reintegro:</p>
+        <div class="bg-cinema-bg p-4 rounded-xl border border-white/10 text-xs space-y-2.5 text-cinema-muted leading-relaxed">
+          <p class="text-cinema-text font-semibold">Política de reintegro</p>
           <p>
-            Cancelacion permitida hasta 2 horas antes de la funcion. El importe abonado sera devuelto integramente a tu Saldo de Credito ($) para utilizar como dinero real en tus proximas compras.
+            Puedes cancelar hasta 2 horas antes de la función. El importe abonado se acreditará automáticamente en tu Saldo de Crédito ($) para futuras compras.
           </p>
-          <div class="border-t border-zinc-800 pt-2 flex justify-between items-center text-emerald-400 font-bold">
-            <span>Saldo a Reintegrar:</span>
-            <span class="text-base">{{ cancel.total_pagado | currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
+          <div class="border-t border-white/10 pt-2.5 flex justify-between items-center text-emerald-400 font-semibold">
+            <span>Saldo a acreditar</span>
+            <span class="font-mono text-base">{{ cancel.total_pagado | currency:'ARS':'symbol-narrow':'1.0-0' }}</span>
           </div>
         </div>
 
-        <div class="flex items-center gap-3 pt-2">
+        <div class="flex items-center gap-3 pt-1">
           <button
             type="button"
             (click)="cerrarModalCancelacion()"
-            class="flex-1 py-2.5 bg-retro-surfaceLight hover:bg-zinc-800 text-zinc-300 font-mono text-xs font-bold uppercase rounded border border-zinc-700 cursor-pointer"
+            class="flex-1 py-2.5 rounded-md bg-cinema-elevated hover:bg-white/10 text-cinema-text text-xs font-medium border border-white/10 cursor-pointer transition-colors"
           >
             Volver
           </button>
@@ -497,9 +492,9 @@
             type="button"
             [disabled]="procesandoCancelacion()"
             (click)="confirmarCancelacion()"
-            class="flex-1 py-2.5 bg-red-700 hover:bg-red-600 disabled:opacity-50 text-white font-mono text-xs font-bold uppercase rounded border border-red-500 shadow-sm cursor-pointer"
+            class="flex-1 py-2.5 rounded-md bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors"
           >
-            {{ procesandoCancelacion() ? 'Procesando...' : 'Confirmar Cancelacion' }}
+            {{ procesandoCancelacion() ? 'Procesando...' : 'Confirmar cancelación' }}
           </button>
         </div>
 

@@ -1,26 +1,26 @@
-<div class="min-h-screen bg-retro-bg text-retro-text flex flex-col selection:bg-retro-fuchsia selection:text-white max-w-full overflow-x-clip">
+<div class="min-h-screen bg-cinema-bg text-cinema-text flex flex-col max-w-full overflow-x-clip">
 
   <app-navbar seccionActiva="catalogo" />
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1 w-full">
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex-1 w-full">
 
-    <div class="mb-8">
-      <span class="text-xs font-mono uppercase tracking-widest text-retro-mustard font-bold block mb-1">
-        ARCHIVO CINEMATOGRÁFICO
+    <div class="mb-8 space-y-2">
+      <span class="text-[11px] font-mono uppercase tracking-widest text-cinema-accent block">
+        Archivo Cinematográfico
       </span>
-      <h1 class="text-3xl sm:text-4xl font-display font-black text-white uppercase tracking-tight">
-        Buscador de Películas por Título y Género
+      <h1 class="font-display font-extrabold text-3xl sm:text-4xl text-cinema-text tracking-tight">
+        Catálogo de Películas
       </h1>
-      <p class="text-xs font-mono text-retro-muted mt-1 max-w-2xl">
-        Explora todos los títulos disponibles en IndieGo Cinema. Filtra por uno o varios géneros o busca directamente por nombre.
+      <p class="text-xs sm:text-sm text-cinema-muted max-w-2xl leading-relaxed">
+        Explora todos los títulos programados en IndieGo Cinema. Filtra por ventana de estreno, combina géneros o busca directamente por nombre.
       </p>
     </div>
 
-    <div class="bg-retro-surface border border-zinc-800 rounded-xl p-5 mb-8 shadow-vhs-case space-y-5">
+    <div class="bg-cinema-surface border border-white/10 rounded-xl p-5 sm:p-6 mb-10 shadow-card space-y-5">
 
-      <div class="relative">
-        <label for="buscador" class="block text-xs font-mono uppercase text-retro-mustard mb-1.5 font-bold">
-          Buscar por Título o Sinopsis
+      <div>
+        <label for="buscador" class="block text-xs font-medium text-cinema-muted mb-2">
+          Buscar por título o sinopsis
         </label>
         <div class="relative">
           <input
@@ -28,91 +28,93 @@
             type="text"
             [ngModel]="busquedaTexto()"
             (ngModelChange)="busquedaTexto.set($event)"
-            placeholder="Ej: Blade Runner, Pulp Fiction, Terror..."
-            class="w-full bg-retro-bg text-retro-text font-mono text-sm px-4 py-3 rounded-lg border border-zinc-700 focus:outline-none focus:border-retro-cyan focus:ring-1 focus:ring-retro-cyan placeholder-zinc-600 transition-colors pr-10"
+            placeholder="Ej: Blade Runner, Pulp Fiction, Drama..."
+            class="w-full bg-cinema-bg text-cinema-text text-sm px-4 py-3 rounded-lg border border-white/10 focus:outline-none focus:border-cinema-accent focus:ring-1 focus:ring-cinema-accent placeholder-zinc-500 transition-colors pr-10"
           />
           @if (busquedaTexto()) {
             <button
+              type="button"
               (click)="busquedaTexto.set('')"
-              class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white font-mono text-sm px-1 cursor-pointer"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-cinema-muted hover:text-cinema-text font-mono text-xs px-1.5 py-1 cursor-pointer transition-colors"
               title="Borrar texto"
             >
-              X
+              ×
             </button>
           }
         </div>
       </div>
 
-      <div>
-        <label class="block text-xs font-mono uppercase text-retro-mustard mb-2 font-bold">
-          Clasificación Temporal (Reglas 2026-10-07):
-        </label>
-        <div class="flex flex-wrap gap-2">
-          @for (cat of listaCategorias; track cat.id) {
-            <button
-              type="button"
-              (click)="cambiarCategoria(cat.id)"
-              class="px-3.5 py-1.5 rounded text-xs font-display font-bold uppercase tracking-wider transition-all cursor-pointer border"
-              [class.bg-retro-surfaceLight]="categoriaSeleccionada() === cat.id"
-              [class.border-retro-mustard]="categoriaSeleccionada() === cat.id"
-              [class.text-retro-mustard]="categoriaSeleccionada() === cat.id"
-              [class.shadow-neon-orange]="categoriaSeleccionada() === cat.id"
-              [class.bg-retro-bg]="categoriaSeleccionada() !== cat.id"
-              [class.border-zinc-800]="categoriaSeleccionada() !== cat.id"
-              [class.text-retro-muted]="categoriaSeleccionada() !== cat.id"
-              [class.hover:border-zinc-700]="categoriaSeleccionada() !== cat.id"
-              [class.hover:text-retro-text]="categoriaSeleccionada() !== cat.id"
-            >
-              {{ cat.label }}
-            </button>
-          }
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-1">
+        <div class="lg:col-span-5">
+          <label class="block text-xs font-medium text-cinema-muted mb-2.5">
+            Ventana de programación
+          </label>
+          <div class="flex flex-wrap gap-2">
+            @for (cat of listaCategorias; track cat.id) {
+              <button
+                type="button"
+                (click)="cambiarCategoria(cat.id)"
+                class="px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer border"
+                [class.bg-cinema-accent]="categoriaSeleccionada() === cat.id"
+                [class.border-cinema-accent]="categoriaSeleccionada() === cat.id"
+                [class.text-white]="categoriaSeleccionada() === cat.id"
+                [class.bg-cinema-bg]="categoriaSeleccionada() !== cat.id"
+                [class.border-white/10]="categoriaSeleccionada() !== cat.id"
+                [class.text-cinema-muted]="categoriaSeleccionada() !== cat.id"
+                [class.hover:border-white/20]="categoriaSeleccionada() !== cat.id"
+                [class.hover:text-cinema-text]="categoriaSeleccionada() !== cat.id"
+              >
+                {{ cat.label }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="lg:col-span-7">
+          <div class="flex items-center justify-between mb-2.5 gap-2">
+            <span class="text-xs font-medium text-cinema-muted">
+              Géneros (selección múltiple)
+            </span>
+            @if (generosSeleccionados().length > 0 || busquedaTexto() || categoriaSeleccionada() !== 'todas') {
+              <button
+                type="button"
+                (click)="limpiarFiltros()"
+                class="text-xs font-medium text-cinema-accent hover:underline cursor-pointer"
+              >
+                Restablecer filtros
+              </button>
+            }
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            @for (genero of listaGeneros; track genero) {
+              <button
+                type="button"
+                (click)="toggleGenero(genero)"
+                class="px-3 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer border"
+                [class.bg-white/10]="esGeneroActivo(genero)"
+                [class.border-cinema-accent]="esGeneroActivo(genero)"
+                [class.text-cinema-text]="esGeneroActivo(genero)"
+                [class.bg-cinema-bg]="!esGeneroActivo(genero)"
+                [class.border-white/10]="!esGeneroActivo(genero)"
+                [class.text-cinema-muted]="!esGeneroActivo(genero)"
+                [class.hover:border-white/25]="!esGeneroActivo(genero)"
+                [class.hover:text-cinema-text]="!esGeneroActivo(genero)"
+              >
+                {{ genero }}
+              </button>
+            }
+          </div>
         </div>
       </div>
 
-      <div>
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-xs font-mono uppercase text-retro-mustard font-bold">
-            Filtrar por Géneros (Selección Múltiple):
-          </span>
-          @if (generosSeleccionados().length > 0 || busquedaTexto() || categoriaSeleccionada() !== 'todas') {
-            <button
-              (click)="limpiarFiltros()"
-              class="text-xs font-mono text-retro-cyan hover:text-retro-mustard hover:underline cursor-pointer"
-            >
-              Restablecer Filtros
-            </button>
-          }
-        </div>
-
-        <div class="flex flex-wrap gap-2">
-          @for (genero of listaGeneros; track genero) {
-            <button
-              type="button"
-              (click)="toggleGenero(genero)"
-              class="px-3 py-1.5 rounded text-xs font-display font-bold uppercase tracking-wider transition-all cursor-pointer border"
-              [class.bg-retro-surfaceLight]="esGeneroActivo(genero)"
-              [class.border-retro-cyan]="esGeneroActivo(genero)"
-              [class.text-retro-cyan]="esGeneroActivo(genero)"
-              [class.shadow-neon-cyan]="esGeneroActivo(genero)"
-              [class.bg-retro-bg]="!esGeneroActivo(genero)"
-              [class.border-zinc-800]="!esGeneroActivo(genero)"
-              [class.text-retro-muted]="!esGeneroActivo(genero)"
-              [class.hover:border-zinc-700]="!esGeneroActivo(genero)"
-              [class.hover:text-retro-text]="!esGeneroActivo(genero)"
-            >
-              {{ genero }}
-            </button>
-          }
-        </div>
-      </div>
-
-      <div class="pt-3 border-t border-zinc-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono text-retro-muted">
+      <div class="pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-cinema-muted">
         <span>
-          Mostrando <strong class="text-white">{{ peliculasFiltradas().length }}</strong> títulos disponibles
+          Mostrando <strong class="font-mono text-cinema-text">{{ peliculasFiltradas().length }}</strong> títulos
         </span>
         @if (generosSeleccionados().length > 0) {
-          <span class="text-retro-cyan">
-            Filtros activos: {{ generosSeleccionados().join(', ') }}
+          <span class="text-cinema-text">
+            Géneros activos: <span class="text-cinema-muted">{{ generosSeleccionados().join(', ') }}</span>
           </span>
         }
       </div>
@@ -130,29 +132,30 @@
         }
       </div>
     } @else {
-
-      <div class="bg-retro-surface border border-dashed border-zinc-800 rounded-xl p-12 text-center my-8">
-        <div class="text-4xl mb-3 text-zinc-600"></div>
-        <h3 class="text-xl font-display font-black text-white uppercase">
-          No se encontraron cassettes
+      <div class="bg-cinema-surface border border-white/10 rounded-xl p-12 text-center my-8 space-y-3">
+        <h3 class="font-display font-bold text-xl text-cinema-text">
+          No encontramos coincidencias
         </h3>
-        <p class="text-xs font-mono text-retro-muted mt-2 max-w-md mx-auto">
-          No hay películas que coincidan con "{{ busquedaTexto() }}" y los géneros seleccionados. Prueba limpiando los filtros para ver todos los títulos.
+        <p class="text-xs sm:text-sm text-cinema-muted max-w-md mx-auto leading-relaxed">
+          No hay películas que coincidan con "{{ busquedaTexto() }}" y los filtros seleccionados.
         </p>
-        <button
-          (click)="limpiarFiltros()"
-          class="mt-4 px-4 py-2 bg-retro-orange hover:bg-orange-600 text-white font-display font-bold text-xs uppercase tracking-wider rounded transition-all cursor-pointer"
-        >
-          Limpiar Filtros y Mostrar Todo
-        </button>
+        <div class="pt-2">
+          <button
+            type="button"
+            (click)="limpiarFiltros()"
+            class="px-5 py-2.5 rounded-md bg-cinema-accent hover:bg-cinema-accentHover text-white text-xs font-semibold shadow-accent transition-colors cursor-pointer"
+          >
+            Mostrar catálogo completo
+          </button>
+        </div>
       </div>
     }
 
   </main>
 
-  <footer class="bg-retro-surface border-t border-retro-border py-6 mt-12">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs font-mono text-retro-muted">
-      IndieGo Cinema '89 • Archivo General de Películas
+  <footer class="bg-cinema-surface/60 border-t border-white/10 py-6 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs text-cinema-muted">
+      IndieGo Cinema · Archivo General de Películas
     </div>
   </footer>
 </div>

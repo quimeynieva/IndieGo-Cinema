@@ -1,31 +1,65 @@
-<div class="min-h-screen bg-retro-bg text-retro-text flex flex-col selection:bg-retro-fuchsia selection:text-white max-w-full overflow-x-clip">
+<div class="min-h-screen bg-cinema-bg text-cinema-text flex flex-col max-w-full overflow-x-clip">
 
   <app-navbar seccionActiva="cartelera" />
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex-1 space-y-12 sm:space-y-16 w-full">
+  <section class="border-b border-white/10 bg-gradient-to-b from-cinema-surface/80 via-cinema-bg to-cinema-bg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
+      <div class="max-w-3xl space-y-5">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 text-[11px] font-mono uppercase tracking-widest text-cinema-muted">
+          <span class="w-1.5 h-1.5 rounded-full bg-cinema-accent"></span>
+          <span>Cine Independiente & Curaduría de Autor</span>
+        </div>
+
+        <h1 class="font-display font-extrabold text-3xl sm:text-5xl lg:text-6xl tracking-tight text-cinema-text leading-[1.08]">
+          Cine curado para la <span class="text-cinema-accent">pantalla grande.</span>
+        </h1>
+
+        <p class="text-sm sm:text-base text-cinema-muted leading-relaxed max-w-2xl">
+          Estrenos seleccionados, clásicos restaurados y funciones en sala con sonido de referencia. Reserva tus butacas y suma tu pedido del Candy Bar en un único pase QR.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3 pt-2">
+          <a
+            routerLink="/catalogo"
+            class="px-5 py-2.5 rounded-md bg-cinema-accent hover:bg-cinema-accentHover text-white text-xs sm:text-sm font-semibold shadow-accent transition-colors inline-flex items-center gap-2"
+          >
+            <span>Explorar cartelera</span>
+            <span aria-hidden="true">→</span>
+          </a>
+          <a
+            routerLink="/promociones"
+            class="px-5 py-2.5 rounded-md bg-cinema-surface hover:bg-cinema-elevated text-cinema-text text-xs sm:text-sm font-medium border border-white/10 hover:border-white/20 transition-colors"
+          >
+            Beneficios & Club
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 flex-1 space-y-16 sm:space-y-20 w-full">
 
     <section>
-      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 border-b border-retro-border pb-4">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 pb-4 border-b border-white/10">
         <div>
-          <span class="text-xs font-mono font-bold uppercase tracking-widest text-retro-mustard flex items-center gap-1.5 mb-1">
-            <span class="w-2 h-2 rounded-full bg-retro-orange animate-ping"></span>
-            TOP 3 MÁS VISTAS DEL VIDEOCLUB
+          <span class="text-[11px] font-mono uppercase tracking-widest text-cinema-accent block mb-1.5">
+            Selección Destacada
           </span>
-          <h2 class="text-2xl sm:text-4xl font-display font-black tracking-tight text-white uppercase">
-            Las Favoritas <span class="text-retro-cyan">en Cartelera</span>
+          <h2 class="font-display font-bold text-2xl sm:text-3xl tracking-tight text-cinema-text">
+            En Cartelera
           </h2>
         </div>
 
         <a
           routerLink="/catalogo"
-          class="px-4 py-2 bg-retro-surfaceLight hover:bg-retro-surface text-retro-cyan hover:text-white border border-zinc-700 hover:border-retro-cyan text-xs font-display font-bold uppercase tracking-wider rounded transition-all flex items-center gap-1.5 w-fit"
+          class="text-xs font-medium text-cinema-muted hover:text-cinema-text transition-colors inline-flex items-center gap-1.5 w-fit"
         >
-          <span>Cartelera Completa</span>
-          <span>▶</span>
+          <span>Ver cartelera completa</span>
+          <span aria-hidden="true">→</span>
         </a>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 sm:gap-8">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
         @for (pelicula of catalogoServicio.top3Peliculas(); track pelicula.id) {
           <app-movie-card [pelicula]="pelicula" />
         }
@@ -34,22 +68,21 @@
 
     @if (catalogoServicio.preventas().length > 0) {
       <section>
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 border-b border-retro-border pb-4">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 pb-4 border-b border-white/10">
           <div>
-            <span class="text-xs font-mono font-bold uppercase tracking-widest text-retro-orange flex items-center gap-1.5 mb-1">
-              <span class="w-2 h-2 rounded-full bg-retro-orange"></span>
-              ADELANTOS ENTRE 8 DÍAS Y 1 MES
+            <span class="text-[11px] font-mono uppercase tracking-widest text-amber-400 block mb-1.5">
+              Adelantos · 8 días a 1 mes
             </span>
-            <h2 class="text-2xl sm:text-4xl font-display font-black tracking-tight text-white uppercase">
-              Preventas <span class="text-retro-mustard">Exclusivas</span>
+            <h2 class="font-display font-bold text-2xl sm:text-3xl tracking-tight text-cinema-text">
+              Preventas Exclusivas
             </h2>
           </div>
-          <p class="text-xs font-mono text-retro-muted max-w-sm">
-            Asegura tus butacas con anticipación para los estrenos del próximo mes con valor preferencial.
+          <p class="text-xs text-cinema-muted max-w-sm leading-relaxed">
+            Asegura tus butacas con anticipación para los próximos estrenos destacados del ciclo.
           </p>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 sm:gap-8">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
           @for (pelicula of catalogoServicio.preventas(); track pelicula.id) {
             <app-movie-card
               [pelicula]="pelicula"
@@ -61,55 +94,51 @@
     }
 
     <section>
-      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 border-b border-retro-border pb-4">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 pb-4 border-b border-white/10">
         <div>
-          <span class="text-xs font-mono font-bold uppercase tracking-widest text-retro-fuchsia flex items-center gap-1.5 mb-1">
-            <span class="w-2 h-2 rounded-full bg-retro-fuchsia"></span>
-            ESTRENOS EN MÁS DE 1 MES
+          <span class="text-[11px] font-mono uppercase tracking-widest text-cinema-muted block mb-1.5">
+            Calendario Futuro
           </span>
-          <h2 class="text-2xl sm:text-4xl font-display font-black tracking-tight text-white uppercase">
-            Próximamente <span class="text-retro-cyan">en Sala</span>
+          <h2 class="font-display font-bold text-2xl sm:text-3xl tracking-tight text-cinema-text">
+            Próximamente en Sala
           </h2>
         </div>
-        <p class="text-xs font-mono text-retro-muted max-w-sm">
-          Activa la alerta para recibir una notificación automática cuando las entradas estén disponibles para la venta.
+        <p class="text-xs text-cinema-muted max-w-sm leading-relaxed">
+          Activa una alerta para recibir aviso apenas se habilite la venta de entradas.
         </p>
       </div>
 
       @if (cartelAlerta(); as cartel) {
         <div
-          class="mb-6 p-4 rounded-xl border flex items-start sm:items-center justify-between gap-3 shadow-lg transition-all"
-          [class.border-retro-cyan]="cartel.tipo === 'exito'"
-          [class.bg-retro-surfaceLight]="cartel.tipo === 'exito'"
-          [class.text-retro-cyan]="cartel.tipo === 'exito'"
-          [class.shadow-neon-cyan]="cartel.tipo === 'exito'"
-          [class.border-retro-mustard]="cartel.tipo === 'info'"
-          [class.bg-retro-surface]="cartel.tipo === 'info'"
-          [class.text-retro-mustard]="cartel.tipo === 'info'"
+          class="mb-6 p-4 rounded-xl border flex items-start sm:items-center justify-between gap-3 transition-all"
+          [class.border-emerald-500/30]="cartel.tipo === 'exito'"
+          [class.bg-emerald-500/10]="cartel.tipo === 'exito'"
+          [class.border-amber-500/30]="cartel.tipo === 'info'"
+          [class.bg-amber-500/10]="cartel.tipo === 'info'"
         >
-          <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 font-mono text-xs min-w-0">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 text-xs min-w-0">
             <span
-              class="font-bold uppercase tracking-wider px-2 py-0.5 rounded border w-fit shrink-0"
-              [class.border-retro-cyan]="cartel.tipo === 'exito'"
-              [class.bg-cyan-950/60]="cartel.tipo === 'exito'"
-              [class.border-retro-mustard]="cartel.tipo === 'info'"
-              [class.bg-amber-950/60]="cartel.tipo === 'info'"
+              class="font-mono text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded w-fit shrink-0"
+              [class.bg-emerald-500/20]="cartel.tipo === 'exito'"
+              [class.text-emerald-300]="cartel.tipo === 'exito'"
+              [class.bg-amber-500/20]="cartel.tipo === 'info'"
+              [class.text-amber-300]="cartel.tipo === 'info'"
             >
-              {{ cartel.tipo === 'exito' ? '[ALERTA REGISTRADA]' : '[AVISO]' }}
+              {{ cartel.tipo === 'exito' ? 'Alerta registrada' : 'Aviso' }}
             </span>
-            <span class="font-bold text-white">{{ cartel.mensaje }}</span>
+            <span class="font-medium text-cinema-text">{{ cartel.mensaje }}</span>
           </div>
           <button
             type="button"
             (click)="cerrarCartelAlerta()"
-            class="text-zinc-400 hover:text-white font-mono font-bold text-xs cursor-pointer px-2 py-1 shrink-0"
+            class="text-cinema-muted hover:text-cinema-text font-mono text-xs cursor-pointer px-2 py-1 shrink-0 transition-colors"
           >
-            X
+            ×
           </button>
         </div>
       }
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 sm:gap-8">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
         @for (pelicula of catalogoServicio.proximamente(); track pelicula.id) {
           <app-movie-card
             [pelicula]="pelicula"
@@ -121,34 +150,36 @@
       </div>
     </section>
 
-    <section class="bg-gradient-to-r from-retro-surface via-retro-surfaceLight to-retro-surface border border-zinc-800 rounded-xl p-5 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-vhs-case">
-      <div>
-        <span class="text-xs font-mono text-retro-mustard uppercase font-bold tracking-widest">ARCHIVO ANALÓGICO COMPLETO</span>
-        <h3 class="text-xl sm:text-3xl font-display font-black text-white uppercase mt-1">
-          ¿Buscas una película por género?
+    <section class="bg-cinema-surface border border-white/10 rounded-2xl p-6 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-card">
+      <div class="space-y-2">
+        <span class="text-[11px] font-mono uppercase tracking-widest text-cinema-accent">
+          Archivo Completo
+        </span>
+        <h3 class="font-display font-bold text-xl sm:text-3xl text-cinema-text tracking-tight">
+          ¿Buscas una película por género o título?
         </h3>
-        <p class="text-xs font-mono text-retro-muted mt-2 max-w-xl">
-          Filtra nuestro catálogo clásico por Sci-Fi, Terror, Crimen, Drama o Animación y encuentra los horarios de funciones en nuestras salas.
+        <p class="text-xs sm:text-sm text-cinema-muted max-w-xl leading-relaxed">
+          Explora todo el catálogo por Ciencia Ficción, Terror, Crimen, Drama o Animación y consulta los horarios disponibles en nuestras salas.
         </p>
       </div>
       <a
         routerLink="/catalogo"
-        class="w-full md:w-auto text-center px-6 py-3 bg-retro-orange hover:bg-orange-600 text-white font-display font-black text-xs sm:text-sm uppercase tracking-wider rounded border border-amber-500 shadow-neon-orange transition-all whitespace-nowrap"
+        class="w-full md:w-auto text-center px-6 py-3 rounded-md bg-cinema-accent hover:bg-cinema-accentHover text-white text-xs sm:text-sm font-semibold shadow-accent transition-colors whitespace-nowrap"
       >
-        Ver Catálogo Completo
+        Ver catálogo completo
       </a>
     </section>
 
   </main>
 
-  <footer class="bg-retro-surface border-t border-retro-border py-6 mt-12">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono text-retro-muted text-center sm:text-left">
+  <footer class="bg-cinema-surface/60 border-t border-white/10 py-8 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-cinema-muted text-center sm:text-left">
       <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-        <span class="text-retro-orange font-bold font-display text-sm">INDIEGO CINEMA</span>
-        <span>• Circuito de Cine Independiente & Videoclub Retro</span>
+        <span class="font-display font-bold text-sm text-cinema-text">INDIE<span class="text-cinema-accent">GO</span></span>
+        <span>· Circuito de Cine Independiente</span>
       </div>
-      <div>
-        <span>Desarrollado para Programación IV (UTN)</span>
+      <div class="font-mono text-[11px]">
+        <span>Programación IV · UTN</span>
       </div>
     </div>
   </footer>

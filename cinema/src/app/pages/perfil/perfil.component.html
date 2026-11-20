@@ -1,80 +1,80 @@
-<div class="min-h-screen bg-retro-bg text-retro-text flex flex-col selection:bg-retro-fuchsia selection:text-white pb-20">
+<div class="min-h-screen bg-cinema-bg text-cinema-text flex flex-col pb-20 max-w-full overflow-x-clip">
 
-  <app-navbar seccionActiva="perfil" tituloSeccion="Mi Perfil de Socio VHS" />
+  <app-navbar seccionActiva="perfil" tituloSeccion="Mi Perfil" />
 
-  <main class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1 w-full space-y-8">
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex-1 w-full space-y-8">
 
-    <div class="border-b border-zinc-800 pb-4">
-      <span class="text-[10px] font-mono text-retro-mustard uppercase tracking-widest font-bold block mb-1">
-        EXPEDIENTE DE ASOCIADO • CLUB INDIEGO
+    <div class="border-b border-white/10 pb-5 space-y-1.5">
+      <span class="text-[11px] font-mono text-cinema-accent uppercase tracking-widest block">
+        Cuenta de Socio · Club IndieGo
       </span>
-      <h1 class="text-2xl sm:text-4xl font-display font-black text-white uppercase tracking-tight">
-        Mi Perfil & Ajustes de Seguridad
+      <h1 class="font-display font-extrabold text-2xl sm:text-4xl text-cinema-text tracking-tight">
+        Mi Perfil y Seguridad
       </h1>
-      <p class="text-xs font-mono text-retro-muted mt-1">
-        Consulta tu balance de beneficios, edita tus datos biográficos y gestiona tu clave de acceso.
+      <p class="text-xs sm:text-sm text-cinema-muted">
+        Consulta tu balance de beneficios, actualiza tus datos personales y gestiona tu contraseña.
       </p>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div class="bg-retro-surface border border-zinc-800 rounded-xl p-4 shadow-vhs-case">
-        <span class="text-[10px] font-mono uppercase tracking-widest text-retro-cyan block mb-1">
-          PUNTOS CLUB (FIDELIDAD)
+      <div class="bg-cinema-surface border border-white/10 rounded-xl p-5 shadow-card">
+        <span class="text-[11px] font-mono uppercase tracking-wider text-cinema-muted block mb-2">
+          Puntos Club
         </span>
-        <div class="flex items-baseline justify-between">
-          <span class="text-3xl font-display font-black text-white">
+        <div class="flex items-baseline gap-1.5">
+          <span class="font-mono text-3xl font-semibold text-cinema-text">
             {{ authServicio.perfil()?.puntos_fidelidad ?? 0 }}
           </span>
-          <span class="text-xs font-mono text-retro-cyan">pts</span>
+          <span class="text-xs font-mono text-amber-400">pts</span>
         </div>
-        <p class="text-[10px] font-mono text-retro-muted mt-2">
-          Canjeables exclusivamente por premios y combos en el Candy Bar.
+        <p class="text-xs text-cinema-muted mt-2 leading-relaxed">
+          Canjeables por combos y snacks en el Candy Bar.
         </p>
       </div>
 
-      <div class="bg-retro-surface border border-zinc-800 rounded-xl p-4 shadow-vhs-case">
-        <span class="text-[10px] font-mono uppercase tracking-widest text-emerald-400 block mb-1">
-          SALDO A FAVOR (CRÉDITO)
+      <div class="bg-cinema-surface border border-white/10 rounded-xl p-5 shadow-card">
+        <span class="text-[11px] font-mono uppercase tracking-wider text-cinema-muted block mb-2">
+          Saldo a Favor
         </span>
         <div class="flex items-baseline justify-between">
-          <span class="text-3xl font-display font-black text-emerald-400">
+          <span class="font-mono text-3xl font-semibold text-emerald-400">
             {{ (authServicio.perfil()?.saldo_credito ?? 0) | currency:'ARS':'symbol-narrow':'1.0-0' }}
           </span>
         </div>
-        <p class="text-[10px] font-mono text-retro-muted mt-2">
-          Crédito acumulado por cancelaciones de funciones. Se aplica en checkout.
+        <p class="text-xs text-cinema-muted mt-2 leading-relaxed">
+          Crédito por cancelaciones aplicable directo en checkout.
         </p>
       </div>
 
-      <div class="bg-retro-surface border border-zinc-800 rounded-xl p-4 shadow-vhs-case">
-        <span class="text-[10px] font-mono uppercase tracking-widest text-retro-mustard block mb-1">
-          NIVEL DE SOCIO
+      <div class="bg-cinema-surface border border-white/10 rounded-xl p-5 shadow-card">
+        <span class="text-[11px] font-mono uppercase tracking-wider text-cinema-muted block mb-2">
+          Rol de Cuenta
         </span>
         <div class="flex items-baseline justify-between">
-          <span class="text-2xl font-display font-black uppercase text-retro-mustard">
+          <span class="font-display text-2xl font-bold uppercase text-cinema-text">
             {{ authServicio.rolActual() }}
           </span>
         </div>
-        <p class="text-[10px] font-mono text-retro-muted mt-2">
-          Credencial oficial habilitada para compras y reservas digitales.
+        <p class="text-xs text-cinema-muted mt-2 leading-relaxed">
+          Credencial activa para reservas y pases digitales.
         </p>
       </div>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
 
-      <div class="lg:col-span-7 bg-retro-surface border border-zinc-800 rounded-xl p-4 sm:p-6 shadow-vhs-case space-y-5">
-        <div class="border-b border-zinc-800 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-          <h2 class="text-sm font-mono uppercase text-retro-mustard font-bold flex items-center gap-2">
-            <span>[DATOS]</span> FICHA PERSONAL DEL SOCIO
+      <div class="lg:col-span-7 bg-cinema-surface border border-white/10 rounded-2xl p-5 sm:p-6 shadow-card space-y-5">
+        <div class="border-b border-white/10 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+          <h2 class="font-display text-base font-bold text-cinema-text">
+            Datos personales
           </h2>
-          <span class="text-[10px] font-mono text-zinc-500">BD Supabase Sincronizada</span>
+          <span class="text-[11px] font-mono text-cinema-muted">Sincronizado</span>
         </div>
 
         <form [formGroup]="formularioDatos" (ngSubmit)="guardarPerfil()" class="space-y-4" novalidate>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label for="nombre" class="block text-xs font-mono uppercase text-retro-mustard mb-1 font-bold">
+              <label for="nombre" class="block text-xs font-medium text-cinema-muted mb-1.5">
                 Nombre
               </label>
               <input
@@ -82,19 +82,19 @@
                 type="text"
                 formControlName="nombre"
                 maxlength="50"
-                class="w-full bg-retro-bg font-mono text-xs px-3.5 py-2.5 rounded border text-white focus:outline-none"
-                [class.border-retro-error]="esDatoInvalido('nombre')"
-                [class.border-zinc-700]="!esDatoInvalido('nombre')"
-                [class.focus:border-retro-cyan]="!esDatoInvalido('nombre')"
+                class="w-full bg-cinema-bg text-sm px-3.5 py-2.5 rounded-lg border text-cinema-text focus:outline-none transition-colors"
+                [class.border-red-500]="esDatoInvalido('nombre')"
+                [class.border-white/10]="!esDatoInvalido('nombre')"
+                [class.focus:border-cinema-accent]="!esDatoInvalido('nombre')"
               />
               @if (esDatoInvalido('nombre')) {
-                <small class="text-xs font-mono text-retro-error mt-1 flex items-center gap-1">
-                  <span class="font-bold">[!]</span> {{ obtenerErrorDato('nombre') }}
+                <small class="text-xs text-red-400 mt-1 block">
+                  {{ obtenerErrorDato('nombre') }}
                 </small>
               }
             </div>
             <div>
-              <label for="apellido" class="block text-xs font-mono uppercase text-retro-mustard mb-1 font-bold">
+              <label for="apellido" class="block text-xs font-medium text-cinema-muted mb-1.5">
                 Apellido
               </label>
               <input
@@ -102,64 +102,61 @@
                 type="text"
                 formControlName="apellido"
                 maxlength="50"
-                class="w-full bg-retro-bg font-mono text-xs px-3.5 py-2.5 rounded border text-white focus:outline-none"
-                [class.border-retro-error]="esDatoInvalido('apellido')"
-                [class.border-zinc-700]="!esDatoInvalido('apellido')"
-                [class.focus:border-retro-cyan]="!esDatoInvalido('apellido')"
+                class="w-full bg-cinema-bg text-sm px-3.5 py-2.5 rounded-lg border text-cinema-text focus:outline-none transition-colors"
+                [class.border-red-500]="esDatoInvalido('apellido')"
+                [class.border-white/10]="!esDatoInvalido('apellido')"
+                [class.focus:border-cinema-accent]="!esDatoInvalido('apellido')"
               />
               @if (esDatoInvalido('apellido')) {
-                <small class="text-xs font-mono text-retro-error mt-1 flex items-center gap-1">
-                  <span class="font-bold">[!]</span> {{ obtenerErrorDato('apellido') }}
+                <small class="text-xs text-red-400 mt-1 block">
+                  {{ obtenerErrorDato('apellido') }}
                 </small>
               }
             </div>
           </div>
 
           <div>
-            <label class="block text-xs font-mono uppercase text-retro-muted mb-1 font-bold">
-              Correo Electrónico (Titular)
+            <label class="block text-xs font-medium text-cinema-muted mb-1.5">
+              Correo electrónico
             </label>
             <input
               type="text"
               [value]="authServicio.usuario()?.email || 'usuario@indiego.com'"
               readonly
-              class="w-full bg-retro-bg/60 font-mono text-xs px-3.5 py-2.5 rounded border border-zinc-800 text-zinc-400 cursor-not-allowed select-none"
+              class="w-full bg-cinema-bg/60 font-mono text-xs px-3.5 py-2.5 rounded-lg border border-white/5 text-cinema-muted cursor-not-allowed select-none"
             />
-            <span class="text-[10px] font-mono text-zinc-500 block mt-1">
-              *Identificador permanente en el registro de usuarios.
-            </span>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label for="fecha_nacimiento" class="block text-xs font-mono uppercase text-retro-mustard mb-1 font-bold">
-                Fecha de Nacimiento
+              <label for="fecha_nacimiento" class="block text-xs font-medium text-cinema-muted mb-1.5">
+                Fecha de nacimiento
               </label>
               <input
                 id="fecha_nacimiento"
                 type="date"
                 [max]="fechaMaximaHoy"
                 formControlName="fecha_nacimiento"
-                class="w-full bg-retro-bg font-mono text-xs px-3 py-2 rounded border text-white focus:outline-none"
-                [class.border-retro-error]="esDatoInvalido('fecha_nacimiento')"
-                [class.border-zinc-700]="!esDatoInvalido('fecha_nacimiento')"
-                [class.focus:border-retro-cyan]="!esDatoInvalido('fecha_nacimiento')"
+                class="w-full bg-cinema-bg font-mono text-xs px-3 py-2.5 rounded-lg border text-cinema-text focus:outline-none transition-colors"
+                [class.border-red-500]="esDatoInvalido('fecha_nacimiento')"
+                [class.border-white/10]="!esDatoInvalido('fecha_nacimiento')"
+                [class.focus:border-cinema-accent]="!esDatoInvalido('fecha_nacimiento')"
               />
               @if (esDatoInvalido('fecha_nacimiento')) {
-                <small class="text-xs font-mono text-retro-error mt-1 flex items-center gap-1">
-                  <span class="font-bold">[!]</span> {{ obtenerErrorDato('fecha_nacimiento') }}
+                <small class="text-xs text-red-400 mt-1 block">
+                  {{ obtenerErrorDato('fecha_nacimiento') }}
                 </small>
               }
             </div>
 
             <div>
-              <label for="sangre" class="block text-xs font-mono uppercase text-retro-mustard mb-1 font-bold">
-                Grupo Sanguíneo
+              <label for="sangre" class="block text-xs font-medium text-cinema-muted mb-1.5">
+                Grupo sanguíneo
               </label>
               <select
                 id="sangre"
                 formControlName="sangre"
-                class="w-full bg-retro-bg font-mono text-xs px-3 py-2.5 rounded border border-zinc-700 focus:border-retro-cyan text-white focus:outline-none"
+                class="w-full bg-cinema-bg font-mono text-xs px-3 py-2.5 rounded-lg border border-white/10 focus:border-cinema-accent text-cinema-text focus:outline-none"
               >
                 @for (t of tiposSangre; track t) {
                   <option [value]="t">{{ t }}</option>
@@ -168,13 +165,13 @@
             </div>
 
             <div>
-              <label for="ojos" class="block text-xs font-mono uppercase text-retro-mustard mb-1 font-bold">
-                Color de Ojos
+              <label for="ojos" class="block text-xs font-medium text-cinema-muted mb-1.5">
+                Color de ojos
               </label>
               <select
                 id="ojos"
                 formControlName="ojos"
-                class="w-full bg-retro-bg font-mono text-xs px-3 py-2.5 rounded border border-zinc-700 focus:border-retro-cyan text-white focus:outline-none"
+                class="w-full bg-cinema-bg text-xs px-3 py-2.5 rounded-lg border border-white/10 focus:border-cinema-accent text-cinema-text focus:outline-none"
               >
                 @for (c of coloresOjos; track c) {
                   <option [value]="c">{{ c }}</option>
@@ -184,8 +181,8 @@
           </div>
 
           <div>
-            <label for="vacaciones_dias" class="block text-xs font-mono uppercase text-retro-mustard mb-1 font-bold">
-              Días de Vacaciones Disponibles
+            <label for="vacaciones_dias" class="block text-xs font-medium text-cinema-muted mb-1.5">
+              Días de vacaciones disponibles
             </label>
             <input
               id="vacaciones_dias"
@@ -193,14 +190,14 @@
               min="0"
               max="365"
               formControlName="vacaciones_dias"
-              class="w-full bg-retro-bg font-mono text-xs px-3.5 py-2.5 rounded border text-white focus:outline-none"
-              [class.border-retro-error]="esDatoInvalido('vacaciones_dias')"
-              [class.border-zinc-700]="!esDatoInvalido('vacaciones_dias')"
-              [class.focus:border-retro-cyan]="!esDatoInvalido('vacaciones_dias')"
+              class="w-full bg-cinema-bg font-mono text-xs px-3.5 py-2.5 rounded-lg border text-cinema-text focus:outline-none transition-colors"
+              [class.border-red-500]="esDatoInvalido('vacaciones_dias')"
+              [class.border-white/10]="!esDatoInvalido('vacaciones_dias')"
+              [class.focus:border-cinema-accent]="!esDatoInvalido('vacaciones_dias')"
             />
             @if (esDatoInvalido('vacaciones_dias')) {
-              <small class="text-xs font-mono text-retro-error mt-1 flex items-center gap-1">
-                <span class="font-bold">[!]</span> {{ obtenerErrorDato('vacaciones_dias') }}
+              <small class="text-xs text-red-400 mt-1 block">
+                {{ obtenerErrorDato('vacaciones_dias') }}
               </small>
             }
           </div>
@@ -208,13 +205,12 @@
           <button
             type="submit"
             [disabled]="guardandoDatos()"
-            class="w-full py-3 bg-retro-mustard hover:bg-yellow-600 disabled:opacity-50 text-black font-display font-black text-xs uppercase tracking-wider rounded border border-yellow-500 shadow-neon-mustard cursor-pointer transition-all flex items-center justify-center gap-2 mt-2"
+            class="w-full py-3 rounded-lg bg-cinema-accent hover:bg-cinema-accentHover disabled:opacity-50 text-white text-xs font-semibold shadow-accent cursor-pointer transition-colors mt-2"
           >
             @if (guardandoDatos()) {
-              <span class="inline-block animate-spin text-sm">◷</span>
-              <span>ACTUALIZANDO PERFIL...</span>
+              <span>Guardando cambios...</span>
             } @else {
-              <span>Guardar Cambios Biográficos ▶</span>
+              <span>Guardar cambios</span>
             }
           </button>
         </form>
@@ -222,20 +218,20 @@
 
       <div class="lg:col-span-5 space-y-6">
 
-        <div class="bg-retro-surface border border-zinc-800 rounded-xl p-4 sm:p-6 shadow-vhs-case space-y-5">
-          <div class="border-b border-zinc-800 pb-3">
-            <h2 class="text-sm font-mono uppercase text-retro-cyan font-bold flex items-center gap-2">
-              <span>[SEGURIDAD]</span> CAMBIAR CONTRASEÑA
+        <div class="bg-cinema-surface border border-white/10 rounded-2xl p-5 sm:p-6 shadow-card space-y-5">
+          <div class="border-b border-white/10 pb-4">
+            <h2 class="font-display text-base font-bold text-cinema-text">
+              Cambiar contraseña
             </h2>
-            <p class="text-[10px] font-mono text-retro-muted mt-0.5">
-              Actualiza tu clave de acceso de forma directa y segura.
+            <p class="text-xs text-cinema-muted mt-0.5">
+              Actualiza tu clave de acceso de forma directa.
             </p>
           </div>
 
           <form [formGroup]="formularioPassword" (ngSubmit)="cambiarPassword()" class="space-y-4" novalidate>
             <div>
-              <label for="nuevaContrasena" class="block text-xs font-mono uppercase text-retro-cyan mb-1 font-bold">
-                Nueva Contraseña
+              <label for="nuevaContrasena" class="block text-xs font-medium text-cinema-muted mb-1.5">
+                Nueva contraseña
               </label>
               <input
                 id="nuevaContrasena"
@@ -243,21 +239,21 @@
                 formControlName="nuevaContrasena"
                 maxlength="100"
                 placeholder="Mínimo 6 caracteres"
-                class="w-full bg-retro-bg font-mono text-xs px-3.5 py-2.5 rounded border text-white focus:outline-none"
-                [class.border-retro-error]="esPasswordInvalido('nuevaContrasena')"
-                [class.border-zinc-700]="!esPasswordInvalido('nuevaContrasena')"
-                [class.focus:border-retro-cyan]="!esPasswordInvalido('nuevaContrasena')"
+                class="w-full bg-cinema-bg text-sm px-3.5 py-2.5 rounded-lg border text-cinema-text focus:outline-none placeholder-zinc-500 transition-colors"
+                [class.border-red-500]="esPasswordInvalido('nuevaContrasena')"
+                [class.border-white/10]="!esPasswordInvalido('nuevaContrasena')"
+                [class.focus:border-cinema-accent]="!esPasswordInvalido('nuevaContrasena')"
               />
               @if (esPasswordInvalido('nuevaContrasena')) {
-                <small class="text-xs font-mono text-retro-error mt-1 flex items-center gap-1">
-                  <span class="font-bold">[!]</span> {{ obtenerErrorPassword('nuevaContrasena') }}
+                <small class="text-xs text-red-400 mt-1 block">
+                  {{ obtenerErrorPassword('nuevaContrasena') }}
                 </small>
               }
             </div>
 
             <div>
-              <label for="confirmarContrasena" class="block text-xs font-mono uppercase text-retro-cyan mb-1 font-bold">
-                Confirmar Nueva Contraseña
+              <label for="confirmarContrasena" class="block text-xs font-medium text-cinema-muted mb-1.5">
+                Confirmar nueva contraseña
               </label>
               <input
                 id="confirmarContrasena"
@@ -265,14 +261,14 @@
                 formControlName="confirmarContrasena"
                 maxlength="100"
                 placeholder="Repite la contraseña"
-                class="w-full bg-retro-bg font-mono text-xs px-3.5 py-2.5 rounded border text-white focus:outline-none"
-                [class.border-retro-error]="esPasswordInvalido('confirmarContrasena')"
-                [class.border-zinc-700]="!esPasswordInvalido('confirmarContrasena')"
-                [class.focus:border-retro-cyan]="!esPasswordInvalido('confirmarContrasena')"
+                class="w-full bg-cinema-bg text-sm px-3.5 py-2.5 rounded-lg border text-cinema-text focus:outline-none placeholder-zinc-500 transition-colors"
+                [class.border-red-500]="esPasswordInvalido('confirmarContrasena')"
+                [class.border-white/10]="!esPasswordInvalido('confirmarContrasena')"
+                [class.focus:border-cinema-accent]="!esPasswordInvalido('confirmarContrasena')"
               />
               @if (esPasswordInvalido('confirmarContrasena')) {
-                <small class="text-xs font-mono text-retro-error mt-1 flex items-center gap-1">
-                  <span class="font-bold">[!]</span> {{ obtenerErrorPassword('confirmarContrasena') }}
+                <small class="text-xs text-red-400 mt-1 block">
+                  {{ obtenerErrorPassword('confirmarContrasena') }}
                 </small>
               }
             </div>
@@ -280,45 +276,36 @@
             <button
               type="submit"
               [disabled]="cambiandoClave()"
-              class="w-full py-3 bg-retro-orange hover:bg-orange-600 disabled:opacity-50 text-white font-display font-black text-xs uppercase tracking-wider rounded border border-amber-500 shadow-neon-orange cursor-pointer transition-all flex items-center justify-center gap-2"
+              class="w-full py-3 rounded-lg bg-cinema-elevated hover:bg-white/15 disabled:opacity-50 text-cinema-text text-xs font-semibold border border-white/15 cursor-pointer transition-colors"
             >
               @if (cambiandoClave()) {
-                <span class="inline-block animate-spin text-sm">◷</span>
-                <span>GUARDANDO NUEVA CLAVE...</span>
+                <span>Actualizando clave...</span>
               } @else {
-                <span>Actualizar Contraseña ▶</span>
+                <span>Actualizar contraseña</span>
               }
             </button>
           </form>
         </div>
 
-        <div class="bg-retro-surface border border-zinc-800 rounded-xl p-4 sm:p-5 shadow-vhs-case space-y-3">
-          <span class="text-[10px] font-mono text-retro-mustard uppercase tracking-widest font-bold block">
-            ACCESOS RÁPIDOS DE ASOCIADO
+        <div class="bg-cinema-surface border border-white/10 rounded-2xl p-5 shadow-card space-y-3">
+          <span class="text-[11px] font-mono text-cinema-muted uppercase tracking-wider block">
+            Accesos directos
           </span>
           <div class="grid grid-cols-2 gap-3">
             <a
               routerLink="/mis-entradas"
-              class="p-3 bg-retro-bg hover:bg-zinc-800 border border-zinc-700 hover:border-retro-cyan rounded text-center transition-all group"
+              class="p-3.5 bg-cinema-bg hover:bg-cinema-elevated border border-white/10 hover:border-white/25 rounded-xl text-center transition-colors"
             >
-              <span class="text-xs font-mono uppercase text-retro-cyan font-bold block group-hover:text-white">
-                Mis Entradas
-              </span>
-              <span class="text-[10px] font-mono text-zinc-500 block mt-0.5">
-                Pases y Códigos QR
-              </span>
+              <span class="text-xs font-semibold text-cinema-text block">Mis Entradas</span>
+              <span class="text-[11px] text-cinema-muted block mt-0.5">Pases QR</span>
             </a>
 
             <a
               routerLink="/checkout/candy"
-              class="p-3 bg-retro-bg hover:bg-zinc-800 border border-zinc-700 hover:border-retro-mustard rounded text-center transition-all group"
+              class="p-3.5 bg-cinema-bg hover:bg-cinema-elevated border border-white/10 hover:border-white/25 rounded-xl text-center transition-colors"
             >
-              <span class="text-xs font-mono uppercase text-retro-mustard font-bold block group-hover:text-white">
-                Candy Bar
-              </span>
-              <span class="text-[10px] font-mono text-zinc-500 block mt-0.5">
-                Canjear Puntos
-              </span>
+              <span class="text-xs font-semibold text-cinema-text block">Candy Bar</span>
+              <span class="text-[11px] text-cinema-muted block mt-0.5">Canjear puntos</span>
             </a>
           </div>
         </div>
@@ -327,45 +314,45 @@
 
     </div>
 
-    <div class="bg-retro-surface border border-zinc-800 rounded-xl p-4 sm:p-6 shadow-vhs-case space-y-4">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-zinc-800 pb-3">
-        <h2 class="text-sm font-mono uppercase text-retro-cyan font-bold flex items-center gap-2">
-          <span>[CANJES]</span> HISTORIAL DE PREMIOS CANJEADOS CON PUNTOS
+    <div class="bg-cinema-surface border border-white/10 rounded-2xl p-5 sm:p-6 shadow-card space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-4">
+        <h2 class="font-display text-base font-bold text-cinema-text">
+          Historial de canjes con puntos
         </h2>
-        <span class="text-xs font-mono text-retro-muted">
-          {{ authServicio.historialCanjes().length }} canjes registrados
+        <span class="text-xs font-mono text-cinema-muted">
+          {{ authServicio.historialCanjes().length }} registros
         </span>
       </div>
 
       @if (authServicio.historialCanjes().length === 0) {
-        <div class="py-8 text-center text-xs font-mono text-retro-muted">
-          <p>Aún no has canjeado puntos por combos o premios del Candy Bar.</p>
-          <a routerLink="/checkout/candy" class="text-retro-mustard underline font-bold mt-1 inline-block">
-            Explora el catálogo de snacks y combos disponibles
+        <div class="py-8 text-center text-xs text-cinema-muted space-y-2">
+          <p>Aún no has canjeado puntos por productos del Candy Bar.</p>
+          <a routerLink="/checkout/candy" class="text-cinema-accent hover:underline font-medium inline-block">
+            Explorar premios disponibles
           </a>
         </div>
       } @else {
-        <div class="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
-          <table class="w-full min-w-[520px] text-left font-mono text-xs border-collapse">
+        <div class="overflow-x-auto -mx-5 px-5 sm:mx-0 sm:px-0">
+          <table class="w-full min-w-[520px] text-left text-xs border-collapse">
             <thead>
-              <tr class="border-b border-zinc-800 text-retro-mustard uppercase text-[11px]">
-                <th class="py-2.5 px-3">Premio / Combo</th>
-                <th class="py-2.5 px-3 whitespace-nowrap">Puntos</th>
-                <th class="py-2.5 px-3 whitespace-nowrap">Código de Retiro</th>
-                <th class="py-2.5 px-3 whitespace-nowrap">Fecha</th>
+              <tr class="border-b border-white/10 text-cinema-muted font-mono uppercase text-[10px] tracking-wider">
+                <th class="py-3 px-3">Premio / Combo</th>
+                <th class="py-3 px-3 whitespace-nowrap">Puntos</th>
+                <th class="py-3 px-3 whitespace-nowrap">Código de retiro</th>
+                <th class="py-3 px-3 whitespace-nowrap">Fecha</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-zinc-800/80">
+            <tbody class="divide-y divide-white/5">
               @for (c of authServicio.historialCanjes(); track c.id) {
-                <tr class="hover:bg-zinc-900/50">
-                  <td class="py-2.5 px-3 text-white font-bold">{{ c.producto_nombre }}</td>
-                  <td class="py-2.5 px-3 text-retro-cyan whitespace-nowrap">-{{ c.puntos_gastados }} pts</td>
-                  <td class="py-2.5 px-3 whitespace-nowrap">
-                    <span class="px-2 py-0.5 bg-retro-surfaceLight border border-zinc-700 rounded text-retro-mustard font-bold">
+                <tr class="hover:bg-white/[0.02]">
+                  <td class="py-3 px-3 text-cinema-text font-medium">{{ c.producto_nombre }}</td>
+                  <td class="py-3 px-3 font-mono text-amber-400 whitespace-nowrap">-{{ c.puntos_gastados }} pts</td>
+                  <td class="py-3 px-3 whitespace-nowrap">
+                    <span class="px-2 py-0.5 bg-cinema-bg border border-white/10 rounded font-mono text-cinema-text">
                       {{ c.codigo_retiro }}
                     </span>
                   </td>
-                  <td class="py-2.5 px-3 text-zinc-400 whitespace-nowrap">{{ c.fecha | date:'dd/MM/yyyy HH:mm' }} hs</td>
+                  <td class="py-3 px-3 font-mono text-cinema-muted whitespace-nowrap">{{ c.fecha | date:'dd/MM/yyyy HH:mm' }} hs</td>
                 </tr>
               }
             </tbody>
@@ -376,8 +363,8 @@
 
   </main>
 
-  <footer class="bg-retro-surface border-t border-retro-border py-6 mt-12 text-center text-xs font-mono text-retro-muted">
-    IndieGo Cinema '89 • Ficha Oficial de Asociado
+  <footer class="bg-cinema-surface/60 border-t border-white/10 py-6 mt-12 text-center text-xs text-cinema-muted">
+    IndieGo Cinema · Perfil de Socio
   </footer>
 
 </div>

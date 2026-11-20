@@ -4,50 +4,35 @@ import { ToastService } from '../../services/toast.service';
 @Component({
   selector: 'app-toast',
   template: `
-    <div class="fixed top-4 left-2 right-2 sm:left-auto sm:right-5 z-50 flex flex-col gap-2.5 sm:max-w-sm sm:w-full pointer-events-none">
+    <div class="fixed top-4 left-3 right-3 sm:left-auto sm:right-5 z-50 flex flex-col gap-2.5 sm:max-w-sm sm:w-full pointer-events-none">
       @for (toast of toastServicio.toasts(); track toast.id) {
         <div
-          class="pointer-events-auto p-3.5 rounded-lg border shadow-2xl flex items-start justify-between gap-3 font-mono text-xs animate-bounce-short transition-all duration-300"
-          [class.bg-retro-surface]="toast.tipo === 'retro'"
-          [class.border-retro-mustard]="toast.tipo === 'retro'"
-          [class.text-retro-mustard]="toast.tipo === 'retro'"
-          [class.shadow-neon-mustard]="toast.tipo === 'retro'"
-
-          [class.bg-emerald-950/95]="toast.tipo === 'exito'"
-          [class.border-emerald-500]="toast.tipo === 'exito'"
-          [class.text-emerald-200]="toast.tipo === 'exito'"
-          [class.shadow-[0_0_15px_rgba(16,185,129,0.35)]]="toast.tipo === 'exito'"
-
-          [class.bg-red-950/95]="toast.tipo === 'error'"
-          [class.border-retro-error]="toast.tipo === 'error'"
-          [class.text-red-200]="toast.tipo === 'error'"
-          [class.shadow-[0_0_15px_rgba(239,68,68,0.35)]]="toast.tipo === 'error'"
-
-          [class.bg-retro-surfaceLight]="toast.tipo === 'info'"
-          [class.border-retro-cyan]="toast.tipo === 'info'"
-          [class.text-retro-cyan]="toast.tipo === 'info'"
-          [class.shadow-neon-cyan]="toast.tipo === 'info'"
+          class="pointer-events-auto px-4 py-3 rounded-lg bg-cinema-elevated/95 backdrop-blur-md border border-white/10 shadow-elevated flex items-start justify-between gap-3 text-xs transition-all duration-200 border-l-2"
+          [class.border-l-amber-500]="toast.tipo === 'retro'"
+          [class.border-l-emerald-500]="toast.tipo === 'exito'"
+          [class.border-l-red-500]="toast.tipo === 'error'"
+          [class.border-l-sky-400]="toast.tipo === 'info'"
         >
-          <div class="flex items-center gap-2">
+          <div class="flex items-start gap-2.5 min-w-0">
             @if (toast.tipo === 'exito') {
-              <span class="text-emerald-400 font-bold">[OK]</span>
+              <span class="font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-400 shrink-0 mt-0.5">OK</span>
             } @else if (toast.tipo === 'error') {
-              <span class="text-retro-error font-bold">[ERROR]</span>
+              <span class="font-mono text-[10px] font-semibold uppercase tracking-wider text-red-400 shrink-0 mt-0.5">Error</span>
             } @else if (toast.tipo === 'info') {
-              <span class="text-retro-cyan font-bold">[INFO]</span>
+              <span class="font-mono text-[10px] font-semibold uppercase tracking-wider text-sky-400 shrink-0 mt-0.5">Info</span>
             } @else {
-              <span class="text-retro-mustard font-bold">[AVISO]</span>
+              <span class="font-mono text-[10px] font-semibold uppercase tracking-wider text-amber-400 shrink-0 mt-0.5">Aviso</span>
             }
-            <span class="leading-relaxed">{{ toast.texto }}</span>
+            <span class="text-cinema-text leading-relaxed">{{ toast.texto }}</span>
           </div>
 
           <button
             type="button"
             (click)="toastServicio.remover(toast.id)"
-            class="text-zinc-400 hover:text-white font-bold ml-1 cursor-pointer"
+            class="text-cinema-muted hover:text-cinema-text font-mono text-xs ml-1 cursor-pointer shrink-0 transition-colors"
             title="Cerrar notificación"
           >
-            X
+            ×
           </button>
         </div>
       }

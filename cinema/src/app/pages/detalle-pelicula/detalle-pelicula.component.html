@@ -1,99 +1,93 @@
-<div class="min-h-screen bg-retro-bg text-retro-text flex flex-col selection:bg-retro-fuchsia selection:text-white max-w-full overflow-x-clip">
+<div class="min-h-screen bg-cinema-bg text-cinema-text flex flex-col max-w-full overflow-x-clip">
 
   <app-navbar rutaVolver="/catalogo" textoVolver="Catálogo" [tituloSeccion]="pelicula()?.titulo || 'Detalle'" />
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1 w-full">
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex-1 w-full">
 
     @if (cargando()) {
-      <div class="py-20 text-center font-mono text-sm text-retro-mustard animate-pulse">
-        <span>◷ CARGANDO ARCHIVO DE CINTA VHS DESDE SUPABASE...</span>
+      <div class="py-24 text-center text-xs font-mono uppercase tracking-widest text-cinema-muted animate-pulse">
+        Cargando ficha de película...
       </div>
     } @else if (pelicula(); as peli) {
 
-      <section class="bg-retro-surface border border-zinc-800 rounded-xl p-6 sm:p-8 mb-10 shadow-vhs-case vhs-wear">
+      <section class="bg-cinema-surface border border-white/10 rounded-2xl p-6 sm:p-8 lg:p-10 mb-10 shadow-card">
         <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
 
           <div class="md:col-span-4 lg:col-span-3">
-            <div class="relative aspect-[2/3] w-full rounded-lg bg-zinc-950 border-2 border-zinc-800 overflow-hidden shadow-vhs-case group">
+            <div class="relative aspect-[2/3] w-full rounded-xl bg-cinema-elevated border border-white/10 overflow-hidden shadow-elevated">
               @if (peli.poster_url) {
                 <img
                   [src]="peli.poster_url"
                   [alt]="peli.titulo"
-                  class="w-full h-full object-cover filter contrast-110 saturate-90"
+                  class="w-full h-full object-cover"
                 />
               } @else {
-                <div class="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-zinc-900">
-                  <span class="text-4xl mb-2 text-retro-mustard"></span>
-                  <span class="font-display font-black text-white uppercase text-base">{{ peli.titulo }}</span>
+                <div class="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-cinema-elevated">
+                  <span class="font-mono text-[10px] uppercase tracking-widest text-cinema-muted mb-2">IndieGo</span>
+                  <span class="font-display font-bold text-cinema-text text-base">{{ peli.titulo }}</span>
                 </div>
               }
-
-              <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-retro-red via-retro-orange to-retro-mustard"></div>
-
-              <div class="absolute bottom-2 left-2 right-2 bg-black/85 backdrop-blur-sm border border-zinc-800 px-2 py-1 rounded text-center">
-                <span class="text-[10px] font-mono text-zinc-400">FORMATO ANALÓGICO 35mm</span>
-              </div>
             </div>
           </div>
 
-          <div class="md:col-span-8 lg:col-span-9 space-y-5">
+          <div class="md:col-span-8 lg:col-span-9 space-y-6">
 
             <div class="flex flex-wrap items-center gap-2">
-              <span class="px-2.5 py-1 bg-retro-surfaceLight border border-zinc-700 text-retro-cyan font-mono text-xs font-bold uppercase rounded">
-                {{ peli.generos.join(' • ') }}
+              @if (peli.is_preventa) {
+                <span class="px-2.5 py-1 rounded bg-cinema-accent text-white text-[11px] font-semibold uppercase tracking-wider">
+                  Preventa Exclusiva
+                </span>
+              }
+
+              <span class="px-2.5 py-1 rounded bg-white/5 border border-white/10 text-cinema-text text-xs font-medium">
+                {{ peli.generos.join(' · ') }}
               </span>
 
-              <span class="px-2 py-1 bg-retro-surfaceLight border border-zinc-700 text-retro-mustard font-mono text-xs font-bold rounded">
+              <span class="px-2.5 py-1 rounded bg-white/5 border border-white/10 text-cinema-muted font-mono text-xs">
                 {{ peli.duracion_minutos | duracion }}
               </span>
 
               <span
-                class="px-2 py-1 bg-retro-surfaceLight border text-xs font-mono font-bold rounded"
-                [class.border-retro-red]="peli.restriccion_edad >= 18"
-                [class.text-retro-red]="peli.restriccion_edad >= 18"
-                [class.border-retro-mustard]="peli.restriccion_edad === 13"
-                [class.text-retro-mustard]="peli.restriccion_edad === 13"
-                [class.border-emerald-500]="peli.restriccion_edad === 0"
+                class="px-2.5 py-1 rounded bg-white/5 border font-mono text-xs font-semibold"
+                [class.border-red-500/40]="peli.restriccion_edad >= 18"
+                [class.text-red-400]="peli.restriccion_edad >= 18"
+                [class.border-amber-500/40]="peli.restriccion_edad === 13"
+                [class.text-amber-400]="peli.restriccion_edad === 13"
+                [class.border-emerald-500/40]="peli.restriccion_edad === 0"
                 [class.text-emerald-400]="peli.restriccion_edad === 0"
               >
-                {{ peli.restriccion_edad > 0 ? '+' + peli.restriccion_edad + ' años' : 'Apta para Todo Público (ATP)' }}
+                {{ peli.restriccion_edad > 0 ? '+' + peli.restriccion_edad + ' años' : 'Apta Todo Público (ATP)' }}
               </span>
-
-              @if (peli.is_preventa) {
-                <span class="px-2.5 py-1 bg-retro-orange text-white font-mono text-xs font-bold uppercase rounded shadow-neon-orange">
-                  EN PREVENTA EXCLUSIVA
-                </span>
-              }
             </div>
 
             <div>
-              <h1 class="text-3xl sm:text-5xl font-display font-black text-white uppercase tracking-tight">
+              <h1 class="font-display font-extrabold text-3xl sm:text-5xl text-cinema-text tracking-tight leading-tight">
                 {{ peli.titulo }}
               </h1>
-              <div class="flex items-center gap-3 mt-2 text-xs font-mono">
-                <div class="flex items-center gap-1 text-retro-mustard">
-                  <span class="text-base"></span>
-                  <strong class="text-sm">{{ promedioEstrellas() }}</strong>
-                  <span class="text-retro-muted">/ 5.0 ({{ resenas().length }} reseñas)</span>
+              <div class="flex flex-wrap items-center gap-3 mt-3 text-xs text-cinema-muted">
+                <div class="flex items-center gap-1.5 font-mono">
+                  <strong class="text-sm text-amber-400">{{ promedioEstrellas() }}</strong>
+                  <span>/ 5.0</span>
+                  <span class="text-cinema-muted">({{ resenas().length }} reseñas)</span>
                 </div>
-                <span class="text-zinc-700">•</span>
-                <span class="text-retro-muted">Estreno: {{ peli.estreno_fecha }}</span>
+                <span class="text-white/20">·</span>
+                <span class="font-mono">Estreno {{ peli.estreno_fecha }}</span>
               </div>
             </div>
 
-            <div class="border-t border-zinc-800/80 pt-4">
-              <h2 class="text-xs font-mono uppercase tracking-wider text-retro-mustard font-bold mb-2">
-                Sinopsis Argumental
+            <div class="border-t border-white/10 pt-5">
+              <h2 class="text-xs font-mono uppercase tracking-widest text-cinema-muted mb-2.5">
+                Sinopsis
               </h2>
-              <p class="text-sm font-sans text-retro-text leading-relaxed max-w-3xl">
+              <p class="text-sm sm:text-base text-cinema-text/90 leading-relaxed max-w-3xl">
                 {{ peli.sinopsis || 'Sin sinopsis disponible para este título en el catálogo.' }}
               </p>
             </div>
 
             @if (peli.restriccion_edad >= 13) {
-              <div class="p-3 bg-red-950/20 border border-retro-red/60 rounded text-xs font-mono text-red-300 flex items-center gap-2">
-                <span>Aviso: </span>
-                <span>Restricción de edad: Requiere ser mayor de {{ peli.restriccion_edad }} años o asistir acompañado de un adulto responsable.</span>
+              <div class="p-3.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 leading-relaxed">
+                <strong class="font-semibold text-amber-300">Clasificación +{{ peli.restriccion_edad }}:</strong>
+                Requiere ser mayor de {{ peli.restriccion_edad }} años o asistir acompañado de un adulto responsable.
               </div>
             }
 
@@ -101,55 +95,55 @@
         </div>
       </section>
 
-      <section class="bg-retro-surface border border-zinc-800 rounded-xl p-6 sm:p-8 mb-10 shadow-vhs-case">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 border-b border-zinc-800 pb-4">
+      <section class="bg-cinema-surface border border-white/10 rounded-2xl p-6 sm:p-8 mb-10 shadow-card">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 pb-4 border-b border-white/10">
           <div>
-            <span class="text-xs font-mono font-bold uppercase tracking-widest text-retro-cyan block mb-1">
-              PROYECCIONES PROGRAMADAS
+            <span class="text-[11px] font-mono uppercase tracking-widest text-cinema-accent block mb-1">
+              Proyecciones Programadas
             </span>
-            <h2 class="text-2xl sm:text-3xl font-display font-black text-white uppercase">
-              Horarios y Funciones en Sala
+            <h2 class="font-display font-bold text-2xl sm:text-3xl text-cinema-text tracking-tight">
+              Horarios y Funciones
             </h2>
           </div>
-          <span class="text-xs font-mono text-retro-muted">
-            Auto-asignación con 30 minutos de limpieza garantizados
+          <span class="text-xs text-cinema-muted">
+            Intervalo garantizado de 30 min entre funciones
           </span>
         </div>
 
         <div class="mb-6">
-          <label class="block text-xs font-mono uppercase text-retro-mustard mb-2 font-bold">
-            Selecciona el Día (Selector Rápido Horizontal):
+          <label class="block text-xs font-medium text-cinema-muted mb-2.5">
+            Filtrar por día
           </label>
           <div class="flex items-center gap-2 overflow-x-auto pb-2 select-none">
             <button
               type="button"
               (click)="seleccionarFecha('todas')"
-              class="px-4 py-2 rounded text-xs font-display font-bold uppercase tracking-wider transition-all whitespace-nowrap border cursor-pointer"
-              [class.bg-retro-surfaceLight]="fechaSeleccionada() === 'todas'"
-              [class.border-retro-cyan]="fechaSeleccionada() === 'todas'"
-              [class.text-retro-cyan]="fechaSeleccionada() === 'todas'"
-              [class.shadow-neon-cyan]="fechaSeleccionada() === 'todas'"
-              [class.bg-retro-bg]="fechaSeleccionada() !== 'todas'"
-              [class.border-zinc-800]="fechaSeleccionada() !== 'todas'"
-              [class.text-retro-muted]="fechaSeleccionada() !== 'todas'"
+              class="px-4 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap border cursor-pointer"
+              [class.bg-cinema-accent]="fechaSeleccionada() === 'todas'"
+              [class.border-cinema-accent]="fechaSeleccionada() === 'todas'"
+              [class.text-white]="fechaSeleccionada() === 'todas'"
+              [class.bg-cinema-bg]="fechaSeleccionada() !== 'todas'"
+              [class.border-white/10]="fechaSeleccionada() !== 'todas'"
+              [class.text-cinema-muted]="fechaSeleccionada() !== 'todas'"
+              [class.hover:text-cinema-text]="fechaSeleccionada() !== 'todas'"
             >
-              Todas las Fechas
+              Todas las fechas
             </button>
 
             @for (fecha of fechasDisponibles(); track fecha) {
               <button
                 type="button"
                 (click)="seleccionarFecha(fecha)"
-                class="px-4 py-2 rounded text-xs font-display font-bold uppercase tracking-wider transition-all whitespace-nowrap border cursor-pointer"
-                [class.bg-retro-surfaceLight]="fechaSeleccionada() === fecha"
-                [class.border-retro-cyan]="fechaSeleccionada() === fecha"
-                [class.text-retro-cyan]="fechaSeleccionada() === fecha"
-                [class.shadow-neon-cyan]="fechaSeleccionada() === fecha"
-                [class.bg-retro-bg]="fechaSeleccionada() !== fecha"
-                [class.border-zinc-800]="fechaSeleccionada() !== fecha"
-                [class.text-retro-muted]="fechaSeleccionada() !== fecha"
+                class="px-4 py-2 rounded-md text-xs font-mono transition-colors whitespace-nowrap border cursor-pointer"
+                [class.bg-cinema-accent]="fechaSeleccionada() === fecha"
+                [class.border-cinema-accent]="fechaSeleccionada() === fecha"
+                [class.text-white]="fechaSeleccionada() === fecha"
+                [class.bg-cinema-bg]="fechaSeleccionada() !== fecha"
+                [class.border-white/10]="fechaSeleccionada() !== fecha"
+                [class.text-cinema-muted]="fechaSeleccionada() !== fecha"
+                [class.hover:text-cinema-text]="fechaSeleccionada() !== fecha"
               >
-                Fecha: {{ fecha }}
+                {{ fecha }}
               </button>
             }
           </div>
@@ -158,56 +152,58 @@
         @if (funcionesFiltradas().length > 0) {
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             @for (fn of funcionesFiltradas(); track fn.id) {
-              <div class="bg-retro-bg border border-zinc-800 hover:border-retro-mustard rounded-lg p-4 transition-all flex flex-col justify-between gap-3 group">
-                <div class="flex items-start justify-between">
+              <div class="bg-cinema-bg border border-white/10 hover:border-white/25 rounded-xl p-5 transition-all flex flex-col justify-between gap-4 group">
+                <div class="flex items-start justify-between gap-3">
                   <div>
-                    <span class="text-xs font-mono text-retro-cyan uppercase font-bold">
+                    <span class="text-xs font-medium text-cinema-muted block">
                       {{ fn.sala?.nombre || 'Sala Principal' }}
                     </span>
-                    <p class="text-2xl font-display font-black text-white mt-0.5">
-                      {{ fn.fecha_hora_inicio | date:'HH:mm' }} hs
+                    <p class="font-mono text-2xl font-semibold text-cinema-text mt-1">
+                      {{ fn.fecha_hora_inicio | date:'HH:mm' }} <span class="text-xs text-cinema-muted font-normal">hs</span>
                     </p>
-                    <p class="text-[11px] font-mono text-retro-muted">
+                    <p class="text-[11px] font-mono text-cinema-muted mt-0.5">
                       {{ fn.fecha_hora_inicio | date:'dd/MM/yyyy' }}
                     </p>
                   </div>
 
                   <div class="text-right">
-                    <span class="px-2 py-0.5 bg-zinc-800 text-retro-mustard font-mono text-[10px] font-bold rounded uppercase">
-                      {{ fn.formato }} • {{ fn.idioma }}
+                    <span class="inline-block px-2 py-0.5 rounded bg-white/5 border border-white/10 text-cinema-text font-mono text-[10px] uppercase">
+                      {{ fn.formato }} · {{ fn.idioma }}
                     </span>
-                    <p class="text-sm font-mono font-bold text-white mt-1">
-                      Desde {{ fn.precio_base | currency:'ARS':'symbol-narrow':'1.0-0' }}
+                    <p class="text-sm font-mono font-semibold text-cinema-text mt-2">
+                      {{ fn.precio_base | currency:'ARS':'symbol-narrow':'1.0-0' }}
                     </p>
-                    <span class="text-[9px] font-mono text-zinc-500 block">
-                      *Tarifa estándar. Diferencial en VIP y Discapacidad.
+                    <span class="text-[10px] text-cinema-muted block mt-0.5">
+                      Base estándar
                     </span>
                   </div>
                 </div>
 
                 <a
                   [routerLink]="['/funcion', fn.id, 'butacas']"
-                  class="w-full py-2 bg-retro-surfaceLight group-hover:bg-retro-orange group-hover:text-white text-retro-text font-display font-bold text-xs uppercase tracking-wider rounded border border-zinc-700 group-hover:border-retro-mustard transition-all flex items-center justify-center gap-1.5 cursor-pointer text-center"
+                  class="w-full py-2.5 rounded-md bg-cinema-elevated group-hover:bg-cinema-accent text-cinema-text group-hover:text-white text-xs font-semibold border border-white/10 group-hover:border-cinema-accent transition-colors flex items-center justify-center gap-1.5 cursor-pointer text-center"
                 >
-                  <span>Elegir Butacas</span>
-                  <span>▶</span>
+                  <span>Elegir butacas</span>
+                  <span aria-hidden="true">→</span>
                 </a>
               </div>
             }
           </div>
         } @else {
           @if (pelicula() && catalogoServicio.esProximamente(pelicula()!)) {
-            <div class="py-8 px-6 text-center text-xs font-mono bg-retro-bg rounded-lg border border-retro-mustard/40 space-y-3">
-              <span class="text-retro-mustard uppercase font-bold tracking-widest block">[ESTRENO FUTURO A MÁS DE 1 MES]</span>
-              <p class="text-zinc-300 max-w-md mx-auto">
-                Esta película está programada para más de un mes en el futuro y no posee funciones activas aún. Activa la alerta para recibir una notificación automática cuando se abran las proyecciones.
+            <div class="py-10 px-6 text-center bg-cinema-bg rounded-xl border border-white/10 space-y-3">
+              <span class="text-[11px] font-mono uppercase tracking-widest text-amber-400 block">
+                Estreno Próximo
+              </span>
+              <p class="text-xs sm:text-sm text-cinema-muted max-w-md mx-auto leading-relaxed">
+                Esta película aún no tiene funciones habilitadas. Activa una alerta para enterarte apenas salgan a la venta las entradas.
               </p>
               <div class="pt-2 flex justify-center">
                 @if (alertaActiva()) {
                   <button
                     type="button"
                     (click)="alternarAlerta()"
-                    class="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-display font-bold text-xs uppercase rounded border border-zinc-700 transition-all cursor-pointer"
+                    class="px-5 py-2.5 rounded-md bg-white/10 hover:bg-white/15 text-cinema-text text-xs font-medium border border-white/15 transition-colors cursor-pointer"
                   >
                     Alerta activada
                   </button>
@@ -215,51 +211,50 @@
                   <button
                     type="button"
                     (click)="alternarAlerta()"
-                    class="px-5 py-2 bg-retro-orange hover:bg-orange-600 text-white font-display font-bold text-xs uppercase rounded border border-amber-500 shadow-neon-orange transition-all cursor-pointer"
+                    class="px-5 py-2.5 rounded-md bg-cinema-accent hover:bg-cinema-accentHover text-white text-xs font-semibold shadow-accent transition-colors cursor-pointer"
                   >
-                    Alertar de Estreno
+                    Alertar de estreno
                   </button>
                 }
               </div>
             </div>
           } @else {
-            <div class="py-8 text-center text-xs font-mono text-retro-muted bg-retro-bg rounded-lg border border-dashed border-zinc-800">
+            <div class="py-10 text-center text-xs text-cinema-muted bg-cinema-bg rounded-xl border border-dashed border-white/10">
               No hay funciones programadas para la fecha seleccionada.
             </div>
           }
         }
       </section>
 
-      <section class="bg-retro-surface border border-zinc-800 rounded-xl p-6 sm:p-8 shadow-vhs-case">
-        <div class="flex items-center justify-between mb-6 border-b border-zinc-800 pb-4">
+      <section class="bg-cinema-surface border border-white/10 rounded-2xl p-6 sm:p-8 shadow-card">
+        <div class="flex items-end justify-between mb-6 pb-4 border-b border-white/10 gap-4">
           <div>
-            <span class="text-xs font-mono font-bold uppercase tracking-widest text-retro-mustard block mb-1">
-              OPINIÓN DE LA COMUNIDAD
+            <span class="text-[11px] font-mono uppercase tracking-widest text-cinema-muted block mb-1">
+              Comunidad IndieGo
             </span>
-            <h2 class="text-2xl sm:text-3xl font-display font-black text-white uppercase">
+            <h2 class="font-display font-bold text-2xl sm:text-3xl text-cinema-text tracking-tight">
               Reseñas y Calificaciones
             </h2>
           </div>
-          <div class="text-right">
-            <span class="text-2xl font-display font-black text-retro-mustard">
+          <div class="text-right shrink-0">
+            <span class="font-mono text-2xl font-semibold text-amber-400">
               {{ promedioEstrellas() }}
             </span>
-            <span class="block text-[11px] font-mono text-retro-muted">Promedio general</span>
+            <span class="block text-[11px] text-cinema-muted">Promedio general</span>
           </div>
         </div>
 
-        <div class="bg-retro-bg border border-zinc-800 rounded-lg p-5 mb-8">
-          <h3 class="text-xs font-mono uppercase text-retro-cyan font-bold mb-3">
-            Escribir una reseña sobre esta película:
+        <div class="bg-cinema-bg border border-white/10 rounded-xl p-5 mb-8">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-cinema-text mb-4">
+            Compartir tu reseña
           </h3>
 
           @if (authServicio.estaAutenticado()) {
-
-            <div class="space-y-1.5 mb-3">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-mono text-retro-muted">Tu calificación (pasos de 0.5):</span>
-                <span class="text-xs font-mono font-bold text-retro-mustard">
-                  Puntuación: {{ nuevaPuntuacion() }} / 5.0
+            <div class="space-y-2.5 mb-4">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-cinema-muted">Tu calificación</span>
+                <span class="font-mono font-semibold text-amber-400">
+                  {{ nuevaPuntuacion() }} / 5.0
                 </span>
               </div>
               <div class="flex flex-wrap gap-1.5">
@@ -267,15 +262,14 @@
                   <button
                     type="button"
                     (click)="fijarPuntuacion(puntos)"
-                    class="px-2 py-1 text-xs font-mono font-bold rounded border transition-all cursor-pointer"
-                    [class.bg-retro-orange]="nuevaPuntuacion() === puntos"
-                    [class.border-amber-400]="nuevaPuntuacion() === puntos"
+                    class="px-2.5 py-1 text-xs font-mono font-medium rounded-md border transition-colors cursor-pointer"
+                    [class.bg-cinema-accent]="nuevaPuntuacion() === puntos"
+                    [class.border-cinema-accent]="nuevaPuntuacion() === puntos"
                     [class.text-white]="nuevaPuntuacion() === puntos"
-                    [class.shadow-neon-orange]="nuevaPuntuacion() === puntos"
-                    [class.bg-retro-surface]="nuevaPuntuacion() !== puntos"
-                    [class.border-zinc-700]="nuevaPuntuacion() !== puntos"
-                    [class.text-zinc-300]="nuevaPuntuacion() !== puntos"
-                    [class.hover:border-retro-mustard]="nuevaPuntuacion() !== puntos"
+                    [class.bg-cinema-surface]="nuevaPuntuacion() !== puntos"
+                    [class.border-white/10]="nuevaPuntuacion() !== puntos"
+                    [class.text-cinema-muted]="nuevaPuntuacion() !== puntos"
+                    [class.hover:text-cinema-text]="nuevaPuntuacion() !== puntos"
                   >
                     {{ puntos }}
                   </button>
@@ -287,67 +281,66 @@
               [ngModel]="nuevoComentario()"
               (ngModelChange)="nuevoComentario.set($event)"
               rows="3"
-              placeholder="Deja tu crítica o comentario sobre la película..."
-              class="w-full bg-retro-surface font-mono text-xs px-3.5 py-2.5 rounded border border-zinc-700 focus:outline-none focus:border-retro-cyan text-retro-text placeholder-zinc-600 transition-colors mb-3"
+              placeholder="Escribe tu opinión sobre la película..."
+              class="w-full bg-cinema-surface text-sm px-4 py-3 rounded-lg border border-white/10 focus:outline-none focus:border-cinema-accent text-cinema-text placeholder-zinc-500 transition-colors mb-3"
             ></textarea>
 
             @if (mensajeResena()) {
-              <p class="text-xs font-mono text-retro-cyan mb-3">{{ mensajeResena() }}</p>
+              <p class="text-xs text-emerald-400 mb-3">{{ mensajeResena() }}</p>
             }
 
             <button
+              type="button"
               (click)="enviarResena()"
               [disabled]="enviandoResena()"
-              class="px-4 py-2 bg-retro-orange hover:bg-orange-600 disabled:opacity-50 text-white font-display font-bold text-xs uppercase tracking-wider rounded border border-amber-500 shadow-sm transition-all cursor-pointer"
+              class="px-5 py-2.5 rounded-md bg-cinema-accent hover:bg-cinema-accentHover disabled:opacity-50 text-white text-xs font-semibold shadow-accent transition-colors cursor-pointer"
             >
               @if (enviandoResena()) {
                 Publicando...
               } @else {
-                Publicar Reseña }
+                Publicar reseña
+              }
             </button>
           } @else {
-            <div class="text-xs font-mono text-retro-muted">
-              Debes <a routerLink="/login" class="text-retro-cyan font-bold hover:underline">iniciar sesión</a> o <a routerLink="/registro" class="text-retro-mustard font-bold hover:underline">afiliarte</a> para calificar esta película y dejar un comentario.
+            <div class="text-xs text-cinema-muted leading-relaxed">
+              Debes <a routerLink="/login" class="text-cinema-text font-semibold underline hover:text-cinema-accent">iniciar sesión</a> o <a routerLink="/registro" class="text-cinema-accent font-semibold underline">afiliarte</a> para calificar esta película y dejar tu comentario.
             </div>
           }
         </div>
 
         <div class="space-y-4">
           @for (res of resenas(); track res.id) {
-            <article class="p-4 bg-retro-bg border border-zinc-800/80 rounded-lg">
-              <div class="flex items-center justify-between mb-2">
-                <div class="flex items-center gap-2">
-                  <span class="font-display font-bold text-xs text-white uppercase">
-                    {{ res.autor_nombre || 'Cinéfilo IndieGo' }}
+            <article class="p-4 sm:p-5 bg-cinema-bg border border-white/10 rounded-xl">
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <div class="flex items-center gap-2.5">
+                  <span class="font-medium text-xs sm:text-sm text-cinema-text">
+                    {{ res.autor_nombre || 'Espectador IndieGo' }}
                   </span>
-                  <div class="text-retro-mustard text-xs">
-                    @for (s of [1, 2, 3, 4, 5]; track s) {
-                      <span>{{ s <= res.puntuacion ? '' : '' }}</span>
-                    }
-                  </div>
+                  <span class="px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/25 font-mono text-[11px] font-semibold text-amber-400">
+                    {{ res.puntuacion }} / 5
+                  </span>
                 </div>
-                <span class="text-[10px] font-mono text-retro-muted">
+                <span class="text-[11px] font-mono text-cinema-muted">
                   {{ res.created_at | date:'dd/MM/yyyy' }}
                 </span>
               </div>
-              <p class="text-xs font-sans text-zinc-300 leading-relaxed">
+              <p class="text-xs sm:text-sm text-cinema-text/85 leading-relaxed">
                 {{ res.comentario }}
               </p>
             </article>
           } @empty {
-            <p class="text-xs font-mono text-retro-muted text-center py-4">
-              Aún no hay reseñas para esta película. ¡Sé el primero en calificarla!
+            <p class="text-xs text-cinema-muted text-center py-6">
+              Aún no hay reseñas para esta película. Sé el primero en compartir tu crítica.
             </p>
           }
         </div>
       </section>
 
     } @else {
-
-      <div class="py-20 text-center">
-        <h2 class="text-2xl font-display font-black text-white uppercase">Película no encontrada</h2>
-        <p class="text-xs font-mono text-retro-muted mt-2">La cinta seleccionada no existe en nuestro archivo.</p>
-        <a routerLink="/catalogo" class="inline-block mt-4 text-xs font-mono text-retro-cyan underline">
+      <div class="py-24 text-center space-y-3">
+        <h2 class="font-display font-bold text-2xl text-cinema-text">Película no encontrada</h2>
+        <p class="text-xs text-cinema-muted">El título seleccionado no se encuentra disponible en el catálogo.</p>
+        <a routerLink="/catalogo" class="inline-block mt-2 text-xs font-medium text-cinema-accent hover:underline">
           Volver al catálogo completo
         </a>
       </div>
@@ -355,7 +348,7 @@
 
   </main>
 
-  <footer class="bg-retro-surface border-t border-retro-border py-6 mt-12 text-center text-xs font-mono text-retro-muted">
-    IndieGo Cinema '89 • Detalle de Título & Proyecciones
+  <footer class="bg-cinema-surface/60 border-t border-white/10 py-6 mt-12 text-center text-xs text-cinema-muted">
+    IndieGo Cinema · Programación y Proyecciones
   </footer>
 </div>

@@ -1,103 +1,99 @@
-<div class="min-h-screen bg-retro-bg text-retro-text flex flex-col selection:bg-retro-fuchsia selection:text-white max-w-full overflow-x-clip">
+<div class="min-h-screen bg-cinema-bg text-cinema-text flex flex-col max-w-full overflow-x-clip">
 
   <app-navbar seccionActiva="promociones" />
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full space-y-10">
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex-1 w-full space-y-12">
 
-    <div>
-      <div class="flex items-center gap-2 mb-2">
-        <span class="w-2.5 h-2.5 rounded-full bg-retro-orange animate-pulse"></span>
-        <span class="text-xs font-mono uppercase tracking-widest text-retro-orange font-bold">
-          BENEFICIOS DE TAQUILLA // TEMPORADA 1989
-        </span>
-      </div>
-      <h1 class="text-3xl sm:text-4xl font-display font-black text-white uppercase tracking-tight">
-        Promociones y Cupones Vigentes
+    <div class="space-y-2">
+      <span class="text-[11px] font-mono uppercase tracking-widest text-cinema-accent block">
+        Beneficios & Club IndieGo
+      </span>
+      <h1 class="font-display font-extrabold text-3xl sm:text-4xl text-cinema-text tracking-tight">
+        Promociones y Cupones
       </h1>
-      <p class="text-xs font-mono text-retro-muted mt-2 max-w-2xl leading-relaxed">
-        Aprovecha descuentos exclusivos en entradas de cine y combos del Candy Bar. Copia el código e ingrésalo durante el proceso de pago para aplicar el beneficio a tu orden.
+      <p class="text-xs sm:text-sm text-cinema-muted max-w-2xl leading-relaxed">
+        Descuentos vigentes en entradas y combos del Candy Bar. Copia el código e ingrésalo al finalizar tu compra.
       </p>
     </div>
 
     @if (cargando()) {
-      <div class="bg-retro-surface border border-zinc-800 rounded-xl p-12 text-center shadow-vhs-case">
-        <div class="inline-block w-8 h-8 border-2 border-retro-cyan border-t-transparent rounded-full animate-spin mb-4"></div>
-        <p class="font-mono text-xs text-retro-muted uppercase tracking-wider">
-          Sintonizando canales de taquilla y verificando cupones activos...
+      <div class="bg-cinema-surface border border-white/10 rounded-2xl p-12 text-center shadow-card">
+        <div class="inline-block w-7 h-7 border-2 border-cinema-accent border-t-transparent rounded-full animate-spin mb-4"></div>
+        <p class="font-mono text-xs text-cinema-muted uppercase tracking-wider">
+          Cargando promociones activas...
         </p>
       </div>
     } @else {
 
       <section>
-        <div class="flex items-center justify-between border-b border-zinc-800 pb-3 mb-6">
-          <h2 class="text-xl font-display font-black text-white uppercase tracking-wide flex items-center gap-2">
-            <span>Cupones de Descuento Activos</span>
-            <span class="text-xs font-mono px-2 py-0.5 rounded bg-zinc-800 text-retro-cyan border border-zinc-700">
+        <div class="flex items-center justify-between border-b border-white/10 pb-4 mb-6">
+          <h2 class="font-display text-xl font-bold text-cinema-text flex items-center gap-2.5">
+            <span>Cupones activos</span>
+            <span class="text-xs font-mono px-2 py-0.5 rounded-full bg-white/5 text-cinema-muted border border-white/10">
               {{ cupones().length }}
             </span>
           </h2>
           <button
             type="button"
             (click)="cargarCupones()"
-            class="text-xs font-mono uppercase text-retro-muted hover:text-retro-mustard flex items-center gap-1 cursor-pointer transition-colors"
+            class="text-xs font-medium text-cinema-muted hover:text-cinema-text cursor-pointer transition-colors"
           >
-            [Actualizar]
+            Actualizar
           </button>
         </div>
 
         @if (cupones().length > 0) {
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             @for (cupon of cupones(); track cupon.id) {
-              <div class="bg-retro-surface border border-zinc-800 hover:border-retro-orange rounded-xl overflow-hidden shadow-vhs-case transition-all duration-200 flex flex-col justify-between group">
+              <div class="bg-cinema-surface border border-white/10 hover:border-white/25 rounded-2xl overflow-hidden shadow-card transition-all duration-200 flex flex-col justify-between">
 
-                <div class="p-5 border-b border-zinc-800/80">
-                  <div class="flex items-center justify-between gap-2 mb-3">
-                    <span class="px-2 py-0.5 bg-zinc-900 border border-zinc-700 text-[10px] font-mono uppercase font-bold text-retro-mustard rounded">
-                      CUPON DE TAQUILLA
+                <div class="p-6">
+                  <div class="flex items-center justify-between gap-2 mb-4">
+                    <span class="px-2.5 py-0.5 bg-white/5 border border-white/10 text-[10px] font-mono uppercase tracking-wider text-cinema-muted rounded">
+                      Cupón vigente
                     </span>
-                    <span class="text-2xl sm:text-3xl font-display font-black text-retro-orange group-hover:scale-105 transition-transform">
+                    <span class="font-display text-2xl sm:text-3xl font-extrabold text-cinema-accent">
                       {{ cupon.porcentaje }}% OFF
                     </span>
                   </div>
 
-                  <div class="bg-zinc-950/80 border border-dashed border-zinc-700 p-3 rounded-lg flex items-center justify-between gap-2 my-4">
-                    <div>
-                      <span class="block text-[9px] font-mono uppercase text-zinc-500">CODIGO PROMOCIONAL</span>
-                      <span class="font-mono font-black text-lg text-white tracking-widest select-all">
+                  <div class="bg-cinema-bg border border-dashed border-white/15 p-3.5 rounded-xl flex items-center justify-between gap-2 my-4">
+                    <div class="min-w-0">
+                      <span class="block text-[10px] font-mono uppercase text-cinema-muted">Código</span>
+                      <span class="font-mono font-semibold text-base sm:text-lg text-cinema-text tracking-wider select-all">
                         {{ cupon.codigo }}
                       </span>
                     </div>
                     <button
                       type="button"
                       (click)="copiarCodigo(cupon.codigo)"
-                      class="px-3 py-1.5 text-xs font-mono font-bold uppercase rounded transition-all cursor-pointer"
-                      [class.bg-emerald-900]="codigoCopiado() === cupon.codigo"
-                      [class.text-emerald-200]="codigoCopiado() === cupon.codigo"
-                      [class.border]="true"
-                      [class.border-emerald-600]="codigoCopiado() === cupon.codigo"
-                      [class.bg-retro-surfaceLight]="codigoCopiado() !== cupon.codigo"
-                      [class.text-retro-cyan]="codigoCopiado() !== cupon.codigo"
-                      [class.border-zinc-700]="codigoCopiado() !== cupon.codigo"
-                      [class.hover:border-retro-cyan]="codigoCopiado() !== cupon.codigo"
+                      class="px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer border shrink-0"
+                      [class.bg-emerald-500/15]="codigoCopiado() === cupon.codigo"
+                      [class.text-emerald-300]="codigoCopiado() === cupon.codigo"
+                      [class.border-emerald-500/30]="codigoCopiado() === cupon.codigo"
+                      [class.bg-cinema-elevated]="codigoCopiado() !== cupon.codigo"
+                      [class.text-cinema-text]="codigoCopiado() !== cupon.codigo"
+                      [class.border-white/10]="codigoCopiado() !== cupon.codigo"
+                      [class.hover:border-white/25]="codigoCopiado() !== cupon.codigo"
                     >
-                      {{ codigoCopiado() === cupon.codigo ? '[COPIADO]' : '[COPIAR]' }}
+                      {{ codigoCopiado() === cupon.codigo ? 'Copiado' : 'Copiar' }}
                     </button>
                   </div>
 
-                  <p class="text-xs font-mono text-zinc-300 leading-relaxed min-h-[38px]">
+                  <p class="text-xs text-cinema-muted leading-relaxed min-h-[36px]">
                     {{ obtenerRestriccion(cupon) }}
                   </p>
                 </div>
 
-                <div class="p-4 bg-retro-surfaceLight/50 flex items-center justify-between gap-3 text-xs font-mono">
-                  <span class="text-retro-muted text-[11px]">
-                    Aplica en Checkout
+                <div class="px-6 py-3.5 bg-cinema-bg/60 border-t border-white/10 flex items-center justify-between gap-3 text-xs">
+                  <span class="text-cinema-muted">
+                    Aplicable en checkout
                   </span>
                   <a
                     routerLink="/"
-                    class="px-3 py-1.5 bg-zinc-800 hover:bg-retro-orange hover:text-white text-zinc-300 font-display font-bold uppercase rounded border border-zinc-700 transition-all text-center"
+                    class="font-semibold text-cinema-text hover:text-cinema-accent transition-colors"
                   >
-                    Ver Cartelera
+                    Ver cartelera →
                   </a>
                 </div>
 
@@ -105,22 +101,19 @@
             }
           </div>
         } @else {
-          <div class="bg-retro-surface border-2 border-dashed border-amber-900/60 rounded-xl p-8 sm:p-12 text-center shadow-vhs-case space-y-4">
-            <div class="inline-flex items-center justify-center px-3 py-1 rounded bg-amber-950/80 border border-retro-mustard text-retro-mustard font-mono text-xs font-bold uppercase tracking-widest">
-              [AVISO DE TAQUILLA]
-            </div>
-            <h3 class="text-2xl font-display font-black text-white uppercase">
-              No hay promociones ni cupones activos en este momento
+          <div class="bg-cinema-surface border border-white/10 rounded-2xl p-10 text-center shadow-card space-y-4">
+            <h3 class="font-display text-xl font-bold text-cinema-text">
+              Sin cupones activos por el momento
             </h3>
-            <p class="text-xs font-mono text-retro-muted max-w-xl mx-auto leading-relaxed">
-              Actualmente no hay cupones de descuento vigentes en taquilla. Nuevas promociones y códigos de descuento se habilitan semanalmente con los estrenos de cartelera. Recuerda que siempre puedes utilizar tus Puntos de Fidelidad acumulados para obtener descuentos directos.
+            <p class="text-xs sm:text-sm text-cinema-muted max-w-xl mx-auto leading-relaxed">
+              Nuevas promociones y códigos de descuento se habilitan semanalmente con los estrenos de cartelera. Mientras tanto, puedes canjear tus puntos del club en el Candy Bar.
             </p>
             <div class="pt-2">
               <a
                 routerLink="/catalogo"
-                class="inline-block px-5 py-2.5 bg-retro-orange hover:bg-orange-600 text-white font-display font-bold text-xs uppercase tracking-wider rounded border border-amber-500 shadow-neon-orange transition-all"
+                class="inline-block px-5 py-2.5 rounded-md bg-cinema-accent hover:bg-cinema-accentHover text-white text-xs font-semibold shadow-accent transition-colors"
               >
-                Explorar Catálogo de Películas
+                Explorar catálogo
               </a>
             </div>
           </div>
@@ -129,92 +122,87 @@
 
     }
 
-    <section class="bg-retro-surface border border-zinc-800 rounded-xl p-6 sm:p-8 shadow-vhs-case space-y-6">
-      <div class="border-b border-zinc-800 pb-4">
-        <span class="text-xs font-mono font-bold uppercase tracking-widest text-retro-cyan block mb-1">
-          SISTEMA DE LEALTAD
+    <section class="bg-cinema-surface border border-white/10 rounded-2xl p-6 sm:p-8 shadow-card space-y-6">
+      <div class="border-b border-white/10 pb-4 space-y-1">
+        <span class="text-[11px] font-mono uppercase tracking-widest text-cinema-accent block">
+          Programa de Lealtad
         </span>
-        <h2 class="text-2xl font-display font-black text-white uppercase tracking-tight">
-          Programa de Puntos de Fidelidad y Política de Cancelación
+        <h2 class="font-display text-2xl font-bold text-cinema-text tracking-tight">
+          Puntos de Fidelidad y Política de Cancelación
         </h2>
-        <p class="text-xs font-mono text-retro-muted mt-1 leading-relaxed">
-          Beneficios permanentes integrados en cada función de IndieGo Cinema.
+        <p class="text-xs sm:text-sm text-cinema-muted">
+          Beneficios permanentes para socios registrados en IndieGo Cinema.
         </p>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
 
-        <div class="bg-zinc-950/60 border border-zinc-800 rounded-lg p-5 flex flex-col justify-between">
+        <div class="bg-cinema-bg border border-white/10 rounded-xl p-5 flex flex-col justify-between">
           <div>
-            <div class="flex items-center gap-2 mb-2">
-              <span class="text-retro-mustard font-mono font-bold text-sm">[01]</span>
-              <h3 class="font-display font-black text-sm text-white uppercase">
-                Acumulación 1:1
-              </h3>
-            </div>
-            <p class="text-xs font-mono text-retro-muted leading-relaxed">
-              Por cada peso que abonas en entradas o productos del Candy Bar, recibes automáticamente 1 Punto de Fidelidad acreditado en tu perfil.
+            <span class="font-mono text-xs text-cinema-accent block mb-2">01</span>
+            <h3 class="font-display font-bold text-base text-cinema-text mb-2">
+              Acumulación 1:1
+            </h3>
+            <p class="text-xs text-cinema-muted leading-relaxed">
+              Por cada peso que abonas en entradas o productos del Candy Bar, sumas automáticamente 1 punto de fidelidad en tu cuenta.
             </p>
           </div>
-          <div class="mt-4 pt-3 border-t border-zinc-900 text-[10px] font-mono text-retro-mustard">
-            1 Peso = 1 Punto de Fidelidad
+          <div class="mt-4 pt-3 border-t border-white/5 text-[11px] font-mono text-cinema-muted">
+            $1 = 1 punto de fidelidad
           </div>
         </div>
 
-        <div class="bg-zinc-950/60 border border-retro-cyan/30 rounded-lg p-5 flex flex-col justify-between">
+        <div class="bg-cinema-bg border border-white/10 rounded-xl p-5 flex flex-col justify-between">
           <div>
-            <div class="flex items-center gap-2 mb-2">
-              <span class="text-retro-cyan font-mono font-bold text-sm">[02]</span>
-              <h3 class="font-display font-black text-sm text-white uppercase">
-                Canje de Premios en Candy Bar
-              </h3>
-            </div>
-            <p class="text-xs font-mono text-retro-muted leading-relaxed">
-              En el mostrador del Candy Bar puedes canjear tus puntos acumulados por combos, baldes de pochoclos y golosinas sin costo adicional.
+            <span class="font-mono text-xs text-amber-400 block mb-2">02</span>
+            <h3 class="font-display font-bold text-base text-cinema-text mb-2">
+              Canje en Candy Bar
+            </h3>
+            <p class="text-xs text-cinema-muted leading-relaxed">
+              Canjea tus puntos acumulados directamente por combos, baldes de pochoclos y snacks sin costo adicional.
             </p>
           </div>
-          <div class="mt-4 pt-3 border-t border-zinc-900 text-[10px] font-mono text-retro-cyan">
-            Premios directos en el Candy Bar
+          <div class="mt-4 pt-3 border-t border-white/5 text-[11px] font-mono text-cinema-muted">
+            Premios directos en barra
           </div>
         </div>
 
-        <div class="bg-zinc-950/60 border border-retro-orange/40 rounded-lg p-5 flex flex-col justify-between shadow-sm">
+        <div class="bg-cinema-bg border border-white/10 rounded-xl p-5 flex flex-col justify-between">
           <div>
-            <div class="flex items-center gap-2 mb-2">
-              <span class="text-retro-orange font-mono font-bold text-sm">[03]</span>
-              <h3 class="font-display font-black text-sm text-white uppercase">
-                Reembolso por Cancelación
-              </h3>
-            </div>
-            <p class="text-xs font-mono text-retro-muted leading-relaxed">
-              Si tus planes cambian, puedes cancelar tus entradas hasta 2 horas antes de la función desde la sección "Mis Entradas". El 100% del dinero abonado se te reintegra en tu Saldo de Crédito ($).
+            <span class="font-mono text-xs text-emerald-400 block mb-2">03</span>
+            <h3 class="font-display font-bold text-base text-cinema-text mb-2">
+              Cancelación flexible
+            </h3>
+            <p class="text-xs text-cinema-muted leading-relaxed">
+              Cancela tus entradas hasta 2 horas antes de la función desde Mis Entradas. El 100% se acredita en tu Saldo de Crédito ($).
             </p>
           </div>
-          <div class="mt-4 pt-3 border-t border-zinc-900 text-[10px] font-mono text-retro-orange">
-            Cancelación libre hasta 2hs antes
+          <div class="mt-4 pt-3 border-t border-white/5 text-[11px] font-mono text-cinema-muted">
+            Hasta 2 hs antes de la función
           </div>
         </div>
 
       </div>
 
-      <div class="bg-retro-surfaceLight border border-zinc-700/80 rounded-lg p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="bg-cinema-elevated border border-white/10 rounded-xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <span class="text-[10px] font-mono uppercase tracking-widest text-retro-mustard block">
-            ESTADO DE TU CUENTA
+          <span class="text-[10px] font-mono uppercase tracking-widest text-cinema-muted block">
+            Estado de tu cuenta
           </span>
           @if (authServicio.estaAutenticado()) {
-            <p class="font-display font-bold text-base text-white mt-0.5">
+            <p class="font-display font-bold text-base text-cinema-text mt-0.5">
               {{ authServicio.perfil()?.nombre || authServicio.usuario()?.email }}
             </p>
-            <p class="text-xs font-mono text-retro-cyan mt-1">
-              Saldo de Crédito: <span class="font-bold text-emerald-400">${{ authServicio.perfil()?.saldo_credito ?? 0 }}</span> • Puntos Club: <span class="font-bold text-white">{{ authServicio.perfil()?.puntos_fidelidad ?? 0 }} pts</span>
+            <p class="text-xs font-mono text-cinema-muted mt-1">
+              Saldo: <span class="text-emerald-400 font-semibold">${{ authServicio.perfil()?.saldo_credito ?? 0 }}</span> ·
+              Puntos: <span class="text-amber-400 font-semibold">{{ authServicio.perfil()?.puntos_fidelidad ?? 0 }} pts</span>
             </p>
           } @else {
-            <p class="font-display font-bold text-sm text-white mt-0.5">
-              Inicia sesión para consultar tus puntos acumulados
+            <p class="font-display font-bold text-sm text-cinema-text mt-0.5">
+              Inicia sesión para ver tus puntos acumulados
             </p>
-            <p class="text-xs font-mono text-retro-muted mt-1">
-              Los puntos se asocian de forma permanente a tu correo electrónico registrado.
+            <p class="text-xs text-cinema-muted mt-0.5">
+              Tus beneficios quedan vinculados permanentemente a tu correo.
             </p>
           }
         </div>
@@ -223,16 +211,16 @@
           @if (authServicio.estaAutenticado()) {
             <a
               routerLink="/mis-entradas"
-              class="px-4 py-2 bg-retro-surface hover:bg-zinc-800 text-retro-cyan hover:text-white font-mono font-bold text-xs uppercase rounded border border-retro-cyan/60 hover:border-retro-cyan transition-all block text-center"
+              class="px-4 py-2 rounded-md bg-cinema-surface hover:bg-white/10 text-cinema-text text-xs font-medium border border-white/10 transition-colors block text-center"
             >
-              Ver Mis Entradas
+              Ver mis entradas
             </a>
           } @else {
             <a
               routerLink="/login"
-              class="px-4 py-2 bg-retro-orange hover:bg-orange-600 text-white font-display font-bold text-xs uppercase tracking-wider rounded border border-amber-500 shadow-neon-orange transition-all block text-center"
+              class="px-5 py-2.5 rounded-md bg-cinema-accent hover:bg-cinema-accentHover text-white text-xs font-semibold shadow-accent transition-colors block text-center"
             >
-              Iniciar Sesión
+              Iniciar sesión
             </a>
           }
         </div>
@@ -241,17 +229,16 @@
 
   </main>
 
-  <footer class="bg-retro-surface border-t border-retro-border py-6 mt-12">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-retro-muted">
+  <footer class="bg-cinema-surface/60 border-t border-white/10 py-6 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-cinema-muted">
       <div class="flex items-center gap-2">
-        <span class="text-retro-orange font-bold font-display text-sm">INDIEGO CINEMA</span>
-        <span>• Circuito de Cine Independiente & Videoclub Retro</span>
+        <span class="font-display font-bold text-sm text-cinema-text">INDIE<span class="text-cinema-accent">GO</span></span>
+        <span>· Circuito de Cine Independiente</span>
       </div>
-      <div>
-        <span>Desarrollado para Programación IV (UTN)</span>
+      <div class="font-mono text-[11px]">
+        <span>Programación IV · UTN</span>
       </div>
     </div>
   </footer>
 
 </div>
-

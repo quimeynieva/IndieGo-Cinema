@@ -1,185 +1,194 @@
-<div class="min-h-screen bg-[#050608] text-emerald-400 font-mono p-4 sm:p-6 selection:bg-emerald-500 selection:text-black relative overflow-x-hidden">
+<div class="min-h-screen bg-cinema-bg text-cinema-text flex flex-col max-w-full overflow-x-clip">
 
-  <div class="fixed inset-0 pointer-events-none opacity-10 bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] bg-[size:100%_4px,3px_100%] z-50"></div>
-
-  <header class="max-w-5xl mx-auto border-b border-emerald-800/60 pb-3 mb-6 flex flex-wrap items-center justify-between gap-4">
-    <div class="flex items-center gap-3">
-      <div class="w-3 h-3 rounded-full bg-emerald-500 animate-ping"></div>
-      <div>
-        <h1 class="text-lg sm:text-xl font-bold tracking-widest text-emerald-400 uppercase">
-          TERMINAL CRT // CONTROL DE ACCESO & CANDY BAR
-        </h1>
-        <p class="text-[10px] text-emerald-700 uppercase tracking-widest">
-          INDIEGO CINEMA 1989 • SISTEMA OFICIAL DE VALIDACIÓN DE EMPLEADO
-        </p>
+  <header class="bg-cinema-bg/90 border-b border-white/10 sticky top-0 z-40 backdrop-blur-md">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
+        <div class="min-w-0">
+          <h1 class="font-display text-sm sm:text-base font-bold text-cinema-text truncate">
+            Portería · Control de Acceso y Candy Bar
+          </h1>
+          <p class="text-[11px] font-mono text-cinema-muted truncate">
+            INDIEGO CINEMA · VALIDADOR QR
+          </p>
+        </div>
       </div>
-    </div>
 
-    <div class="flex items-center gap-3 text-xs flex-wrap">
-      <span class="text-emerald-600 truncate max-w-[140px] sm:max-w-none">STAFF: {{ authServicio.perfil()?.nombre || 'Empleado de Sala' }}</span>
-      <a routerLink="/" class="px-2.5 py-1 bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 border border-emerald-700 rounded transition-colors">
-        ◀ Salir
-      </a>
+      <div class="flex items-center gap-3 text-xs shrink-0">
+        <span class="hidden sm:inline text-cinema-muted truncate max-w-[160px]">
+          {{ authServicio.perfil()?.nombre || 'Operador de Sala' }}
+        </span>
+        <a
+          routerLink="/"
+          class="px-3 py-1.5 rounded-md bg-cinema-surface hover:bg-cinema-elevated text-cinema-text border border-white/10 hover:border-white/25 transition-colors font-medium"
+        >
+          ← Salir
+        </a>
+      </div>
     </div>
   </header>
 
-  <main class="max-w-5xl mx-auto space-y-6">
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-8 w-full flex-1 space-y-6">
 
-    <section class="bg-black border-2 border-emerald-700/80 rounded-xl p-6 shadow-[0_0_25px_rgba(16,185,129,0.2)] relative">
+    <section class="bg-cinema-surface border border-white/10 rounded-2xl p-5 sm:p-6 shadow-card space-y-6">
 
-      <div class="flex items-center justify-between border-b border-emerald-900 pb-2 mb-5 text-[11px] text-emerald-600">
-        <span>MONITOR #01 - LECTOR ÓPTICO ZXING</span>
-        <span class="animate-pulse">CANAL ONLINE (POSTGRES REALTIME)</span>
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3.5 text-xs">
+        <span class="font-display font-bold text-cinema-text">Lector Óptico de Pases QR</span>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 font-mono text-[10px] text-emerald-400">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          En línea
+        </span>
       </div>
 
-      <div class="space-y-5">
+      <div class="relative bg-cinema-bg rounded-xl border border-white/10 overflow-hidden min-h-[260px] flex flex-col items-center justify-center">
+        <video
+          #videoElement
+          class="w-full max-h-[340px] object-cover"
+          [class.hidden]="!camaraActiva()"
+          autoplay
+          muted
+          playsinline
+        ></video>
 
-        <div class="relative bg-[#060a08] rounded-lg border-2 border-emerald-800/80 overflow-hidden shadow-[inset_0_0_20px_rgba(16,185,129,0.3)] min-h-[260px] flex flex-col items-center justify-center">
-          <video
-            #videoElement
-            class="w-full max-h-[340px] object-cover"
-            [class.hidden]="!camaraActiva()"
-            autoplay
-            muted
-            playsinline
-          ></video>
-
-          @if (!camaraActiva()) {
-            <div class="p-8 text-center space-y-3">
-              <div class="w-14 h-14 mx-auto rounded-full border border-emerald-700/70 flex items-center justify-center text-emerald-400 font-mono text-xl animate-pulse bg-emerald-950/40">
-                [O]
-              </div>
-              <p class="text-xs uppercase text-emerald-400 tracking-widest font-bold">
-                VISOR ÓPTICO EN ESPERA
-              </p>
-              <p class="text-[11px] text-emerald-700 max-w-sm">
-                Inicia la cámara para enfocar el código QR del cliente y validar el ingreso de forma automática en tiempo real.
-              </p>
+        @if (!camaraActiva()) {
+          <div class="p-8 text-center space-y-2.5">
+            <div class="w-12 h-12 mx-auto rounded-full border border-white/15 flex items-center justify-center text-cinema-muted font-mono text-xs bg-cinema-surface">
+              QR
             </div>
-          } @else {
-            <div class="absolute inset-0 pointer-events-none flex flex-col items-center justify-center">
-              <div class="w-56 h-56 border-2 border-emerald-400/80 rounded-lg relative shadow-[0_0_20px_rgba(16,185,129,0.5)]">
-                <div class="absolute top-0 left-0 w-4 h-4 border-t-4 border-l-4 border-emerald-300"></div>
-                <div class="absolute top-0 right-0 w-4 h-4 border-t-4 border-r-4 border-emerald-300"></div>
-                <div class="absolute bottom-0 left-0 w-4 h-4 border-b-4 border-l-4 border-emerald-300"></div>
-                <div class="absolute bottom-0 right-0 w-4 h-4 border-b-4 border-r-4 border-emerald-300"></div>
-                <div class="absolute inset-x-0 top-1/2 h-0.5 bg-emerald-400/70 shadow-[0_0_8px_#10b981] animate-pulse"></div>
-              </div>
-              <span class="mt-3 text-[10px] text-emerald-300 uppercase tracking-widest font-bold bg-black/80 px-3 py-1 rounded border border-emerald-800">
-                ENFOCANDO CÓDIGO QR EN TIEMPO REAL
-              </span>
-            </div>
-          }
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <div class="flex items-center gap-3">
-            @if (!camaraActiva()) {
-              <button
-                type="button"
-                (click)="iniciarEscanerCamara()"
-                class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-black font-bold text-xs uppercase tracking-wider rounded transition-all cursor-pointer shadow-[0_0_12px_#10b981]"
-              >
-                INICIAR CÁMARA ▶
-              </button>
-            } @else {
-              <button
-                type="button"
-                (click)="detenerEscanerCamara()"
-                class="px-5 py-2.5 bg-red-900 hover:bg-red-800 text-red-200 border border-red-600 font-bold text-xs uppercase tracking-wider rounded transition-all cursor-pointer"
-              >
-                DETENER CÁMARA ■
-              </button>
-            }
-
-            <button
-              type="button"
-              (click)="simularEscaneoCamara()"
-              class="px-3 py-2 bg-emerald-950 hover:bg-emerald-900 text-emerald-400 border border-emerald-700 rounded text-xs font-bold uppercase tracking-wider cursor-pointer"
-            >
-              SIMULAR LECTURA LÁSER
-            </button>
+            <p class="font-display text-sm font-bold text-cinema-text">
+              Cámara en espera
+            </p>
+            <p class="text-xs text-cinema-muted max-w-sm leading-relaxed">
+              Inicia la cámara para escanear el código QR del espectador o ingresa el token manualmente debajo.
+            </p>
           </div>
-
-          @if (errorCamara(); as err) {
-            <span class="text-xs text-red-400 font-bold">
-              [ALERTA]: {{ err }}
+        } @else {
+          <div class="absolute inset-0 pointer-events-none flex flex-col items-center justify-center">
+            <div class="w-56 h-56 border border-white/40 rounded-xl relative">
+              <div class="absolute top-0 left-0 w-5 h-5 border-t-2 border-l-2 border-cinema-accent rounded-tl"></div>
+              <div class="absolute top-0 right-0 w-5 h-5 border-t-2 border-r-2 border-cinema-accent rounded-tr"></div>
+              <div class="absolute bottom-0 left-0 w-5 h-5 border-b-2 border-l-2 border-cinema-accent rounded-bl"></div>
+              <div class="absolute bottom-0 right-0 w-5 h-5 border-b-2 border-r-2 border-cinema-accent rounded-br"></div>
+              <div class="absolute inset-x-3 top-1/2 h-[1.5px] bg-cinema-accent/80 animate-pulse"></div>
+            </div>
+            <span class="mt-3 text-[11px] font-mono text-cinema-text bg-cinema-bg/85 backdrop-blur-sm px-3 py-1 rounded-full border border-white/15">
+              Enfocando código QR...
             </span>
-          }
-        </div>
+          </div>
+        }
+      </div>
 
-        <div class="pt-3 border-t border-emerald-950">
-          <label for="qrInput" class="block text-xs uppercase text-emerald-500 font-bold tracking-wider mb-2">
-            &gt; ENTRADA MANUAL DE HASH / TOKEN QR:
-          </label>
-          <div class="flex flex-col sm:flex-row gap-3">
-            <div class="relative flex-1">
-              <input
-                id="qrInput"
-                type="text"
-                [ngModel]="codigoInput()"
-                (ngModelChange)="codigoInput.set($event)"
-                (keyup.enter)="validarManual()"
-                placeholder="Ej: INDIEGO-L7X9-44A"
-                class="w-full bg-[#0a0f0d] text-emerald-300 font-mono text-base px-4 py-2.5 rounded border-2 border-emerald-700 focus:outline-none focus:border-emerald-400 focus:shadow-[0_0_15px_#10b981] placeholder-emerald-900 tracking-wider uppercase"
-              />
-            </div>
-
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+          @if (!camaraActiva()) {
             <button
               type="button"
-              [disabled]="validando()"
-              (click)="validarManual()"
-              class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-black font-bold uppercase tracking-wider rounded transition-all cursor-pointer shadow-[0_0_10px_#10b981] whitespace-nowrap"
+              (click)="iniciarEscanerCamara()"
+              class="px-5 py-2.5 rounded-md bg-cinema-accent hover:bg-cinema-accentHover text-white text-xs font-semibold shadow-accent transition-colors cursor-pointer"
             >
-              @if (validando()) {
-                <span>VERIFICANDO...</span>
-              } @else {
-                <span>VALIDAR [ENTER]</span>
-              }
+              Iniciar cámara
             </button>
-          </div>
+          } @else {
+            <button
+              type="button"
+              (click)="detenerEscanerCamara()"
+              class="px-5 py-2.5 rounded-md bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/30 text-xs font-semibold transition-colors cursor-pointer"
+            >
+              Detener cámara
+            </button>
+          }
+
+          <button
+            type="button"
+            (click)="simularEscaneoCamara()"
+            class="px-4 py-2.5 rounded-md bg-cinema-elevated hover:bg-white/10 text-cinema-text border border-white/10 text-xs font-medium cursor-pointer transition-colors"
+          >
+            Simular lectura
+          </button>
+        </div>
+
+        @if (errorCamara(); as err) {
+          <span class="text-xs text-red-400 font-medium">
+            {{ err }}
+          </span>
+        }
+      </div>
+
+      <div class="pt-5 border-t border-white/10">
+        <label for="qrInput" class="block text-xs font-medium text-cinema-muted mb-2">
+          Validación manual por token QR
+        </label>
+        <div class="flex flex-col sm:flex-row gap-3">
+          <input
+            id="qrInput"
+            type="text"
+            [ngModel]="codigoInput()"
+            (ngModelChange)="codigoInput.set($event)"
+            (keyup.enter)="validarManual()"
+            placeholder="Ej: INDIEGO-L7X9-44A"
+            class="flex-1 bg-cinema-bg text-cinema-text font-mono text-sm px-4 py-2.5 rounded-lg border border-white/10 focus:outline-none focus:border-cinema-accent placeholder-zinc-500 tracking-wider uppercase transition-colors"
+          />
+
+          <button
+            type="button"
+            [disabled]="validando()"
+            (click)="validarManual()"
+            class="px-6 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+          >
+            @if (validando()) {
+              <span>Verificando...</span>
+            } @else {
+              <span>Validar pase</span>
+            }
+          </button>
         </div>
       </div>
 
       @if (ultimoResultado(); as res) {
         <div
-          class="mt-6 p-5 rounded-lg border-2 transition-all duration-300"
-          [class.bg-emerald-950/60]="res.exito"
-          [class.border-emerald-400]="res.exito"
-          [class.shadow-[0_0_20px_rgba(16,185,129,0.3)]]="res.exito"
-          [class.bg-red-950/60]="!res.exito"
-          [class.border-red-500]="!res.exito"
-          [class.shadow-[0_0_20px_rgba(239,68,68,0.3)]]="!res.exito"
+          class="p-5 rounded-xl border transition-all duration-200"
+          [class.bg-emerald-500/10]="res.exito"
+          [class.border-emerald-500/30]="res.exito"
+          [class.bg-red-500/10]="!res.exito"
+          [class.border-red-500/30]="!res.exito"
         >
-          <div class="flex items-center justify-between mb-3 border-b pb-2" [class.border-emerald-800]="res.exito" [class.border-red-900]="!res.exito">
-            <span class="text-sm font-bold uppercase tracking-wider">
-              {{ res.exito ? 'OK: [ACCESO CONCEDIDO]' : 'ERROR: [ACCESO DENEGADO / INVÁLIDO]' }}
+          <div
+            class="flex items-center justify-between mb-3 pb-2.5 border-b"
+            [class.border-emerald-500/20]="res.exito"
+            [class.border-red-500/20]="!res.exito"
+          >
+            <span
+              class="font-mono text-xs font-semibold uppercase tracking-wider"
+              [class.text-emerald-400]="res.exito"
+              [class.text-red-400]="!res.exito"
+            >
+              {{ res.exito ? 'Acceso autorizado' : 'Acceso denegado' }}
             </span>
-            <span class="text-xs">{{ res.hora }}</span>
+            <span class="font-mono text-xs text-cinema-muted">{{ res.hora }}</span>
           </div>
 
-          <p class="text-lg font-black uppercase tracking-wide" [class.text-emerald-300]="res.exito" [class.text-red-300]="!res.exito">
+          <p class="font-display text-base sm:text-lg font-bold text-cinema-text">
             {{ res.mensaje }}
           </p>
 
           @if (res.exito && res.detalles; as det) {
-            <div class="mt-4 pt-3 border-t border-emerald-900/80 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-emerald-300">
-              <div class="space-y-1">
-                <p><strong>PELÍCULA:</strong> {{ det.pelicula }}</p>
-                <p><strong>SALA:</strong> {{ det.sala }}</p>
-                <p><strong>HORARIO FUNCIÓN:</strong> {{ det.fecha | date:'dd/MM/yyyy HH:mm' }}</p>
-                <p><strong>BUTACAS VÁLIDAS:</strong> {{ det.butacasCount }} asiento(s)</p>
+            <div class="mt-4 pt-4 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-cinema-text">
+              <div class="space-y-1.5">
+                <p><span class="text-cinema-muted">Película:</span> <strong class="font-semibold">{{ det.pelicula }}</strong></p>
+                <p><span class="text-cinema-muted">Sala:</span> <strong class="font-semibold">{{ det.sala }}</strong></p>
+                <p><span class="text-cinema-muted">Horario:</span> <span class="font-mono">{{ det.fecha | date:'dd/MM/yyyy HH:mm' }}</span></p>
+                <p><span class="text-cinema-muted">Butacas:</span> <span class="font-mono font-semibold">{{ det.butacasCount }} asiento(s)</span></p>
               </div>
-              <div class="space-y-1">
-                <p><strong>CANDY BAR A ENTREGAR:</strong></p>
+              <div class="space-y-1.5">
+                <p class="text-cinema-muted">Candy Bar a entregar:</p>
                 @if (det.candyItems && det.candyItems.length > 0) {
-                  <ul class="list-disc list-inside text-amber-300">
+                  <ul class="space-y-1 text-amber-300 font-medium">
                     @for (item of det.candyItems; track $index) {
-                      <li>{{ item.cantidad }}x {{ item.nombre }}</li>
+                      <li><span class="font-mono">{{ item.cantidad }}x</span> {{ item.nombre }}</li>
                     }
                   </ul>
                 } @else {
-                  <p class="text-emerald-700 italic">Sin productos de Candy Bar</p>
+                  <p class="text-cinema-muted">Sin productos de Candy Bar</p>
                 }
               </div>
             </div>
@@ -189,44 +198,46 @@
 
     </section>
 
-    <section class="bg-black border border-emerald-900 rounded-xl p-5">
-      <div class="flex items-center justify-between mb-3 border-b border-emerald-950 pb-2 text-xs">
-        <span class="text-emerald-500 font-bold uppercase">&gt; REGISTRO DE ESCANEOS EN TURNO:</span>
-        <span class="text-emerald-700">AUDITORÍA SINCRONIZADA CON SUPABASE</span>
+    <section class="bg-cinema-surface border border-white/10 rounded-2xl p-5 sm:p-6 shadow-card">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-white/10">
+        <h2 class="font-display text-base font-bold text-cinema-text">Registro de escaneos del turno</h2>
+        <span class="text-[11px] font-mono text-cinema-muted">Sincronizado con auditoría</span>
       </div>
 
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs">
+      <div class="overflow-x-auto -mx-5 px-5 sm:mx-0 sm:px-0">
+        <table class="w-full min-w-[540px] text-left text-xs">
           <thead>
-            <tr class="text-emerald-700 border-b border-emerald-950">
-              <th class="py-2">HORA</th>
-              <th>TOKEN ESCANEADO</th>
-              <th>ESTADO</th>
-              <th>DETALLES</th>
+            <tr class="text-cinema-muted font-mono uppercase text-[10px] tracking-wider border-b border-white/10">
+              <th class="py-2.5 px-2">Hora</th>
+              <th class="px-2">Token</th>
+              <th class="px-2">Estado</th>
+              <th class="px-2">Detalle</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-emerald-950/60">
+          <tbody class="divide-y divide-white/5">
             @for (item of historial(); track item.token + item.hora) {
-              <tr class="hover:bg-emerald-950/30">
-                <td class="py-2 text-emerald-600">{{ item.hora }}</td>
-                <td class="font-bold text-emerald-300">{{ item.token }}</td>
-                <td>
+              <tr class="hover:bg-white/[0.02]">
+                <td class="py-3 px-2 font-mono text-cinema-muted whitespace-nowrap">{{ item.hora }}</td>
+                <td class="px-2 font-mono font-semibold text-cinema-text whitespace-nowrap">{{ item.token }}</td>
+                <td class="px-2 whitespace-nowrap">
                   <span
-                    class="px-1.5 py-0.5 rounded text-[10px] font-bold"
-                    [class.bg-emerald-950]="item.exito"
-                    [class.text-emerald-300]="item.exito"
-                    [class.bg-red-950]="!item.exito"
+                    class="px-2 py-0.5 rounded-full font-mono text-[10px] font-medium border"
+                    [class.bg-emerald-500/10]="item.exito"
+                    [class.border-emerald-500/25]="item.exito"
+                    [class.text-emerald-400]="item.exito"
+                    [class.bg-red-500/10]="!item.exito"
+                    [class.border-red-500/25]="!item.exito"
                     [class.text-red-400]="!item.exito"
                   >
-                    {{ item.exito ? 'AUTORIZADO' : 'RECHAZADO' }}
+                    {{ item.exito ? 'Autorizado' : 'Rechazado' }}
                   </span>
                 </td>
-                <td class="text-emerald-600 truncate max-w-xs">{{ item.mensaje }}</td>
+                <td class="px-2 text-cinema-muted truncate max-w-xs">{{ item.mensaje }}</td>
               </tr>
             } @empty {
               <tr>
-                <td colspan="4" class="py-6 text-center text-emerald-800 italic">
-                  Aún no se han escaneado códigos QR en esta sesión de portería.
+                <td colspan="4" class="py-8 text-center text-cinema-muted">
+                  Aún no se han escaneado pases QR en este turno.
                 </td>
               </tr>
             }
