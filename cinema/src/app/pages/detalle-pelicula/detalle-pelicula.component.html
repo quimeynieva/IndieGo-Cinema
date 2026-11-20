@@ -170,22 +170,70 @@
                     <span class="inline-block px-2 py-0.5 rounded bg-white/5 border border-white/10 text-cinema-text font-mono text-[10px] uppercase">
                       {{ fn.formato }} · {{ fn.idioma }}
                     </span>
-                    <p class="text-sm font-mono font-semibold text-cinema-text mt-2">
-                      {{ fn.precio_base | currency:'ARS':'symbol-narrow':'1.0-0' }}
-                    </p>
-                    <span class="text-[10px] text-cinema-muted block mt-0.5">
-                      Base estándar
-                    </span>
+                    @if (estaFuncionAgotada(fn)) {
+                      <span class="block mt-1.5 px-2 py-0.5 rounded bg-red-500/15 border border-red-500/30 font-mono text-[10px] font-semibold uppercase text-red-400 w-fit ml-auto">
+                        Agotada
+                      </span>
+                    } @else {
+                      <p class="text-sm font-mono font-semibold text-cinema-text mt-2">
+                        {{ fn.precio_base | currency:'ARS':'symbol-narrow':'1.0-0' }}
+                      </p>
+                      @if (obtenerDisponibles(fn); as disp) {
+                        <span class="text-[10px] font-mono text-emerald-400 block mt-0.5">
+                          {{ disp }} disponibles
+                        </span>
+                      } @else {
+                        <span class="text-[10px] text-cinema-muted block mt-0.5">
+                          Base estándar
+                        </span>
+                      }
+                    }
                   </div>
                 </div>
 
-                <a
-                  [routerLink]="['/funcion', fn.id, 'butacas']"
-                  class="w-full py-2.5 rounded-md bg-cinema-elevated group-hover:bg-cinema-accent text-cinema-text group-hover:text-white text-xs font-semibold border border-white/10 group-hover:border-cinema-accent transition-colors flex items-center justify-center gap-1.5 cursor-pointer text-center"
-                >
-                  <span>Elegir butacas</span>
-                  <span aria-hidden="true">→</span>
-                </a>
+                @if (estaFuncionAgotada(fn)) {
+                  @if (obtenerMiEsperaEnFuncion(fn.id); as miEspera) {
+                    @if (miEspera.estado === 'notificado') {
+                      <a
+                        [routerLink]="['/funcion', fn.id, 'butacas']"
+                        class="w-full py-2.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer text-center"
+                      >
+                        <span>¡Es tu turno! Ir a comprar</span>
+                        <span aria-hidden="true">→</span>
+                      </a>
+                    } @else {
+                      <a
+                        routerLink="/perfil"
+                        class="w-full py-2.5 rounded-md bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-semibold border border-amber-500/30 transition-colors flex items-center justify-center gap-1.5 text-center"
+                      >
+                        <span>En lista de espera · Posición #{{ miEspera.posicion }}</span>
+                      </a>
+                    }
+                  } @else {
+                    <button
+                      type="button"
+                      [disabled]="anotandoFuncionId() === fn.id"
+                      (click)="anotarseEnListaEspera(fn)"
+                      class="w-full py-2.5 rounded-md bg-cinema-accent hover:bg-cinema-accentHover disabled:opacity-50 text-white text-xs font-semibold shadow-accent transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      @if (anotandoFuncionId() === fn.id) {
+                        <span>Anotando...</span>
+                      } @else if (authServicio.estaAutenticado()) {
+                        <span>Anotarme en lista de espera</span>
+                      } @else {
+                        <span>Iniciar sesión para lista de espera</span>
+                      }
+                    </button>
+                  }
+                } @else {
+                  <a
+                    [routerLink]="['/funcion', fn.id, 'butacas']"
+                    class="w-full py-2.5 rounded-md bg-cinema-elevated group-hover:bg-cinema-accent text-cinema-text group-hover:text-white text-xs font-semibold border border-white/10 group-hover:border-cinema-accent transition-colors flex items-center justify-center gap-1.5 cursor-pointer text-center"
+                  >
+                    <span>Elegir butacas</span>
+                    <span aria-hidden="true">→</span>
+                  </a>
+                }
               </div>
             }
           </div>

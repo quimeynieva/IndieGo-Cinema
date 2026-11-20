@@ -395,7 +395,9 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
             <div>
               <h4 class="font-display text-base font-bold text-cinema-text">Funciones programadas</h4>
-              <p class="text-xs text-cinema-muted mt-0.5">Solo se habilita la cancelación técnica cuando tienen 0 entradas vendidas.</p>
+              <p class="text-xs text-cinema-muted mt-0.5">
+                La cancelación atómica acredita automáticamente el saldo a los clientes, libera butacas y ofrece reubicación.
+              </p>
             </div>
             <button
               type="button"
@@ -408,7 +410,7 @@
           </div>
 
           <div class="overflow-x-auto -mx-5 px-5 sm:mx-0 sm:px-0">
-            <table class="w-full min-w-[700px] text-left text-xs">
+            <table class="w-full min-w-[820px] text-left text-xs">
               <thead>
                 <tr class="text-cinema-muted font-mono uppercase text-[10px] tracking-wider border-b border-white/10">
                   <th class="py-3 w-10 text-center">
@@ -422,8 +424,9 @@
                   <th class="px-3">Película</th>
                   <th class="px-3">Sala</th>
                   <th class="px-3">Fecha y horario</th>
-                  <th class="px-3">Formato</th>
                   <th class="px-3">Entradas</th>
+                  <th class="px-3">Lista de espera</th>
+                  <th class="px-3">Estado</th>
                   <th class="px-3">Acción</th>
                 </tr>
               </thead>
@@ -438,10 +441,12 @@
                         class="accent-cinema-accent cursor-pointer"
                       />
                     </td>
-                    <td class="py-3 px-3 font-medium text-cinema-text">{{ fn.movie?.titulo || 'Película' }}</td>
+                    <td class="py-3 px-3">
+                      <span class="font-medium text-cinema-text block">{{ fn.movie?.titulo || 'Película' }}</span>
+                      <span class="font-mono text-[10px] text-cinema-muted">{{ fn.formato }} · {{ fn.idioma }}</span>
+                    </td>
                     <td class="px-3 text-cinema-muted whitespace-nowrap">{{ fn.sala?.nombre || 'Sala' }}</td>
                     <td class="px-3 font-mono text-cinema-text whitespace-nowrap">{{ fn.fecha_hora_inicio | date:'dd/MM/yyyy HH:mm' }}</td>
-                    <td class="px-3 font-mono text-cinema-muted whitespace-nowrap">{{ fn.formato }} · {{ fn.idioma }}</td>
                     <td class="px-3 whitespace-nowrap">
                       <span
                         class="px-2 py-0.5 rounded-full font-mono text-[10px] font-medium border"
@@ -456,24 +461,48 @@
                       </span>
                     </td>
                     <td class="px-3 whitespace-nowrap">
-                      @if (fn.ticketsVendidos === 0) {
+                      <span
+                        class="px-2 py-0.5 rounded-full font-mono text-[10px] font-medium border"
+                        [class.bg-amber-500/10]="fn.enListaEspera > 0"
+                        [class.border-amber-500/30]="fn.enListaEspera > 0"
+                        [class.text-amber-300]="fn.enListaEspera > 0"
+                        [class.bg-white/5]="fn.enListaEspera === 0"
+                        [class.border-white/10]="fn.enListaEspera === 0"
+                        [class.text-zinc-500]="fn.enListaEspera === 0"
+                      >
+                        {{ fn.enListaEspera }} en espera
+                      </span>
+                    </td>
+                    <td class="px-3 whitespace-nowrap">
+                      @if (fn.estado === 'cancelada') {
+                        <span class="px-2 py-0.5 rounded-full bg-red-500/10 border border-red-500/25 font-mono text-[10px] font-semibold text-red-400 uppercase">
+                          Cancelada
+                        </span>
+                      } @else {
+                        <span class="px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 font-mono text-[10px] font-semibold text-emerald-400 uppercase">
+                          Activa
+                        </span>
+                      }
+                    </td>
+                    <td class="px-3 whitespace-nowrap">
+                      @if (fn.estado !== 'cancelada') {
                         <button
                           type="button"
-                          (click)="cancelarFuncion(fn.id)"
+                          (click)="abrirModalCancelacionAtomica(fn)"
                           class="px-3 py-1.5 rounded-md bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/25 text-[11px] font-semibold transition-colors cursor-pointer"
                         >
                           Cancelar función
                         </button>
                       } @else {
-                        <span class="text-[11px] text-zinc-500 block">
-                          Con entradas emitidas
+                        <span class="text-[11px] text-zinc-500 block max-w-[160px] truncate" [title]="fn.motivo_cancelacion || ''">
+                          {{ fn.motivo_cancelacion || 'Cancelada por sala' }}
                         </span>
                       }
                     </td>
                   </tr>
                 } @empty {
                   <tr>
-                    <td colspan="7" class="py-8 text-center text-cinema-muted">
+                    <td colspan="8" class="py-8 text-center text-cinema-muted">
                       No hay funciones programadas actualmente.
                     </td>
                   </tr>
@@ -1457,6 +1486,77 @@
     }
 
   </main>
+
+  @if (modalCancelarAtomica(); as fnCancel) {
+    <div
+      class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+      (click)="cerrarModalCancelacionAtomica()"
+    >
+      <div
+        class="bg-cinema-surface border border-red-500/30 rounded-2xl p-6 max-w-lg w-full shadow-elevated space-y-5"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="border-b border-white/10 pb-3.5 space-y-1">
+          <span class="text-[11px] font-mono uppercase text-red-400 tracking-wider block">
+            Transacción atómica · Todo o nada
+          </span>
+          <h3 class="font-display text-lg font-bold text-cinema-text">
+            Cancelar función: {{ fnCancel.movie?.titulo || 'Proyección' }}
+          </h3>
+          <p class="text-xs font-mono text-cinema-muted">
+            {{ fnCancel.sala?.nombre || 'Sala' }} · {{ fnCancel.fecha_hora_inicio | date:'dd/MM/yyyy HH:mm' }} hs
+          </p>
+        </div>
+
+        <div class="bg-cinema-bg border border-white/10 rounded-xl p-4 text-xs text-cinema-muted space-y-1.5 leading-relaxed">
+          <p class="text-cinema-text font-semibold">Impacto de la cancelación:</p>
+          <p>• Entradas activas a reintegrar automáticamente: <strong class="font-mono text-cinema-text">{{ fnCancel.ticketsVendidos }}</strong></p>
+          <p>• Personas en lista de espera a notificar: <strong class="font-mono text-cinema-text">{{ fnCancel.enListaEspera }}</strong></p>
+          <p>• El monto total (entradas + Candy Bar) se acredita en <code class="font-mono text-emerald-400">saldo_credito</code> y se ofrece reubicación en otra función de la misma película.</p>
+        </div>
+
+        <form [formGroup]="formCancelacionAtomica" (ngSubmit)="confirmarCancelacionAtomica()" class="space-y-4" novalidate>
+          <div>
+            <label for="motivo-cancelacion" class="block text-xs font-medium text-cinema-muted mb-1.5">
+              Motivo técnico de la cancelación
+            </label>
+            <input
+              id="motivo-cancelacion"
+              type="text"
+              formControlName="motivo"
+              maxlength="200"
+              placeholder="Ej: Falla técnica en proyector digital"
+              class="w-full bg-cinema-bg text-xs px-3.5 py-2.5 rounded-lg border text-cinema-text focus:outline-none placeholder-zinc-500"
+              [class.border-red-500]="esCampoInvalido(formCancelacionAtomica, 'motivo')"
+              [class.border-white/10]="!esCampoInvalido(formCancelacionAtomica, 'motivo')"
+              [class.focus:border-cinema-accent]="!esCampoInvalido(formCancelacionAtomica, 'motivo')"
+            />
+            @if (esCampoInvalido(formCancelacionAtomica, 'motivo')) {
+              <small class="text-xs text-red-400 mt-1 block">{{ obtenerError(formCancelacionAtomica, 'motivo') }}</small>
+            }
+          </div>
+
+          <div class="flex items-center justify-end gap-3 pt-1">
+            <button
+              type="button"
+              [disabled]="procesandoCancelacionAtomica()"
+              (click)="cerrarModalCancelacionAtomica()"
+              class="px-4 py-2 rounded-md bg-cinema-elevated hover:bg-white/10 text-cinema-text text-xs font-medium border border-white/10 cursor-pointer transition-colors"
+            >
+              Volver
+            </button>
+            <button
+              type="submit"
+              [disabled]="procesandoCancelacionAtomica()"
+              class="px-5 py-2 rounded-md bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-colors"
+            >
+              {{ procesandoCancelacionAtomica() ? 'Ejecutando cancelación...' : 'Confirmar cancelación atómica' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
 
   @if (modalConfirmacion(); as modal) {
     <div class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">

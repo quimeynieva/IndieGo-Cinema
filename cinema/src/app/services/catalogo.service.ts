@@ -192,7 +192,9 @@ export class CatalogoService {
 
       if (!resPelis.error && resPelis.data && resPelis.data.length > 0) {
         listaPeliculas = resPelis.data as Pelicula[];
-        listaFunciones = (!resFunciones.error && resFunciones.data ? resFunciones.data : []) as FuncionCine[];
+        listaFunciones = ((!resFunciones.error && resFunciones.data ? resFunciones.data : []) as FuncionCine[]).filter(
+          (f) => f.estado !== 'cancelada'
+        );
       } else {
         listaPeliculas = this.peliculasFallback;
         listaFunciones = this.generarTodasLasFuncionesFallback();
@@ -321,6 +323,7 @@ export class CatalogoService {
 
       if (!error && data && data.length > 0) {
         return (data as FuncionCine[]).filter((f) => {
+          if (f.estado === 'cancelada') return false;
           const d = diferenciaDiasDesdeReferencia(f.fecha_hora_inicio);
           return d >= 0;
         });
@@ -351,6 +354,8 @@ export class CatalogoService {
           is_preventa: Boolean(data.is_preventa),
           formato: (data.formato as FormatoProyeccion) || '2D',
           idioma: (data.idioma as IdiomaProyeccion) || 'Subtitulada',
+          estado: data.estado === 'cancelada' ? 'cancelada' : 'activa',
+          motivo_cancelacion: data.motivo_cancelacion ? String(data.motivo_cancelacion) : null,
           sala: data.sala || { id: String(data.sala_id), nombre: 'Sala Principal', capacidad_total: 518 }
         };
         const peli: Pelicula | null = data.movie ? (data.movie as Pelicula) : null;

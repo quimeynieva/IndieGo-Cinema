@@ -1,9 +1,10 @@
 import { Injectable, inject, signal, WritableSignal } from '@angular/core';
 import { SupabaseService } from './supabase.service';
 import { CatalogoService } from './catalogo.service';
+import { ListaEsperaService } from './lista-espera.service';
 import { LogAuditoria, ReporteMetricas, UsuarioAdminListado } from '../models/admin.model';
 import { Pelicula } from '../models/pelicula.model';
-import { FuncionCine, SalaCine, FormatoProyeccion, IdiomaProyeccion } from '../models/funcion.model';
+import { FuncionCine, SalaCine, FormatoProyeccion, IdiomaProyeccion, ResultadoCancelacionAtomica } from '../models/funcion.model';
 import { ProductoCandy, CuponDescuento } from '../models/candy.model';
 import { PermisoAdmin, RolPersonalizado, RolUsuario } from '../models/usuario.model';
 
@@ -15,6 +16,7 @@ const ROLES_LOCAL_KEY = 'indiego_roles_personalizados_local';
 export class AdminService {
   private readonly supabaseServicio = inject(SupabaseService);
   private readonly catalogoServicio = inject(CatalogoService, { optional: true });
+  private readonly listaEsperaServicio = inject(ListaEsperaService);
   private readonly funcionesCanceladasLocal = new Set<string>();
 
   readonly auditLogs: WritableSignal<LogAuditoria[]> = signal<LogAuditoria[]>([]);
@@ -385,7 +387,8 @@ export class AdminService {
     };
   }
 
-  async obtenerFuncionesProgramadas(): Promise<(FuncionCine & { ticketsVendidos: number; movie?: Pelicula; sala?: SalaCine })[]> {
+  async obtenerFuncionesProgramadas(): Promise<(FuncionCine & { ticketsVendidos: number; enListaEspera: number; movie?: Pelicula; sala?: SalaCine })[]> {
+    const conteoEspera = await this.listaEsperaServicio.obtenerConteoEsperaPorFunciones();
     try {
       let funciones: any[] = [];
       const res = await this.supabaseServicio.cliente
@@ -443,11 +446,14 @@ export class AdminService {
             const movie = f.movie || peliculasMap.get(f.movie_id) || undefined;
             const sala = f.sala || salasMap.get(f.sala_id) || undefined;
             const ticketsVendidos = conteoTickets.get(f.id) || 0;
+            const enListaEspera = conteoEspera.get(f.id) || 0;
             return {
               ...f,
+              estado: f.estado === 'cancelada' ? 'cancelada' : 'activa',
               movie,
               sala,
-              ticketsVendidos
+              ticketsVendidos,
+              enListaEspera
             };
           });
       }
@@ -460,14 +466,17 @@ export class AdminService {
           .map((f) => {
             const movie = fallbackPeliculas.find((p) => p.id === f.movie_id);
             const ticketsVendidos = conteoTickets.get(f.id) || 0;
+            const enListaEspera = conteoEspera.get(f.id) || 0;
             return {
               ...f,
+              estado: f.estado || 'activa',
               movie: f.movie || movie,
-              ticketsVendidos
+              ticketsVendidos,
+              enListaEspera
             };
           });
       }
-    } catch (err) {
+    } catch {
       if (this.catalogoServicio) {
         const fallbackFunciones = this.catalogoServicio.generarTodasLasFuncionesFallback();
         const fallbackPeliculas = this.catalogoServicio.todasLasPeliculas();
@@ -477,13 +486,59 @@ export class AdminService {
             const movie = fallbackPeliculas.find((p) => p.id === f.movie_id);
             return {
               ...f,
+              estado: f.estado || 'activa',
               movie: f.movie || movie,
-              ticketsVendidos: 0
+              ticketsVendidos: 0,
+              enListaEspera: conteoEspera.get(f.id) || 0
             };
           });
       }
     }
     return [];
+  }
+
+  async cancelarFuncionAtomica(
+    funcionId: string,
+    motivo: string = 'Falla técnica en sala'
+  ): Promise<ResultadoCancelacionAtomica> {
+    const motivoLimpio = motivo.trim() || 'Falla técnica en sala';
+    try {
+      const { data, error } = await this.supabaseServicio.cliente.rpc('cancelar_funcion_atomica', {
+        p_function_id: funcionId,
+        p_motivo: motivoLimpio
+      });
+
+      if (error) {
+        return {
+          exito: false,
+          tickets_afectados: 0,
+          credito_total_acreditado: 0,
+          usuarios_notificados: 0,
+          espera_cancelados: 0,
+          error: error.message
+        };
+      }
+
+      const res = (data || {}) as Record<string, unknown>;
+      await this.cargarAuditLogs();
+
+      return {
+        exito: Boolean(res['exito'] ?? true),
+        tickets_afectados: Number(res['tickets_afectados'] ?? 0),
+        credito_total_acreditado: Number(res['credito_total_acreditado'] ?? 0),
+        usuarios_notificados: Number(res['usuarios_notificados'] ?? 0),
+        espera_cancelados: Number(res['espera_cancelados'] ?? 0)
+      };
+    } catch (err) {
+      return {
+        exito: false,
+        tickets_afectados: 0,
+        credito_total_acreditado: 0,
+        usuarios_notificados: 0,
+        espera_cancelados: 0,
+        error: String(err)
+      };
+    }
   }
 
   async cancelarFuncion(funcionId: string, adminId: string | null = null): Promise<{ exito: boolean; error?: string }> {

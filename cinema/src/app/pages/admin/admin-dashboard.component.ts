@@ -82,7 +82,13 @@ export class AdminDashboardComponent implements OnInit {
 
   readonly horariosPredeterminados = ['14:00', '16:30', '18:00', '19:30', '21:00', '22:30', '23:45'];
   readonly colisionHorariaMensaje = signal<string | null>(null);
-  readonly funcionesProgramadas = signal<(FuncionCine & { ticketsVendidos: number; movie?: Pelicula; sala?: SalaCine })[]>([]);
+  readonly funcionesProgramadas = signal<(FuncionCine & { ticketsVendidos: number; enListaEspera: number; movie?: Pelicula; sala?: SalaCine })[]>([]);
+  readonly modalCancelarAtomica = signal<(FuncionCine & { ticketsVendidos: number; enListaEspera: number; movie?: Pelicula; sala?: SalaCine }) | null>(null);
+  readonly procesandoCancelacionAtomica = signal<boolean>(false);
+
+  readonly formCancelacionAtomica = this.fb.nonNullable.group({
+    motivo: ['Falla técnica en sala', [textoRequeridoTrimValidator(), Validators.minLength(5), Validators.maxLength(200)]]
+  });
 
   readonly seleccionLogs = signal<Set<string>>(new Set());
   readonly seleccionFunciones = signal<Set<string>>(new Set());
@@ -267,7 +273,51 @@ export class AdminDashboardComponent implements OnInit {
 
   async cargarFuncionesProgramadas(): Promise<void> {
     const lista = await this.adminServicio.obtenerFuncionesProgramadas();
-    this.funcionesProgramadas.set(lista as (FuncionCine & { ticketsVendidos: number; movie?: Pelicula; sala?: SalaCine })[]);
+    this.funcionesProgramadas.set(lista);
+  }
+
+  abrirModalCancelacionAtomica(
+    fn: FuncionCine & { ticketsVendidos: number; enListaEspera: number; movie?: Pelicula; sala?: SalaCine }
+  ): void {
+    this.formCancelacionAtomica.reset({ motivo: 'Falla técnica en sala' });
+    this.modalCancelarAtomica.set(fn);
+  }
+
+  cerrarModalCancelacionAtomica(): void {
+    if (this.procesandoCancelacionAtomica()) return;
+    this.modalCancelarAtomica.set(null);
+  }
+
+  async confirmarCancelacionAtomica(): Promise<void> {
+    const fn = this.modalCancelarAtomica();
+    if (!fn) return;
+
+    const motivoLimpio = this.formCancelacionAtomica.controls.motivo.value.trim();
+    this.formCancelacionAtomica.controls.motivo.setValue(motivoLimpio);
+
+    if (this.formCancelacionAtomica.invalid) {
+      this.formCancelacionAtomica.markAllAsTouched();
+      this.toastServicio.error('Ingresa un motivo técnico de al menos 5 caracteres.');
+      return;
+    }
+
+    this.procesandoCancelacionAtomica.set(true);
+    const res = await this.adminServicio.cancelarFuncionAtomica(fn.id, motivoLimpio);
+    this.procesandoCancelacionAtomica.set(false);
+
+    if (res.exito) {
+      this.modalCancelarAtomica.set(null);
+      const montoTexto = `$${Math.round(res.credito_total_acreditado).toLocaleString('es-AR')}`;
+      this.toastServicio.exito(
+        `Función cancelada atómicamente: ${res.usuarios_notificados} cliente(s) acreditado(s), ${res.tickets_afectados} entrada(s) liberada(s) y ${montoTexto} devueltos a crédito.`
+      );
+      await Promise.all([
+        this.cargarFuncionesProgramadas(),
+        this.catalogoServicio.cargarCatalogo()
+      ]);
+    } else {
+      this.toastServicio.error(res.error || 'Error al ejecutar la cancelación atómica de la función.');
+    }
   }
 
   async cargarCupones(): Promise<void> {

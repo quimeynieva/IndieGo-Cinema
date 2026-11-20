@@ -69,8 +69,16 @@ CREATE TABLE IF NOT EXISTS public.functions (
     is_preventa BOOLEAN NOT NULL DEFAULT false,
     formato TEXT DEFAULT '2D' CHECK (formato IN ('2D', '3D', '4D', '5D')),
     idioma TEXT DEFAULT 'Castellano' CHECK (idioma IN ('Castellano', 'Subtitulada')),
+    estado TEXT NOT NULL DEFAULT 'activa' CHECK (estado IN ('activa', 'cancelada')),
+    motivo_cancelacion TEXT,
     created_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL
 );
+
+ALTER TABLE public.functions
+    ADD COLUMN IF NOT EXISTS estado TEXT NOT NULL DEFAULT 'activa' CHECK (estado IN ('activa', 'cancelada'));
+
+ALTER TABLE public.functions
+    ADD COLUMN IF NOT EXISTS motivo_cancelacion TEXT;
 
 -- ------------------------------------------------------------------------------
 -- 5. TABLA: seats
@@ -206,6 +214,42 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_propuestas_unica_pendiente_por_usuario
     ON public.propuestas_peliculas (user_id)
     WHERE (estado = 'pendiente');
 
+-- ------------------------------------------------------------------------------
+-- 14. TABLA: lista_espera
+-- Cola de espera para funciones agotadas con turnos de 15 minutos
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.lista_espera (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    function_id UUID NOT NULL REFERENCES public.functions(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES public.users_profiles(id) ON DELETE CASCADE,
+    estado TEXT NOT NULL DEFAULT 'esperando' CHECK (estado IN ('esperando', 'notificado', 'completado', 'expirado', 'cancelado')),
+    notificado_en TIMESTAMPTZ,
+    expira_en TIMESTAMPTZ,
+    created_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_lista_espera_unica_activa_por_funcion
+    ON public.lista_espera (function_id, user_id)
+    WHERE (estado IN ('esperando', 'notificado'));
+
+-- ------------------------------------------------------------------------------
+-- 15. TABLA: notificaciones_usuario
+-- Notificaciones persistentes y en tiempo real para lista de espera y cancelaciones
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.notificaciones_usuario (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES public.users_profiles(id) ON DELETE CASCADE,
+    tipo TEXT NOT NULL DEFAULT 'general' CHECK (tipo IN ('lista_espera', 'funcion_cancelada', 'general')),
+    titulo TEXT NOT NULL,
+    mensaje TEXT NOT NULL,
+    leida BOOLEAN NOT NULL DEFAULT false,
+    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_notificaciones_usuario_user_fecha
+    ON public.notificaciones_usuario (user_id, created_at DESC);
+
 -- ==============================================================================
 -- FUNCIONES AUXILIARES & TRIGGERS
 -- ==============================================================================
@@ -312,6 +356,8 @@ ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.movie_alerts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.roles_personalizados ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.propuestas_peliculas ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.lista_espera ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.notificaciones_usuario ENABLE ROW LEVEL SECURITY;
 
 -- 1. SALAS
 CREATE POLICY "Lectura pública de salas" ON public.salas
@@ -444,11 +490,396 @@ CREATE POLICY "Admins con permiso propuestas pueden actualizar estado" ON public
 CREATE POLICY "Admins con permiso propuestas pueden eliminar propuestas" ON public.propuestas_peliculas
   FOR DELETE USING (public.user_has_admin_permission('propuestas'));
 
+-- 14. LISTA_ESPERA
+CREATE POLICY "Usuarios leen su lista de espera y admins con permiso funciones leen todas" ON public.lista_espera
+  FOR SELECT USING (
+    auth.uid() = user_id
+    OR public.user_has_admin_permission('funciones')
+  );
+
+CREATE POLICY "Usuarios autenticados pueden anotarse en lista de espera" ON public.lista_espera
+  FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "Usuarios actualizan su registro de lista de espera o admin funciones" ON public.lista_espera
+  FOR UPDATE USING (
+    auth.uid() = user_id
+    OR public.user_has_admin_permission('funciones')
+  );
+
+-- 15. NOTIFICACIONES_USUARIO
+CREATE POLICY "Usuarios leen sus propias notificaciones" ON public.notificaciones_usuario
+  FOR SELECT USING (auth.uid() = user_id);
+
+CREATE POLICY "Usuarios marcan como leidas sus notificaciones" ON public.notificaciones_usuario
+  FOR UPDATE USING (auth.uid() = user_id)
+  WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "Insercion de notificaciones para usuarios o sistema" ON public.notificaciones_usuario
+  FOR INSERT WITH CHECK (auth.uid() = user_id OR public.user_has_any_admin_permission());
+
+-- ==============================================================================
+-- FUNCIONES RPC: DISPONIBILIDAD, LISTA DE ESPERA (15 MIN) Y CANCELACIÓN ATÓMICA
+-- ==============================================================================
+
+CREATE OR REPLACE FUNCTION public.obtener_disponibilidad_funciones(p_function_ids UUID[])
+RETURNS TABLE (
+    function_id UUID,
+    capacidad_total INTEGER,
+    ocupadas INTEGER,
+    disponibles INTEGER,
+    en_lista_espera INTEGER
+) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT
+        f.id AS function_id,
+        COALESCE(NULLIF((SELECT COUNT(*)::INTEGER FROM public.seats s WHERE s.sala_id = f.sala_id), 0), sa.capacidad_total, 518) AS capacidad_total,
+        (SELECT COUNT(*)::INTEGER FROM public.tickets t WHERE t.function_id = f.id AND t.status IN ('bloqueada', 'activa', 'validada')) AS ocupadas,
+        GREATEST(
+            0,
+            COALESCE(NULLIF((SELECT COUNT(*)::INTEGER FROM public.seats s WHERE s.sala_id = f.sala_id), 0), sa.capacidad_total, 518)
+            - (SELECT COUNT(*)::INTEGER FROM public.tickets t WHERE t.function_id = f.id AND t.status IN ('bloqueada', 'activa', 'validada'))
+        ) AS disponibles,
+        (SELECT COUNT(*)::INTEGER FROM public.lista_espera le WHERE le.function_id = f.id AND le.estado IN ('esperando', 'notificado')) AS en_lista_espera
+    FROM public.functions f
+    LEFT JOIN public.salas sa ON sa.id = f.sala_id
+    WHERE f.id = ANY(p_function_ids);
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.obtener_mi_lista_espera()
+RETURNS JSONB AS $$
+DECLARE
+    v_uid UUID := auth.uid();
+    v_res JSONB;
+BEGIN
+    IF v_uid IS NULL THEN
+        RETURN '[]'::jsonb;
+    END IF;
+
+    UPDATE public.lista_espera
+    SET estado = 'expirado'
+    WHERE estado = 'notificado'
+      AND expira_en IS NOT NULL
+      AND expira_en < now();
+
+    SELECT COALESCE(jsonb_agg(row_to_json(q)), '[]'::jsonb)
+    INTO v_res
+    FROM (
+        SELECT
+            le.id,
+            le.function_id,
+            le.user_id,
+            le.estado,
+            le.notificado_en,
+            le.expira_en,
+            le.created_at,
+            (
+                SELECT COUNT(*)::INTEGER + 1
+                FROM public.lista_espera le2
+                WHERE le2.function_id = le.function_id
+                  AND le2.estado IN ('esperando', 'notificado')
+                  AND (
+                    (le2.estado = 'notificado' AND le.estado = 'esperando')
+                    OR (le2.estado = le.estado AND le2.created_at < le.created_at)
+                  )
+            ) AS posicion,
+            f.fecha_hora_inicio AS funcion_inicio,
+            f.formato,
+            f.idioma,
+            f.movie_id AS pelicula_id,
+            m.titulo AS pelicula_titulo,
+            sa.nombre AS sala_nombre
+        FROM public.lista_espera le
+        JOIN public.functions f ON f.id = le.function_id
+        LEFT JOIN public.movies m ON m.id = f.movie_id
+        LEFT JOIN public.salas sa ON sa.id = f.sala_id
+        WHERE le.user_id = v_uid
+          AND le.estado IN ('esperando', 'notificado')
+          AND f.estado = 'activa'
+        ORDER BY
+            CASE WHEN le.estado = 'notificado' THEN 0 ELSE 1 END,
+            le.created_at ASC
+    ) q;
+
+    RETURN v_res;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.procesar_lista_espera(p_function_id UUID)
+RETURNS JSONB AS $$
+DECLARE
+    v_funcion RECORD;
+    v_capacidad INTEGER;
+    v_ocupadas INTEGER;
+    v_disponibles INTEGER;
+    v_notificados_vigentes INTEGER;
+    v_siguiente RECORD;
+    v_expira TIMESTAMPTZ;
+    v_movie_titulo TEXT;
+BEGIN
+    UPDATE public.lista_espera
+    SET estado = 'expirado'
+    WHERE function_id = p_function_id
+      AND estado = 'notificado'
+      AND expira_en IS NOT NULL
+      AND expira_en < now();
+
+    SELECT f.id, f.movie_id, f.sala_id, f.estado, m.titulo AS movie_titulo
+    INTO v_funcion
+    FROM public.functions f
+    LEFT JOIN public.movies m ON m.id = f.movie_id
+    WHERE f.id = p_function_id;
+
+    IF NOT FOUND OR v_funcion.estado <> 'activa' THEN
+        RETURN jsonb_build_object('notificado', false, 'motivo', 'funcion_no_activa');
+    END IF;
+
+    SELECT COALESCE(NULLIF(COUNT(*)::INTEGER, 0), (SELECT capacidad_total FROM public.salas WHERE id = v_funcion.sala_id), 518)
+    INTO v_capacidad
+    FROM public.seats
+    WHERE sala_id = v_funcion.sala_id;
+
+    SELECT COUNT(*)::INTEGER
+    INTO v_ocupadas
+    FROM public.tickets
+    WHERE function_id = p_function_id
+      AND status IN ('bloqueada', 'activa', 'validada');
+
+    v_disponibles := GREATEST(0, v_capacidad - v_ocupadas);
+
+    IF v_disponibles <= 0 THEN
+        RETURN jsonb_build_object('notificado', false, 'motivo', 'sin_disponibilidad', 'disponibles', 0);
+    END IF;
+
+    SELECT COUNT(*)::INTEGER
+    INTO v_notificados_vigentes
+    FROM public.lista_espera
+    WHERE function_id = p_function_id
+      AND estado = 'notificado'
+      AND (expira_en IS NULL OR expira_en >= now());
+
+    IF v_notificados_vigentes > 0 THEN
+        RETURN jsonb_build_object('notificado', false, 'motivo', 'turno_vigente', 'disponibles', v_disponibles);
+    END IF;
+
+    SELECT id, user_id
+    INTO v_siguiente
+    FROM public.lista_espera
+    WHERE function_id = p_function_id
+      AND estado = 'esperando'
+    ORDER BY created_at ASC
+    LIMIT 1
+    FOR UPDATE SKIP LOCKED;
+
+    IF NOT FOUND THEN
+        RETURN jsonb_build_object('notificado', false, 'motivo', 'cola_vacia', 'disponibles', v_disponibles);
+    END IF;
+
+    v_expira := now() + interval '15 minutes';
+    v_movie_titulo := COALESCE(v_funcion.movie_titulo, 'la función solicitada');
+
+    UPDATE public.lista_espera
+    SET estado = 'notificado',
+        notificado_en = now(),
+        expira_en = v_expira
+    WHERE id = v_siguiente.id;
+
+    INSERT INTO public.notificaciones_usuario (user_id, tipo, titulo, mensaje, metadata)
+    VALUES (
+        v_siguiente.user_id,
+        'lista_espera',
+        '¡Se liberó un lugar en la función!',
+        'Es tu turno para comprar entradas de "' || v_movie_titulo || '". Tenés 15 minutos antes de que el lugar pase al siguiente en la fila.',
+        jsonb_build_object(
+            'function_id', p_function_id,
+            'movie_id', v_funcion.movie_id,
+            'movie_titulo', v_movie_titulo,
+            'expira_en', v_expira,
+            'lista_espera_id', v_siguiente.id
+        )
+    );
+
+    RETURN jsonb_build_object(
+        'notificado', true,
+        'user_id', v_siguiente.user_id,
+        'expira_en', v_expira,
+        'disponibles', v_disponibles
+    );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.cancelar_funcion_atomica(
+    p_function_id UUID,
+    p_motivo TEXT DEFAULT 'Falla técnica en sala'
+)
+RETURNS JSONB AS $$
+DECLARE
+    v_admin_id UUID := auth.uid();
+    v_motivo TEXT := COALESCE(NULLIF(trim(p_motivo), ''), 'Falla técnica en sala');
+    v_funcion RECORD;
+    v_cliente RECORD;
+    v_espera RECORD;
+    v_tickets_afectados INTEGER := 0;
+    v_credito_total NUMERIC(12, 2) := 0;
+    v_usuarios_notificados INTEGER := 0;
+    v_espera_cancelados INTEGER := 0;
+    v_movie_titulo TEXT;
+BEGIN
+    IF v_admin_id IS NULL OR NOT public.user_has_admin_permission('funciones') THEN
+        RAISE EXCEPTION 'Permiso denegado: se requiere el permiso "funciones" para cancelar funciones.';
+    END IF;
+
+    SELECT f.id, f.movie_id, f.sala_id, f.estado, f.fecha_hora_inicio, m.titulo AS movie_titulo
+    INTO v_funcion
+    FROM public.functions f
+    LEFT JOIN public.movies m ON m.id = f.movie_id
+    WHERE f.id = p_function_id
+    FOR UPDATE OF f;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'La función indicada no existe.';
+    END IF;
+
+    IF v_funcion.estado <> 'activa' THEN
+        RAISE EXCEPTION 'La función ya se encuentra cancelada.';
+    END IF;
+
+    v_movie_titulo := COALESCE(v_funcion.movie_titulo, 'Película en cartelera');
+
+    UPDATE public.functions
+    SET estado = 'cancelada',
+        motivo_cancelacion = v_motivo
+    WHERE id = p_function_id;
+
+    SELECT COUNT(*)::INTEGER
+    INTO v_tickets_afectados
+    FROM public.tickets
+    WHERE function_id = p_function_id
+      AND status IN ('activa', 'bloqueada', 'validada');
+
+    FOR v_cliente IN
+        WITH por_orden AS (
+            SELECT
+                t.user_profile_id,
+                t.qr_token,
+                SUM(COALESCE(t.precio_pagado, 0)) AS total_butacas,
+                COALESCE(
+                    (
+                        SELECT SUM(COALESCE((elem->>'subtotal')::NUMERIC, 0))
+                        FROM jsonb_array_elements(
+                            CASE
+                                WHEN jsonb_typeof((ARRAY_AGG(t.candy_items))[1]) = 'array'
+                                THEN (ARRAY_AGG(t.candy_items))[1]
+                                ELSE '[]'::jsonb
+                            END
+                        ) AS elem
+                    ),
+                    0
+                ) AS total_candy
+            FROM public.tickets t
+            WHERE t.function_id = p_function_id
+              AND t.status IN ('activa', 'bloqueada', 'validada')
+              AND t.user_profile_id IS NOT NULL
+            GROUP BY t.user_profile_id, t.qr_token
+        )
+        SELECT
+            user_profile_id,
+            SUM(total_butacas + total_candy)::NUMERIC(12, 2) AS monto_total
+        FROM por_orden
+        GROUP BY user_profile_id
+    LOOP
+        UPDATE public.users_profiles
+        SET saldo_credito = COALESCE(saldo_credito, 0) + v_cliente.monto_total,
+            updated_at = now()
+        WHERE id = v_cliente.user_profile_id;
+
+        INSERT INTO public.notificaciones_usuario (user_id, tipo, titulo, mensaje, metadata)
+        VALUES (
+            v_cliente.user_profile_id,
+            'funcion_cancelada',
+            'Función cancelada: crédito acreditado',
+            'La proyección de "' || v_movie_titulo || '" fue cancelada (' || v_motivo || '). Acreditamos $' || ROUND(v_cliente.monto_total, 0)::TEXT || ' en tu saldo a favor para que puedas reubicarte en otra función.',
+            jsonb_build_object(
+                'function_id', p_function_id,
+                'movie_id', v_funcion.movie_id,
+                'movie_titulo', v_movie_titulo,
+                'monto_acreditado', v_cliente.monto_total,
+                'motivo', v_motivo
+            )
+        );
+
+        v_credito_total := v_credito_total + v_cliente.monto_total;
+        v_usuarios_notificados := v_usuarios_notificados + 1;
+    END LOOP;
+
+    UPDATE public.tickets
+    SET status = 'cancelada',
+        bloqueado_hasta = NULL
+    WHERE function_id = p_function_id
+      AND status IN ('activa', 'bloqueada', 'validada');
+
+    FOR v_espera IN
+        SELECT id, user_id
+        FROM public.lista_espera
+        WHERE function_id = p_function_id
+          AND estado IN ('esperando', 'notificado')
+        FOR UPDATE
+    LOOP
+        UPDATE public.lista_espera
+        SET estado = 'cancelado'
+        WHERE id = v_espera.id;
+
+        INSERT INTO public.notificaciones_usuario (user_id, tipo, titulo, mensaje, metadata)
+        VALUES (
+            v_espera.user_id,
+            'funcion_cancelada',
+            'Función cancelada (Lista de espera)',
+            'La proyección de "' || v_movie_titulo || '" donde estabas en lista de espera fue cancelada (' || v_motivo || '). Puedes elegir otro horario disponible.',
+            jsonb_build_object(
+                'function_id', p_function_id,
+                'movie_id', v_funcion.movie_id,
+                'movie_titulo', v_movie_titulo,
+                'monto_acreditado', 0,
+                'motivo', v_motivo
+            )
+        );
+
+        v_espera_cancelados := v_espera_cancelados + 1;
+    END LOOP;
+
+    INSERT INTO public.audit_logs (admin_id, accion, detalles, fecha_hora)
+    VALUES (
+        v_admin_id,
+        'Canceló función (atómica)',
+        jsonb_build_object(
+            'function_id', p_function_id,
+            'pelicula', v_movie_titulo,
+            'motivo', v_motivo,
+            'tickets_afectados', v_tickets_afectados,
+            'credito_total_acreditado', v_credito_total,
+            'usuarios_notificados', v_usuarios_notificados,
+            'espera_cancelados', v_espera_cancelados
+        ),
+        now()
+    );
+
+    RETURN jsonb_build_object(
+        'exito', true,
+        'tickets_afectados', v_tickets_afectados,
+        'credito_total_acreditado', v_credito_total,
+        'usuarios_notificados', v_usuarios_notificados,
+        'espera_cancelados', v_espera_cancelados
+    );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
 -- ==============================================================================
 -- REALTIME (Para concurrencia de butacas en tiempo real)
 -- ==============================================================================
 ALTER PUBLICATION supabase_realtime ADD TABLE public.tickets;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.functions;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.notificaciones_usuario;
 
 -- ==============================================================================
 -- GENERADOR AUTOMÁTICO DE LA MATRIZ DE BUTACAS SEGÚN REGLAS ESTRICTAS

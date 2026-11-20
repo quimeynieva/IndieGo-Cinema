@@ -5,6 +5,8 @@ import { AuthService } from '../../services/auth.service';
 import { SupabaseService } from '../../services/supabase.service';
 import { CandyCarritoService } from '../../services/candy-carrito.service';
 import { ToastService } from '../../services/toast.service';
+import { ListaEsperaService } from '../../services/lista-espera.service';
+import { NotificacionesService } from '../../services/notificaciones.service';
 import { NavbarComponent } from '../../components/navbar/navbar.component';
 
 export interface ButacaEntrada {
@@ -20,6 +22,8 @@ export interface CandyItemResumen {
 
 export interface EntradaUsuario {
   qr_token: string;
+  function_id?: string | null;
+  movie_id?: string | null;
   pelicula_titulo: string;
   poster_url?: string | null;
   sala_nombre: string;
@@ -46,6 +50,8 @@ export class MisEntradasComponent implements OnInit {
   readonly supabaseServicio = inject(SupabaseService);
   readonly carritoServicio = inject(CandyCarritoService);
   readonly toastServicio = inject(ToastService);
+  readonly listaEsperaServicio = inject(ListaEsperaService);
+  readonly notificacionesServicio = inject(NotificacionesService);
 
   readonly entradas = signal<EntradaUsuario[]>([]);
   readonly cargando = signal<boolean>(true);
@@ -142,6 +148,8 @@ export class MisEntradasComponent implements OnInit {
           if (!agrupadasMap.has(qrToken)) {
             agrupadasMap.set(qrToken, {
               qr_token: qrToken,
+              function_id: fn?.['id'] ? String(fn['id']) : null,
+              movie_id: movie?.['id'] ? String(movie['id']) : null,
               pelicula_titulo: String(movie?.['titulo'] || 'Película Clásica'),
               poster_url: movie?.['poster_url'] ? String(movie['poster_url']) : null,
               sala_nombre: String(sala?.['nombre'] || 'Sala 1 - Principal'),
@@ -305,6 +313,10 @@ export class MisEntradasComponent implements OnInit {
         this.authServicio.perfil.update((p) =>
           p ? { ...p, saldo_credito: saldoNuevo } : null
         );
+
+        if (entrada.function_id) {
+          await this.listaEsperaServicio.procesarListaEspera(entrada.function_id);
+        }
       }
     } catch {
     }

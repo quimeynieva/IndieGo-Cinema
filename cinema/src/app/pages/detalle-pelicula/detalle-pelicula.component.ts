@@ -5,9 +5,10 @@ import { FormsModule } from '@angular/forms';
 import { CatalogoService } from '../../services/catalogo.service';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
+import { ListaEsperaService } from '../../services/lista-espera.service';
 import { NavbarComponent } from '../../components/navbar/navbar.component';
 import { Pelicula } from '../../models/pelicula.model';
-import { FuncionCine, ResenaPelicula } from '../../models/funcion.model';
+import { DisponibilidadFuncion, FuncionCine, ItemListaEspera, ResenaPelicula } from '../../models/funcion.model';
 import { DuracionPipe } from '../../pipes/duracion.pipe';
 
 @Component({
@@ -21,12 +22,15 @@ export class DetallePeliculaComponent implements OnInit {
   readonly catalogoServicio = inject(CatalogoService);
   readonly authServicio = inject(AuthService);
   readonly toastServicio = inject(ToastService);
+  readonly listaEsperaServicio = inject(ListaEsperaService);
 
   readonly pelicula = signal<Pelicula | null>(null);
   readonly funciones = signal<FuncionCine[]>([]);
   readonly resenas = signal<ResenaPelicula[]>([]);
   readonly cargando = signal<boolean>(true);
   readonly alertaActiva = signal<boolean>(false);
+  readonly disponibilidadMap = signal<Map<string, DisponibilidadFuncion>>(new Map());
+  readonly anotandoFuncionId = signal<string | null>(null);
 
   readonly fechaSeleccionada = signal<string>('todas');
 
@@ -78,17 +82,75 @@ export class DetallePeliculaComponent implements OnInit {
       this.catalogoServicio.obtenerResenasPorPelicula(id)
     ]);
 
+    const funcionesActivas = funcionesObtenidas.filter((f) => f.estado !== 'cancelada');
     this.pelicula.set(peliculaObtenida);
-    this.funciones.set(funcionesObtenidas);
+    this.funciones.set(funcionesActivas);
     this.resenas.set(resenasObtenidas);
+
+    const dispMap = await this.listaEsperaServicio.obtenerDisponibilidadFunciones(
+      funcionesActivas.map((f) => f.id)
+    );
+    this.disponibilidadMap.set(dispMap);
 
     const usuario = this.authServicio.usuario();
     if (usuario && peliculaObtenida) {
-      const alertas = await this.catalogoServicio.obtenerAlertasUsuario(usuario.id);
+      const [alertas] = await Promise.all([
+        this.catalogoServicio.obtenerAlertasUsuario(usuario.id),
+        this.listaEsperaServicio.cargarMiListaEspera(usuario.id)
+      ]);
       this.alertaActiva.set(alertas.includes(peliculaObtenida.id));
     }
 
     this.cargando.set(false);
+  }
+
+  estaFuncionAgotada(fn: FuncionCine): boolean {
+    const disp = this.disponibilidadMap().get(fn.id);
+    if (!disp) return false;
+    return disp.disponibles <= 0;
+  }
+
+  obtenerDisponibles(fn: FuncionCine): number | null {
+    const disp = this.disponibilidadMap().get(fn.id);
+    return disp ? disp.disponibles : null;
+  }
+
+  obtenerEnEspera(fn: FuncionCine): number {
+    return this.disponibilidadMap().get(fn.id)?.en_lista_espera ?? 0;
+  }
+
+  obtenerMiEsperaEnFuncion(functionId: string): ItemListaEspera | null {
+    return this.listaEsperaServicio.misListasEspera().find((i) => i.function_id === functionId) ?? null;
+  }
+
+  async anotarseEnListaEspera(fn: FuncionCine): Promise<void> {
+    const usuario = this.authServicio.usuario();
+    if (!usuario) {
+      this.toastServicio.info('Inicia sesión para anotarte en la lista de espera.');
+      await this.router.navigate(['/login'], {
+        queryParams: { redirigir: `/pelicula/${this.pelicula()?.id || ''}` }
+      });
+      return;
+    }
+
+    this.anotandoFuncionId.set(fn.id);
+    const res = await this.listaEsperaServicio.anotarseEnListaEspera(fn.id, usuario.id, {
+      peliculaTitulo: this.pelicula()?.titulo,
+      salaNombre: fn.sala?.nombre,
+      funcionInicio: fn.fecha_hora_inicio,
+      peliculaId: this.pelicula()?.id
+    });
+    this.anotandoFuncionId.set(null);
+
+    if (res.exito) {
+      this.toastServicio.exito('Te anotaste en la lista de espera. Te avisaremos apenas se libere un lugar.');
+      const dispMap = await this.listaEsperaServicio.obtenerDisponibilidadFunciones(
+        this.funciones().map((f) => f.id)
+      );
+      this.disponibilidadMap.set(dispMap);
+    } else {
+      this.toastServicio.error(res.error || 'No se pudo completar tu inscripción a la lista de espera.');
+    }
   }
 
   async alternarAlerta(): Promise<void> {

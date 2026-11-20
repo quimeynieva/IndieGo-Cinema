@@ -1,11 +1,14 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, OnInit, OnDestroy } from '@angular/core';
 import { FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
+import { ListaEsperaService } from '../../services/lista-espera.service';
+import { NotificacionesService } from '../../services/notificaciones.service';
 import { NavbarComponent } from '../../components/navbar/navbar.component';
 import { PropuestasPeliculasComponent } from '../../components/propuestas-peliculas/propuestas-peliculas.component';
+import { ItemListaEspera } from '../../models/funcion.model';
 import {
   soloLetrasValidator,
   fechaNacimientoValidaValidator,
@@ -18,13 +21,19 @@ import {
   imports: [ReactiveFormsModule, RouterLink, CurrencyPipe, DatePipe, NavbarComponent, PropuestasPeliculasComponent],
   templateUrl: './perfil.component.html'
 })
-export class PerfilComponent implements OnInit {
+export class PerfilComponent implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   readonly authServicio = inject(AuthService);
   readonly toastServicio = inject(ToastService);
+  readonly listaEsperaServicio = inject(ListaEsperaService);
+  readonly notificacionesServicio = inject(NotificacionesService);
+
+  private tickerIntervalo: ReturnType<typeof setInterval> | null = null;
 
   readonly guardandoDatos = signal<boolean>(false);
   readonly cambiandoClave = signal<boolean>(false);
+  readonly saliendoEsperaId = signal<string | null>(null);
+  readonly ahoraMs = signal<number>(Date.now());
   readonly fechaMaximaHoy = new Date().toISOString().split('T')[0];
 
   readonly tiposSangre: readonly string[] = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
@@ -47,8 +56,42 @@ export class PerfilComponent implements OnInit {
     { validators: [coincidirContrasenasValidator('nuevaContrasena', 'confirmarContrasena')] }
   );
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     this.cargarValores();
+    const usuario = this.authServicio.usuario();
+    if (usuario) {
+      await this.listaEsperaServicio.cargarMiListaEspera(usuario.id);
+    }
+    this.tickerIntervalo = setInterval(() => {
+      this.ahoraMs.set(Date.now());
+    }, 1000);
+  }
+
+  ngOnDestroy(): void {
+    if (this.tickerIntervalo) {
+      clearInterval(this.tickerIntervalo);
+      this.tickerIntervalo = null;
+    }
+  }
+
+  tiempoRestanteEspera(item: ItemListaEspera): string {
+    if (!item.expira_en) return '15:00';
+    const diffSeg = Math.max(0, Math.floor((new Date(item.expira_en).getTime() - this.ahoraMs()) / 1000));
+    const min = Math.floor(diffSeg / 60);
+    const seg = diffSeg % 60;
+    return `${String(min).padStart(2, '0')}:${String(seg).padStart(2, '0')}`;
+  }
+
+  async salirDeListaEspera(item: ItemListaEspera): Promise<void> {
+    this.saliendoEsperaId.set(item.id);
+    const res = await this.listaEsperaServicio.salirDeListaEspera(item);
+    this.saliendoEsperaId.set(null);
+
+    if (res.exito) {
+      this.toastServicio.info('Te diste de baja de la lista de espera.');
+    } else {
+      this.toastServicio.error(res.error || 'No se pudo cancelar tu lugar en la lista de espera.');
+    }
   }
 
   cargarValores(): void {

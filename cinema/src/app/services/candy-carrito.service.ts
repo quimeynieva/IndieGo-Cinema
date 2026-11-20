@@ -1,5 +1,6 @@
 import { Injectable, inject, signal, computed, WritableSignal } from '@angular/core';
 import { SupabaseService } from './supabase.service';
+import { ListaEsperaService } from './lista-espera.service';
 import { FuncionCine } from '../models/funcion.model';
 import { Pelicula } from '../models/pelicula.model';
 import { ButacaConEstado } from '../models/butaca.model';
@@ -12,6 +13,7 @@ import { calcularEdad } from '../utils/validadores';
 })
 export class CandyCarritoService {
   private readonly supabaseServicio = inject(SupabaseService);
+  private readonly listaEsperaServicio = inject(ListaEsperaService);
 
   readonly productosCandy: WritableSignal<ProductoCandy[]> = signal<ProductoCandy[]>([]);
   readonly cargandoProductos: WritableSignal<boolean> = signal<boolean>(false);
@@ -424,6 +426,9 @@ export class CandyCarritoService {
             qr_token: qrToken,
             candy_items: candyItemsJson
           });
+        }
+        if (perfil) {
+          await this.listaEsperaServicio.marcarCompletadoSiCorresponde(fn.id, perfil.id);
         }
       } else {
         const { data: firstFn } = await this.supabaseServicio.cliente

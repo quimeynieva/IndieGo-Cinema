@@ -365,6 +365,133 @@
       }
     </div>
 
+    @if (notificacionesServicio.notificacionesCancelacion().length > 0) {
+      <section class="space-y-3">
+        @for (aviso of notificacionesServicio.notificacionesCancelacion(); track aviso.id) {
+          <div class="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-amber-500/20 font-mono text-[10px] font-semibold uppercase text-amber-300">
+                  Función cancelada
+                </span>
+                @if (aviso.metadata?.monto_acreditado && (aviso.metadata.monto_acreditado ?? 0) > 0) {
+                  <span class="font-mono text-xs font-semibold text-emerald-400">
+                    +{{ aviso.metadata.monto_acreditado | currency:'ARS':'symbol-narrow':'1.0-0' }} acreditados en saldo
+                  </span>
+                }
+              </div>
+              <p class="font-display text-sm sm:text-base font-bold text-cinema-text">
+                {{ aviso.metadata?.movie_titulo || aviso.titulo }}
+              </p>
+              <p class="text-xs text-cinema-muted leading-relaxed">
+                {{ aviso.mensaje }}
+              </p>
+            </div>
+
+            @if (aviso.metadata?.movie_id) {
+              <a
+                [routerLink]="['/pelicula', aviso.metadata.movie_id]"
+                (click)="notificacionesServicio.marcarComoLeida(aviso.id)"
+                class="px-4 py-2.5 rounded-md bg-cinema-accent hover:bg-cinema-accentHover text-white text-xs font-semibold shadow-accent transition-colors whitespace-nowrap shrink-0 text-center"
+              >
+                Reubicarme en otra función
+              </a>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    <section class="bg-cinema-surface border border-white/10 rounded-2xl p-5 sm:p-6 shadow-card space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-4">
+        <div>
+          <span class="text-[11px] font-mono uppercase tracking-widest text-cinema-accent block mb-0.5">
+            Turnos en Sala
+          </span>
+          <h2 class="font-display text-lg font-bold text-cinema-text">
+            Mis Listas de Espera
+          </h2>
+        </div>
+        <span class="text-xs font-mono text-cinema-muted">
+          {{ listaEsperaServicio.misListasEspera().length }} activa(s)
+        </span>
+      </div>
+
+      @if (listaEsperaServicio.cargando()) {
+        <div class="py-6 text-center font-mono text-xs text-cinema-muted animate-pulse">
+          Consultando tus lugares en fila...
+        </div>
+      } @else if (listaEsperaServicio.misListasEspera().length === 0) {
+        <div class="py-8 text-center text-xs text-cinema-muted space-y-2">
+          <p>No estás anotado en ninguna lista de espera actualmente.</p>
+          <a routerLink="/catalogo" class="text-cinema-accent hover:underline font-medium inline-block">
+            Explorar cartelera disponible
+          </a>
+        </div>
+      } @else {
+        <div class="space-y-3">
+          @for (item of listaEsperaServicio.misListasEspera(); track item.id) {
+            <article
+              class="p-4 sm:p-5 bg-cinema-bg border rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4"
+              [class.border-emerald-500/40]="item.estado === 'notificado'"
+              [class.border-white/10]="item.estado !== 'notificado'"
+            >
+              <div class="space-y-1.5 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2 py-0.5 rounded bg-white/10 font-mono text-xs font-bold text-cinema-text">
+                    #{{ item.posicion }}
+                  </span>
+
+                  @if (item.estado === 'notificado') {
+                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 font-mono text-[11px] font-semibold text-emerald-400">
+                      ¡Es tu turno! Tenés {{ tiempoRestanteEspera(item) }} min
+                    </span>
+                  } @else {
+                    <span class="px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/25 font-mono text-[11px] font-medium text-amber-300">
+                      Esperando lugar
+                    </span>
+                  }
+                </div>
+
+                <h3 class="font-display text-base font-bold text-cinema-text truncate">
+                  {{ item.pelicula_titulo || 'Función seleccionada' }}
+                </h3>
+
+                <p class="text-xs font-mono text-cinema-muted">
+                  {{ item.sala_nombre || 'Sala' }}
+                  @if (item.funcion_inicio) {
+                    · {{ item.funcion_inicio | date:'dd/MM/yyyy HH:mm' }} hs
+                  }
+                  @if (item.formato) {
+                    · {{ item.formato }}
+                  }
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                @if (item.estado === 'notificado') {
+                  <a
+                    [routerLink]="['/funcion', item.function_id, 'butacas']"
+                    class="px-4 py-2 rounded-md bg-cinema-accent hover:bg-cinema-accentHover text-white text-xs font-semibold shadow-accent transition-colors"
+                  >
+                    Ir a comprar ahora
+                  </a>
+                }
+                <button
+                  type="button"
+                  [disabled]="saliendoEsperaId() === item.id"
+                  (click)="salirDeListaEspera(item)"
+                  class="px-3.5 py-2 rounded-md bg-red-500/10 hover:bg-red-500/20 disabled:opacity-50 text-red-400 border border-red-500/25 text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  {{ saliendoEsperaId() === item.id ? 'Saliendo...' : 'Salir de la lista' }}
+                </button>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </section>
+
     <app-propuestas-peliculas />
 
   </main>
