@@ -92,7 +92,7 @@
           Mis Entradas
         </a>
 
-        @if (authServicio.rolActual() === 'admin') {
+        @if (authServicio.tieneAlgunPermisoAdmin()) {
           <a
             routerLink="/admin"
             class="px-2.5 py-1.5 rounded-md bg-cinema-accent/15 hover:bg-cinema-accent/25 text-cinema-accent border border-cinema-accent/30 text-xs font-medium transition-colors whitespace-nowrap"
@@ -258,7 +258,7 @@
               </a>
             </div>
 
-            @if (authServicio.rolActual() === 'admin') {
+            @if (authServicio.tieneAlgunPermisoAdmin()) {
               <a
                 routerLink="/admin"
                 (click)="cerrarMenuMovil()"

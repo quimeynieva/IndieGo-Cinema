@@ -50,13 +50,17 @@
         <span class="text-[11px] font-mono uppercase tracking-wider text-cinema-muted block mb-2">
           Rol de Cuenta
         </span>
-        <div class="flex items-baseline justify-between">
-          <span class="font-display text-2xl font-bold uppercase text-cinema-text">
-            {{ authServicio.rolActual() }}
+        <div class="flex items-baseline justify-between gap-2">
+          <span class="font-display text-2xl font-bold uppercase text-cinema-text truncate">
+            {{ authServicio.perfil()?.rol_personalizado?.nombre || authServicio.rolActual() }}
           </span>
         </div>
         <p class="text-xs text-cinema-muted mt-2 leading-relaxed">
-          Credencial activa para reservas y pases digitales.
+          @if (authServicio.perfil()?.rol_personalizado; as rp) {
+            Rol asignado con {{ rp.permisos.length }} permiso(s) de administración.
+          } @else {
+            Credencial activa para reservas y pases digitales.
+          }
         </p>
       </div>
     </div>
@@ -360,6 +364,8 @@
         </div>
       }
     </div>
+
+    <app-propuestas-peliculas />
 
   </main>
 

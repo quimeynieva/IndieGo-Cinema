@@ -3,6 +3,24 @@ import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 export const SOLO_LETRAS_REGEX = /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]+(?:\s+[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]+)*$/;
 export const EMAIL_ESTRICTO_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 export const CODIGO_CUPON_REGEX = /^[a-zA-Z0-9_-]+$/;
+export const URL_HTTP_REGEX = /^https?:\/\/[^\s/$.?#].[^\s]*$/i;
+
+export function textoRequeridoTrimValidator(): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const raw = control.value;
+    if (raw === null || raw === undefined) return { required: true };
+    const texto = String(raw).trim();
+    return texto.length > 0 ? null : { required: true };
+  };
+}
+
+export function urlOpcionalValidator(): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const raw = control.value;
+    if (raw === null || raw === undefined || String(raw).trim() === '') return null;
+    return URL_HTTP_REGEX.test(String(raw).trim()) ? null : { urlInvalida: true };
+  };
+}
 
 export function soloLetrasValidator(): ValidatorFn {
   return (control: AbstractControl): ValidationErrors | null => {

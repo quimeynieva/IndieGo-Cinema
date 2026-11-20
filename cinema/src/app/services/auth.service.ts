@@ -1,7 +1,16 @@
 import { Injectable, inject, signal, computed, WritableSignal } from '@angular/core';
 import { User, AuthChangeEvent, Session } from '@supabase/supabase-js';
 import { SupabaseService } from './supabase.service';
-import { PerfilUsuario, DatosRegistro, CredencialesLogin, CanjePremio, RolUsuario } from '../models/usuario.model';
+import {
+  PerfilUsuario,
+  DatosRegistro,
+  CredencialesLogin,
+  CanjePremio,
+  RolUsuario,
+  PermisoAdmin,
+  PERMISOS_ADMIN_CATALOGO,
+  RolPersonalizado
+} from '../models/usuario.model';
 
 export interface CuentaDemoConfig {
   rol: RolUsuario;
@@ -32,7 +41,9 @@ export const CUENTAS_DEMO: readonly CuentaDemoConfig[] = [
       vacaciones_dias: 21,
       puntos_fidelidad: 1000,
       saldo_credito: 0,
-      legajo: 'ADM-001'
+      legajo: 'ADM-001',
+      custom_role_id: null,
+      rol_personalizado: null
     }
   },
   {
@@ -53,7 +64,9 @@ export const CUENTAS_DEMO: readonly CuentaDemoConfig[] = [
       vacaciones_dias: 14,
       puntos_fidelidad: 250,
       saldo_credito: 0,
-      legajo: 'EMP-001'
+      legajo: 'EMP-001',
+      custom_role_id: null,
+      rol_personalizado: null
     }
   },
   {
@@ -73,11 +86,14 @@ export const CUENTAS_DEMO: readonly CuentaDemoConfig[] = [
       ojos: 'Azules',
       vacaciones_dias: 14,
       puntos_fidelidad: 650,
-      saldo_credito: 2500
+      saldo_credito: 2500,
+      custom_role_id: null,
+      rol_personalizado: null
     }
   }
 ];
 
+const TODOS_LOS_PERMISOS_ADMIN: readonly PermisoAdmin[] = PERMISOS_ADMIN_CATALOGO.map((p) => p.id);
 const DEMO_SESSION_KEY = 'indiego_demo_session';
 
 @Injectable({
@@ -93,8 +109,32 @@ export class AuthService {
   readonly historialCanjes: WritableSignal<CanjePremio[]> = signal<CanjePremio[]>([]);
   readonly esSesionDemoLocal = signal<boolean>(false);
 
+  readonly permisosAdmin = computed<PermisoAdmin[]>(() => {
+    const p = this.perfil();
+    if (!p) return [];
+    if (p.rol === 'admin') {
+      return [...TODOS_LOS_PERMISOS_ADMIN];
+    }
+    const permisosRol = p.rol_personalizado?.permisos;
+    if (Array.isArray(permisosRol)) {
+      return permisosRol.filter((perm): perm is PermisoAdmin =>
+        TODOS_LOS_PERMISOS_ADMIN.includes(perm as PermisoAdmin)
+      );
+    }
+    return [];
+  });
+
+  readonly tieneAlgunPermisoAdmin = computed<boolean>(
+    () => this.rolActual() === 'admin' || this.permisosAdmin().length > 0
+  );
+
   constructor() {
     this.inicializarSesion();
+  }
+
+  tienePermisoAdmin(seccion: PermisoAdmin): boolean {
+    if (this.rolActual() === 'admin') return true;
+    return this.permisosAdmin().includes(seccion);
   }
 
   private async inicializarSesion(): Promise<void> {
@@ -173,24 +213,67 @@ export class AuthService {
     }
   }
 
+  private normalizarRolPersonalizado(raw: unknown): RolPersonalizado | null {
+    if (!raw) return null;
+    const item = Array.isArray(raw) ? raw[0] : raw;
+    if (!item || typeof item !== 'object') return null;
+    const rec = item as Record<string, unknown>;
+    if (!rec['id']) return null;
+    return {
+      id: String(rec['id']),
+      nombre: String(rec['nombre'] ?? ''),
+      descripcion: rec['descripcion'] ? String(rec['descripcion']) : null,
+      permisos: Array.isArray(rec['permisos']) ? (rec['permisos'] as PermisoAdmin[]) : [],
+      created_at: rec['created_at'] ? String(rec['created_at']) : undefined
+    };
+  }
+
   async cargarPerfil(usuarioId: string): Promise<PerfilUsuario | null> {
     this.cargarHistorialCanjes(usuarioId);
     if (this.esSesionDemoLocal()) {
       return this.perfil();
     }
 
-    const { data, error } = await this.supabaseServicio.cliente
+    let data: Record<string, unknown> | null = null;
+    const resConRol = await this.supabaseServicio.cliente
       .from('users_profiles')
-      .select('*')
+      .select('*, rol_personalizado:roles_personalizados(id, nombre, descripcion, permisos)')
       .eq('id', usuarioId)
       .maybeSingle();
 
-    if (error) {
-      return null;
+    if (!resConRol.error && resConRol.data) {
+      data = resConRol.data as Record<string, unknown>;
+    } else {
+      const resBasico = await this.supabaseServicio.cliente
+        .from('users_profiles')
+        .select('*')
+        .eq('id', usuarioId)
+        .maybeSingle();
+      if (resBasico.error || !resBasico.data) {
+        return null;
+      }
+      data = resBasico.data as Record<string, unknown>;
     }
 
     if (data) {
-      const perfilCargado: PerfilUsuario = data as PerfilUsuario;
+      const rolNormalizado = this.normalizarRolPersonalizado(data['rol_personalizado']);
+      const perfilCargado: PerfilUsuario = {
+        ...(data as unknown as PerfilUsuario),
+        custom_role_id: data['custom_role_id'] ? String(data['custom_role_id']) : null,
+        rol_personalizado: rolNormalizado
+      };
+
+      if (perfilCargado.custom_role_id && !perfilCargado.rol_personalizado) {
+        const { data: rolData } = await this.supabaseServicio.cliente
+          .from('roles_personalizados')
+          .select('id, nombre, descripcion, permisos')
+          .eq('id', perfilCargado.custom_role_id)
+          .maybeSingle();
+        if (rolData) {
+          perfilCargado.rol_personalizado = this.normalizarRolPersonalizado(rolData);
+        }
+      }
+
       const userMeta = this.usuario()?.user_metadata;
       if (userMeta) {
         const patch: Record<string, unknown> = {};

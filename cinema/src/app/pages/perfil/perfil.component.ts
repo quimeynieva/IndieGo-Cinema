@@ -5,6 +5,7 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
 import { NavbarComponent } from '../../components/navbar/navbar.component';
+import { PropuestasPeliculasComponent } from '../../components/propuestas-peliculas/propuestas-peliculas.component';
 import {
   soloLetrasValidator,
   fechaNacimientoValidaValidator,
@@ -14,7 +15,7 @@ import {
 
 @Component({
   selector: 'app-perfil',
-  imports: [ReactiveFormsModule, RouterLink, CurrencyPipe, DatePipe, NavbarComponent],
+  imports: [ReactiveFormsModule, RouterLink, CurrencyPipe, DatePipe, NavbarComponent, PropuestasPeliculasComponent],
   templateUrl: './perfil.component.html'
 })
 export class PerfilComponent implements OnInit {

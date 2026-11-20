@@ -1,0 +1,209 @@
+<section class="bg-cinema-surface border border-white/10 rounded-2xl p-5 sm:p-8 shadow-card space-y-6">
+  <div class="border-b border-white/10 pb-4 space-y-1">
+    <span class="text-[11px] font-mono uppercase tracking-widest text-cinema-accent block">
+      Curaduría Participativa
+    </span>
+    <h2 class="font-display text-xl sm:text-2xl font-bold text-cinema-text tracking-tight">
+      Proponer una película
+    </h2>
+    <p class="text-xs sm:text-sm text-cinema-muted leading-relaxed">
+      ¿Hay un título independiente o clásico que te gustaría ver proyectado en nuestras salas? Envía tu sugerencia al equipo editorial.
+    </p>
+  </div>
+
+  @if (!authServicio.estaAutenticado()) {
+    <div class="bg-cinema-bg border border-white/10 rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <p class="font-display font-bold text-sm text-cinema-text">
+          Exclusivo para socios registrados
+        </p>
+        <p class="text-xs text-cinema-muted leading-relaxed">
+          Inicia sesión o crea tu cuenta para sugerir películas y seguir el estado de tu propuesta.
+        </p>
+      </div>
+      <div class="flex items-center gap-2.5 shrink-0">
+        <a
+          routerLink="/login"
+          class="px-4 py-2 rounded-md bg-cinema-accent hover:bg-cinema-accentHover text-white text-xs font-semibold shadow-accent transition-colors"
+        >
+          Iniciar sesión
+        </a>
+        <a
+          routerLink="/registro"
+          class="px-4 py-2 rounded-md bg-cinema-elevated hover:bg-white/10 text-cinema-text text-xs font-medium border border-white/10 transition-colors"
+        >
+          Afiliarme
+        </a>
+      </div>
+    </div>
+  } @else {
+    @if (propuestasServicio.cargando()) {
+      <div class="py-8 text-center font-mono text-xs uppercase tracking-widest text-cinema-muted animate-pulse">
+        Consultando tus propuestas...
+      </div>
+    } @else if (propuestaPendiente(); as pendiente) {
+      <div class="bg-cinema-bg border border-amber-500/30 rounded-xl p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 font-mono text-[10px] font-semibold uppercase text-amber-300">
+              Pendiente de revisión
+            </span>
+            <span class="text-xs font-mono text-cinema-muted">
+              {{ pendiente.created_at | date:'dd/MM/yyyy HH:mm' }} hs
+            </span>
+          </div>
+          <span class="text-[11px] text-cinema-muted">
+            Máximo 1 propuesta activa a la vez
+          </span>
+        </div>
+
+        <div class="space-y-2">
+          <h3 class="font-display text-lg font-bold text-cinema-text">
+            {{ pendiente.titulo }}
+          </h3>
+          <p class="text-xs sm:text-sm text-cinema-text/85 leading-relaxed">
+            {{ pendiente.descripcion }}
+          </p>
+          <div class="pt-2 border-t border-white/5 text-xs text-cinema-muted">
+            <strong class="text-cinema-text font-medium">Tu motivo:</strong> {{ pendiente.motivo }}
+          </div>
+        </div>
+
+        <p class="text-xs text-amber-200/90 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3.5 py-2.5 leading-relaxed">
+          Ya tienes una propuesta en revisión. Podrás enviar una nueva sugerencia una vez que el equipo administrativo la acepte o rechace.
+        </p>
+      </div>
+    } @else {
+      <form [formGroup]="formularioPropuesta" (ngSubmit)="enviarPropuesta()" class="space-y-4" novalidate>
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="prop-titulo" class="block text-xs font-medium text-cinema-muted">
+              Título de la película
+            </label>
+            <span class="text-[10px] font-mono text-zinc-500">
+              {{ formularioPropuesta.controls.titulo.value.length }} / 100
+            </span>
+          </div>
+          <input
+            id="prop-titulo"
+            type="text"
+            formControlName="titulo"
+            maxlength="100"
+            placeholder="Ej: Paris, Texas (1984)"
+            class="w-full bg-cinema-bg text-sm px-3.5 py-2.5 rounded-lg border text-cinema-text placeholder-zinc-500 focus:outline-none transition-colors"
+            [class.border-red-500]="esCampoInvalido('titulo')"
+            [class.border-white/10]="!esCampoInvalido('titulo')"
+            [class.focus:border-cinema-accent]="!esCampoInvalido('titulo')"
+          />
+          @if (esCampoInvalido('titulo')) {
+            <small class="text-xs text-red-400 mt-1 block">{{ obtenerError('titulo') }}</small>
+          }
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="prop-descripcion" class="block text-xs font-medium text-cinema-muted">
+              Sinopsis o descripción breve
+            </label>
+            <span class="text-[10px] font-mono text-zinc-500">
+              {{ formularioPropuesta.controls.descripcion.value.length }} / 500
+            </span>
+          </div>
+          <textarea
+            id="prop-descripcion"
+            rows="3"
+            formControlName="descripcion"
+            maxlength="500"
+            placeholder="Cuenta brevemente de qué trata la película, su director o año de estreno..."
+            class="w-full bg-cinema-bg text-sm px-3.5 py-2.5 rounded-lg border text-cinema-text placeholder-zinc-500 focus:outline-none transition-colors"
+            [class.border-red-500]="esCampoInvalido('descripcion')"
+            [class.border-white/10]="!esCampoInvalido('descripcion')"
+            [class.focus:border-cinema-accent]="!esCampoInvalido('descripcion')"
+          ></textarea>
+          @if (esCampoInvalido('descripcion')) {
+            <small class="text-xs text-red-400 mt-1 block">{{ obtenerError('descripcion') }}</small>
+          }
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="prop-motivo" class="block text-xs font-medium text-cinema-muted">
+              ¿Por qué querés verla en IndieGo?
+            </label>
+            <span class="text-[10px] font-mono text-zinc-500">
+              {{ formularioPropuesta.controls.motivo.value.length }} / 400
+            </span>
+          </div>
+          <textarea
+            id="prop-motivo"
+            rows="2"
+            formControlName="motivo"
+            maxlength="400"
+            placeholder="Comparte por qué merece proyectarse en pantalla grande..."
+            class="w-full bg-cinema-bg text-sm px-3.5 py-2.5 rounded-lg border text-cinema-text placeholder-zinc-500 focus:outline-none transition-colors"
+            [class.border-red-500]="esCampoInvalido('motivo')"
+            [class.border-white/10]="!esCampoInvalido('motivo')"
+            [class.focus:border-cinema-accent]="!esCampoInvalido('motivo')"
+          ></textarea>
+          @if (esCampoInvalido('motivo')) {
+            <small class="text-xs text-red-400 mt-1 block">{{ obtenerError('motivo') }}</small>
+          }
+        </div>
+
+        <button
+          type="submit"
+          [disabled]="enviando()"
+          class="w-full sm:w-auto px-6 py-2.5 rounded-md bg-cinema-accent hover:bg-cinema-accentHover disabled:opacity-50 text-white text-xs font-semibold shadow-accent transition-colors cursor-pointer"
+        >
+          @if (enviando()) {
+            <span>Enviando propuesta...</span>
+          } @else {
+            <span>Enviar propuesta</span>
+          }
+        </button>
+      </form>
+    }
+
+    @if (historialResueltas().length > 0) {
+      <div class="pt-5 border-t border-white/10 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-mono uppercase tracking-wider text-cinema-muted">
+            Historial de propuestas resueltas
+          </h3>
+          <span class="text-[11px] font-mono text-cinema-muted">
+            {{ historialResueltas().length }} registro(s)
+          </span>
+        </div>
+
+        <div class="space-y-2.5">
+          @for (item of historialResueltas(); track item.id) {
+            <article class="bg-cinema-bg border border-white/10 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="min-w-0 space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-display font-bold text-sm text-cinema-text truncate">
+                    {{ item.titulo }}
+                  </span>
+                  <span
+                    class="px-2 py-0.5 rounded-full font-mono text-[10px] font-medium uppercase border shrink-0"
+                    [class.bg-emerald-500/10]="item.estado === 'aceptada'"
+                    [class.border-emerald-500/25]="item.estado === 'aceptada'"
+                    [class.text-emerald-400]="item.estado === 'aceptada'"
+                    [class.bg-red-500/10]="item.estado === 'rechazada'"
+                    [class.border-red-500/25]="item.estado === 'rechazada'"
+                    [class.text-red-400]="item.estado === 'rechazada'"
+                  >
+                    {{ item.estado }}
+                  </span>
+                </div>
+                <p class="text-xs text-cinema-muted line-clamp-2">{{ item.descripcion }}</p>
+              </div>
+              <span class="text-[11px] font-mono text-zinc-500 shrink-0">
+                {{ item.created_at | date:'dd/MM/yyyy' }}
+              </span>
+            </article>
+          }
+        </div>
+      </div>
+    }
+  }
+</section>

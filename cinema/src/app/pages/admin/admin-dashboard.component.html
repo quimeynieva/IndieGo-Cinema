@@ -5,99 +5,28 @@
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 space-y-8 w-full">
 
     <nav class="flex items-center gap-1 overflow-x-auto border-b border-white/10 select-none">
-      <button
-        type="button"
-        (click)="cambiarPestana('reportes')"
-        class="px-4 py-3 text-xs font-medium transition-colors border-b-2 cursor-pointer whitespace-nowrap shrink-0"
-        [class.border-cinema-accent]="pestanaActiva() === 'reportes'"
-        [class.text-cinema-text]="pestanaActiva() === 'reportes'"
-        [class.border-transparent]="pestanaActiva() !== 'reportes'"
-        [class.text-cinema-muted]="pestanaActiva() !== 'reportes'"
-        [class.hover:text-cinema-text]="pestanaActiva() !== 'reportes'"
-      >
-        Reportes
-      </button>
-
-      <button
-        type="button"
-        (click)="cambiarPestana('auditoria')"
-        class="px-4 py-3 text-xs font-medium transition-colors border-b-2 cursor-pointer whitespace-nowrap shrink-0"
-        [class.border-cinema-accent]="pestanaActiva() === 'auditoria'"
-        [class.text-cinema-text]="pestanaActiva() === 'auditoria'"
-        [class.border-transparent]="pestanaActiva() !== 'auditoria'"
-        [class.text-cinema-muted]="pestanaActiva() !== 'auditoria'"
-        [class.hover:text-cinema-text]="pestanaActiva() !== 'auditoria'"
-      >
-        Auditoría
-      </button>
-
-      <button
-        type="button"
-        (click)="cambiarPestana('funciones')"
-        class="px-4 py-3 text-xs font-medium transition-colors border-b-2 cursor-pointer whitespace-nowrap shrink-0"
-        [class.border-cinema-accent]="pestanaActiva() === 'funciones'"
-        [class.text-cinema-text]="pestanaActiva() === 'funciones'"
-        [class.border-transparent]="pestanaActiva() !== 'funciones'"
-        [class.text-cinema-muted]="pestanaActiva() !== 'funciones'"
-        [class.hover:text-cinema-text]="pestanaActiva() !== 'funciones'"
-      >
-        Funciones
-      </button>
-
-      <button
-        type="button"
-        (click)="cambiarPestana('peliculas')"
-        class="px-4 py-3 text-xs font-medium transition-colors border-b-2 cursor-pointer whitespace-nowrap shrink-0"
-        [class.border-cinema-accent]="pestanaActiva() === 'peliculas'"
-        [class.text-cinema-text]="pestanaActiva() === 'peliculas'"
-        [class.border-transparent]="pestanaActiva() !== 'peliculas'"
-        [class.text-cinema-muted]="pestanaActiva() !== 'peliculas'"
-        [class.hover:text-cinema-text]="pestanaActiva() !== 'peliculas'"
-      >
-        Películas
-      </button>
-
-      <button
-        type="button"
-        (click)="cambiarPestana('salas')"
-        class="px-4 py-3 text-xs font-medium transition-colors border-b-2 cursor-pointer whitespace-nowrap shrink-0"
-        [class.border-cinema-accent]="pestanaActiva() === 'salas'"
-        [class.text-cinema-text]="pestanaActiva() === 'salas'"
-        [class.border-transparent]="pestanaActiva() !== 'salas'"
-        [class.text-cinema-muted]="pestanaActiva() !== 'salas'"
-        [class.hover:text-cinema-text]="pestanaActiva() !== 'salas'"
-      >
-        Salas
-      </button>
-
-      <button
-        type="button"
-        (click)="cambiarPestana('candy')"
-        class="px-4 py-3 text-xs font-medium transition-colors border-b-2 cursor-pointer whitespace-nowrap shrink-0"
-        [class.border-cinema-accent]="pestanaActiva() === 'candy'"
-        [class.text-cinema-text]="pestanaActiva() === 'candy'"
-        [class.border-transparent]="pestanaActiva() !== 'candy'"
-        [class.text-cinema-muted]="pestanaActiva() !== 'candy'"
-        [class.hover:text-cinema-text]="pestanaActiva() !== 'candy'"
-      >
-        Candy Bar
-      </button>
-
-      <button
-        type="button"
-        (click)="cambiarPestana('cupones')"
-        class="px-4 py-3 text-xs font-medium transition-colors border-b-2 cursor-pointer whitespace-nowrap shrink-0"
-        [class.border-cinema-accent]="pestanaActiva() === 'cupones'"
-        [class.text-cinema-text]="pestanaActiva() === 'cupones'"
-        [class.border-transparent]="pestanaActiva() !== 'cupones'"
-        [class.text-cinema-muted]="pestanaActiva() !== 'cupones'"
-        [class.hover:text-cinema-text]="pestanaActiva() !== 'cupones'"
-      >
-        Cupones
-      </button>
+      @for (tab of pestanasDisponibles(); track tab.id) {
+        <button
+          type="button"
+          (click)="cambiarPestana(tab.id)"
+          class="px-4 py-3 text-xs font-medium transition-colors border-b-2 cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-2"
+          [class.border-cinema-accent]="pestanaActiva() === tab.id"
+          [class.text-cinema-text]="pestanaActiva() === tab.id"
+          [class.border-transparent]="pestanaActiva() !== tab.id"
+          [class.text-cinema-muted]="pestanaActiva() !== tab.id"
+          [class.hover:text-cinema-text]="pestanaActiva() !== tab.id"
+        >
+          <span>{{ tab.etiqueta }}</span>
+          @if (tab.id === 'propuestas' && propuestasPendientesCount() > 0) {
+            <span class="px-1.5 py-0.5 rounded-full bg-cinema-accent text-white font-mono text-[10px] font-semibold leading-none">
+              {{ propuestasPendientesCount() }}
+            </span>
+          }
+        </button>
+      }
     </nav>
 
-    @if (pestanaActiva() === 'reportes') {
+    @if (pestanaActiva() === 'reportes' && authServicio.tienePermisoAdmin('reportes')) {
       <section class="space-y-8">
 
         <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -221,7 +150,7 @@
       </section>
     }
 
-    @if (pestanaActiva() === 'auditoria') {
+    @if (pestanaActiva() === 'auditoria' && authServicio.tienePermisoAdmin('auditoria')) {
       <section class="bg-cinema-surface border border-white/10 rounded-2xl p-5 sm:p-6 shadow-card space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
           <div>
@@ -307,7 +236,7 @@
       </section>
     }
 
-    @if (pestanaActiva() === 'funciones') {
+    @if (pestanaActiva() === 'funciones' && authServicio.tienePermisoAdmin('funciones')) {
       <section class="space-y-6">
         <div class="p-4 rounded-xl bg-sky-500/10 border border-sky-500/25 text-xs text-sky-200 leading-relaxed">
           <strong class="font-semibold text-sky-300">Auto-asignación de salas:</strong>
@@ -556,8 +485,24 @@
       </section>
     }
 
-    @if (pestanaActiva() === 'peliculas') {
+    @if (pestanaActiva() === 'peliculas' && authServicio.tienePermisoAdmin('peliculas')) {
       <section class="space-y-6">
+        @if (propuestaPrecargadaTitulo(); as tituloProp) {
+          <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-200 flex items-start sm:items-center justify-between gap-3">
+            <div>
+              <strong class="font-semibold text-emerald-300">Propuesta aceptada precargada:</strong>
+              Se cargaron el título y la sinopsis de <strong class="text-cinema-text">"{{ tituloProp }}"</strong>. Completa duración, póster, clasificación y guarda la película en catálogo.
+            </div>
+            <button
+              type="button"
+              (click)="limpiarAvisoPrecarga()"
+              class="text-emerald-300 hover:text-white font-mono text-xs px-2 py-1 cursor-pointer shrink-0"
+            >
+              ×
+            </button>
+          </div>
+        }
+
         <form [formGroup]="formPelicula" (ngSubmit)="crearPelicula()" class="bg-cinema-surface border border-white/10 rounded-2xl p-5 sm:p-6 shadow-card space-y-5" novalidate>
           <h3 class="font-display text-lg font-bold text-cinema-text">
             Agregar película al catálogo
@@ -626,20 +571,39 @@
             </div>
           </div>
 
-          <div>
-            <label class="block text-xs font-medium text-cinema-muted mb-1.5">Géneros (separados por coma)</label>
-            <input
-              type="text"
-              formControlName="generosTexto"
-              maxlength="120"
-              class="w-full bg-cinema-bg text-xs px-3 py-2.5 rounded-lg border text-cinema-text focus:outline-none"
-              [class.border-red-500]="esCampoInvalido(formPelicula, 'generosTexto')"
-              [class.border-white/10]="!esCampoInvalido(formPelicula, 'generosTexto')"
-              [class.focus:border-cinema-accent]="!esCampoInvalido(formPelicula, 'generosTexto')"
-            />
-            @if (esCampoInvalido(formPelicula, 'generosTexto')) {
-              <small class="text-xs text-red-400 mt-1 block">{{ obtenerError(formPelicula, 'generosTexto') }}</small>
-            }
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-cinema-muted mb-1.5">Géneros (separados por coma)</label>
+              <input
+                type="text"
+                formControlName="generosTexto"
+                maxlength="120"
+                class="w-full bg-cinema-bg text-xs px-3 py-2.5 rounded-lg border text-cinema-text focus:outline-none"
+                [class.border-red-500]="esCampoInvalido(formPelicula, 'generosTexto')"
+                [class.border-white/10]="!esCampoInvalido(formPelicula, 'generosTexto')"
+                [class.focus:border-cinema-accent]="!esCampoInvalido(formPelicula, 'generosTexto')"
+              />
+              @if (esCampoInvalido(formPelicula, 'generosTexto')) {
+                <small class="text-xs text-red-400 mt-1 block">{{ obtenerError(formPelicula, 'generosTexto') }}</small>
+              }
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-cinema-muted mb-1.5">URL del póster (opcional)</label>
+              <input
+                type="url"
+                formControlName="posterUrl"
+                maxlength="500"
+                placeholder="https://..."
+                class="w-full bg-cinema-bg font-mono text-xs px-3 py-2.5 rounded-lg border text-cinema-text focus:outline-none placeholder-zinc-500"
+                [class.border-red-500]="esCampoInvalido(formPelicula, 'posterUrl')"
+                [class.border-white/10]="!esCampoInvalido(formPelicula, 'posterUrl')"
+                [class.focus:border-cinema-accent]="!esCampoInvalido(formPelicula, 'posterUrl')"
+              />
+              @if (esCampoInvalido(formPelicula, 'posterUrl')) {
+                <small class="text-xs text-red-400 mt-1 block">{{ obtenerError(formPelicula, 'posterUrl') }}</small>
+              }
+            </div>
           </div>
 
           <div>
@@ -685,7 +649,7 @@
       </section>
     }
 
-    @if (pestanaActiva() === 'salas') {
+    @if (pestanaActiva() === 'salas' && authServicio.tienePermisoAdmin('salas')) {
       <section class="space-y-6">
         <form [formGroup]="formSala" (ngSubmit)="crearSala()" class="bg-cinema-surface border border-white/10 rounded-2xl p-5 sm:p-6 shadow-card space-y-5" novalidate>
           <div>
@@ -756,7 +720,7 @@
       </section>
     }
 
-    @if (pestanaActiva() === 'candy') {
+    @if (pestanaActiva() === 'candy' && authServicio.tienePermisoAdmin('candy')) {
       <section class="space-y-6">
         <form [formGroup]="formCandy" (ngSubmit)="crearProductoCandy()" class="bg-cinema-surface border border-white/10 rounded-2xl p-5 sm:p-6 shadow-card space-y-5" novalidate>
           <h3 class="font-display text-lg font-bold text-cinema-text">
@@ -899,7 +863,7 @@
       </section>
     }
 
-    @if (pestanaActiva() === 'cupones') {
+    @if (pestanaActiva() === 'cupones' && authServicio.tienePermisoAdmin('cupones')) {
       <section class="space-y-6">
         <form [formGroup]="formCupon" (ngSubmit)="crearCupon()" class="bg-cinema-surface border border-white/10 rounded-2xl p-5 sm:p-6 shadow-card space-y-5" novalidate>
           <h3 class="font-display text-lg font-bold text-cinema-text">
@@ -1063,13 +1027,444 @@
       </section>
     }
 
+    @if (pestanaActiva() === 'propuestas' && authServicio.tienePermisoAdmin('propuestas')) {
+      <section class="space-y-6">
+        <div class="bg-cinema-surface border border-white/10 rounded-2xl p-5 sm:p-6 shadow-card space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
+            <div>
+              <h2 class="font-display text-xl font-bold text-cinema-text">
+                Propuestas de Películas de Socios
+              </h2>
+              <p class="text-xs text-cinema-muted mt-0.5">
+                Al aceptar una propuesta se precargan título y sinopsis directamente en el formulario de Películas.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                (click)="filtroPropuestas.set('todas')"
+                class="px-3 py-1.5 rounded-md text-xs font-medium border transition-colors cursor-pointer"
+                [class.bg-cinema-accent]="filtroPropuestas() === 'todas'"
+                [class.border-cinema-accent]="filtroPropuestas() === 'todas'"
+                [class.text-white]="filtroPropuestas() === 'todas'"
+                [class.bg-cinema-bg]="filtroPropuestas() !== 'todas'"
+                [class.border-white/10]="filtroPropuestas() !== 'todas'"
+                [class.text-cinema-muted]="filtroPropuestas() !== 'todas'"
+              >
+                Todas ({{ propuestasServicio.todasLasPropuestas().length }})
+              </button>
+              <button
+                type="button"
+                (click)="filtroPropuestas.set('pendiente')"
+                class="px-3 py-1.5 rounded-md text-xs font-medium border transition-colors cursor-pointer"
+                [class.bg-cinema-accent]="filtroPropuestas() === 'pendiente'"
+                [class.border-cinema-accent]="filtroPropuestas() === 'pendiente'"
+                [class.text-white]="filtroPropuestas() === 'pendiente'"
+                [class.bg-cinema-bg]="filtroPropuestas() !== 'pendiente'"
+                [class.border-white/10]="filtroPropuestas() !== 'pendiente'"
+                [class.text-cinema-muted]="filtroPropuestas() !== 'pendiente'"
+              >
+                Pendientes ({{ propuestasPendientesCount() }})
+              </button>
+              <button
+                type="button"
+                (click)="filtroPropuestas.set('aceptada')"
+                class="px-3 py-1.5 rounded-md text-xs font-medium border transition-colors cursor-pointer"
+                [class.bg-cinema-accent]="filtroPropuestas() === 'aceptada'"
+                [class.border-cinema-accent]="filtroPropuestas() === 'aceptada'"
+                [class.text-white]="filtroPropuestas() === 'aceptada'"
+                [class.bg-cinema-bg]="filtroPropuestas() !== 'aceptada'"
+                [class.border-white/10]="filtroPropuestas() !== 'aceptada'"
+                [class.text-cinema-muted]="filtroPropuestas() !== 'aceptada'"
+              >
+                Aceptadas
+              </button>
+              <button
+                type="button"
+                (click)="filtroPropuestas.set('rechazada')"
+                class="px-3 py-1.5 rounded-md text-xs font-medium border transition-colors cursor-pointer"
+                [class.bg-cinema-accent]="filtroPropuestas() === 'rechazada'"
+                [class.border-cinema-accent]="filtroPropuestas() === 'rechazada'"
+                [class.text-white]="filtroPropuestas() === 'rechazada'"
+                [class.bg-cinema-bg]="filtroPropuestas() !== 'rechazada'"
+                [class.border-white/10]="filtroPropuestas() !== 'rechazada'"
+                [class.text-cinema-muted]="filtroPropuestas() !== 'rechazada'"
+              >
+                Rechazadas
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            @for (prop of propuestasFiltradas(); track prop.id) {
+              <article class="bg-cinema-bg border border-white/10 rounded-xl p-5 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                  <div class="space-y-1.5 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span
+                        class="px-2.5 py-0.5 rounded-full font-mono text-[10px] font-semibold uppercase border"
+                        [class.bg-amber-500/10]="prop.estado === 'pendiente'"
+                        [class.border-amber-500/30]="prop.estado === 'pendiente'"
+                        [class.text-amber-300]="prop.estado === 'pendiente'"
+                        [class.bg-emerald-500/10]="prop.estado === 'aceptada'"
+                        [class.border-emerald-500/25]="prop.estado === 'aceptada'"
+                        [class.text-emerald-400]="prop.estado === 'aceptada'"
+                        [class.bg-red-500/10]="prop.estado === 'rechazada'"
+                        [class.border-red-500/25]="prop.estado === 'rechazada'"
+                        [class.text-red-400]="prop.estado === 'rechazada'"
+                      >
+                        {{ prop.estado }}
+                      </span>
+                      <span class="text-xs font-medium text-cinema-text">{{ prop.cliente_nombre || 'Socio IndieGo' }}</span>
+                      <span class="text-white/20">·</span>
+                      <span class="text-[11px] font-mono text-cinema-muted">{{ prop.created_at | date:'dd/MM/yyyy HH:mm' }} hs</span>
+                    </div>
+
+                    <h3 class="font-display text-lg font-bold text-cinema-text">
+                      {{ prop.titulo }}
+                    </h3>
+                  </div>
+
+                  @if (prop.estado === 'pendiente') {
+                    <div class="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        [disabled]="procesandoPropuestaId() === prop.id"
+                        (click)="rechazarPropuesta(prop)"
+                        class="px-3.5 py-2 rounded-md bg-red-500/10 hover:bg-red-500/20 disabled:opacity-40 text-red-400 border border-red-500/25 text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        Rechazar
+                      </button>
+                      <button
+                        type="button"
+                        [disabled]="procesandoPropuestaId() === prop.id"
+                        (click)="aceptarPropuesta(prop)"
+                        class="px-4 py-2 rounded-md bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        Aceptar y cargar película
+                      </button>
+                    </div>
+                  }
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-white/5 text-xs">
+                  <div class="space-y-1">
+                    <span class="font-mono text-[10px] uppercase tracking-wider text-cinema-muted block">Sinopsis / Descripción</span>
+                    <p class="text-cinema-text/90 leading-relaxed">{{ prop.descripcion }}</p>
+                  </div>
+                  <div class="space-y-1">
+                    <span class="font-mono text-[10px] uppercase tracking-wider text-cinema-muted block">Motivo del socio</span>
+                    <p class="text-cinema-text/90 leading-relaxed">{{ prop.motivo }}</p>
+                  </div>
+                </div>
+              </article>
+            } @empty {
+              <div class="py-12 text-center text-xs text-cinema-muted bg-cinema-bg rounded-xl border border-dashed border-white/10">
+                No hay propuestas registradas en este filtro.
+              </div>
+            }
+          </div>
+        </div>
+      </section>
+    }
+
+    @if (pestanaActiva() === 'roles' && authServicio.tienePermisoAdmin('roles')) {
+      <section class="space-y-6">
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <form
+            [formGroup]="formRol"
+            (ngSubmit)="guardarRolPersonalizado()"
+            class="lg:col-span-6 bg-cinema-surface border border-white/10 rounded-2xl p-5 sm:p-6 shadow-card space-y-5"
+            novalidate
+          >
+            <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
+              <div>
+                <h2 class="font-display text-lg font-bold text-cinema-text">
+                  {{ rolEditandoId() ? 'Editar rol personalizado' : 'Crear rol personalizado' }}
+                </h2>
+                <p class="text-xs text-cinema-muted mt-0.5">
+                  Define las secciones exactas del panel Admin a las que podrá acceder este rol.
+                </p>
+              </div>
+              @if (rolEditandoId()) {
+                <button
+                  type="button"
+                  (click)="cancelarEdicionRol()"
+                  class="text-xs text-cinema-muted hover:text-cinema-text cursor-pointer"
+                >
+                  Cancelar
+                </button>
+              }
+            </div>
+
+            <div class="space-y-4">
+              <div>
+                <label for="rol-nombre" class="block text-xs font-medium text-cinema-muted mb-1.5">
+                  Nombre del rol
+                </label>
+                <input
+                  id="rol-nombre"
+                  type="text"
+                  formControlName="nombre"
+                  maxlength="60"
+                  placeholder="Ej: Programador de Cartelera, Solo Reportes"
+                  class="w-full bg-cinema-bg text-xs px-3.5 py-2.5 rounded-lg border text-cinema-text focus:outline-none placeholder-zinc-500"
+                  [class.border-red-500]="esCampoInvalido(formRol, 'nombre')"
+                  [class.border-white/10]="!esCampoInvalido(formRol, 'nombre')"
+                  [class.focus:border-cinema-accent]="!esCampoInvalido(formRol, 'nombre')"
+                />
+                @if (esCampoInvalido(formRol, 'nombre')) {
+                  <small class="text-xs text-red-400 mt-1 block">{{ obtenerError(formRol, 'nombre') }}</small>
+                }
+              </div>
+
+              <div>
+                <label for="rol-desc" class="block text-xs font-medium text-cinema-muted mb-1.5">
+                  Descripción (opcional)
+                </label>
+                <input
+                  id="rol-desc"
+                  type="text"
+                  formControlName="descripcion"
+                  maxlength="200"
+                  placeholder="Alcance y responsabilidad del rol..."
+                  class="w-full bg-cinema-bg text-xs px-3.5 py-2.5 rounded-lg border text-cinema-text focus:outline-none placeholder-zinc-500"
+                  [class.border-red-500]="esCampoInvalido(formRol, 'descripcion')"
+                  [class.border-white/10]="!esCampoInvalido(formRol, 'descripcion')"
+                  [class.focus:border-cinema-accent]="!esCampoInvalido(formRol, 'descripcion')"
+                />
+                @if (esCampoInvalido(formRol, 'descripcion')) {
+                  <small class="text-xs text-red-400 mt-1 block">{{ obtenerError(formRol, 'descripcion') }}</small>
+                }
+              </div>
+
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-medium text-cinema-muted">Permisos por sección</span>
+                  <span class="text-[11px] font-mono text-cinema-text">
+                    {{ permisosRolSeleccionados().size }} seleccionado(s)
+                  </span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  @for (perm of permisosCatalogo; track perm.id) {
+                    <label
+                      class="flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors"
+                      [class.bg-cinema-accent/10]="permisosRolSeleccionados().has(perm.id)"
+                      [class.border-cinema-accent/40]="permisosRolSeleccionados().has(perm.id)"
+                      [class.bg-cinema-bg]="!permisosRolSeleccionados().has(perm.id)"
+                      [class.border-white/10]="!permisosRolSeleccionados().has(perm.id)"
+                      [class.hover:border-white/25]="!permisosRolSeleccionados().has(perm.id)"
+                    >
+                      <input
+                        type="checkbox"
+                        [checked]="permisosRolSeleccionados().has(perm.id)"
+                        (change)="togglePermisoRol(perm.id)"
+                        class="mt-0.5 accent-cinema-accent cursor-pointer shrink-0"
+                      />
+                      <div class="min-w-0">
+                        <span class="text-xs font-semibold text-cinema-text block">{{ perm.etiqueta }}</span>
+                        <span class="text-[11px] text-cinema-muted block leading-snug mt-0.5">{{ perm.descripcion }}</span>
+                      </div>
+                    </label>
+                  }
+                </div>
+
+                @if (errorPermisosRol()) {
+                  <small class="text-xs text-red-400 block">
+                    Selecciona al menos una sección para el rol personalizado.
+                  </small>
+                }
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5 pt-1">
+              <button
+                type="submit"
+                [disabled]="guardandoRol()"
+                class="px-5 py-2.5 rounded-md bg-cinema-accent hover:bg-cinema-accentHover disabled:opacity-50 text-white text-xs font-semibold shadow-accent transition-colors cursor-pointer"
+              >
+                @if (guardandoRol()) {
+                  <span>Guardando...</span>
+                } @else {
+                  <span>{{ rolEditandoId() ? 'Guardar cambios del rol' : 'Crear rol personalizado' }}</span>
+                }
+              </button>
+              @if (rolEditandoId()) {
+                <button
+                  type="button"
+                  (click)="cancelarEdicionRol()"
+                  class="px-4 py-2.5 rounded-md bg-cinema-elevated hover:bg-white/10 text-cinema-text border border-white/10 text-xs font-medium cursor-pointer"
+                >
+                  Cancelar edición
+                </button>
+              }
+            </div>
+          </form>
+
+          <div class="lg:col-span-6 bg-cinema-surface border border-white/10 rounded-2xl p-5 sm:p-6 shadow-card space-y-4">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3">
+              <div>
+                <h3 class="font-display text-lg font-bold text-cinema-text">
+                  Roles configurados
+                </h3>
+                <p class="text-xs text-cinema-muted mt-0.5">
+                  {{ adminServicio.rolesPersonalizados().length }} rol(es) disponible(s)
+                </p>
+              </div>
+            </div>
+
+            <div class="space-y-3">
+              @for (rol of adminServicio.rolesPersonalizados(); track rol.id) {
+                <div class="p-4 bg-cinema-bg border border-white/10 rounded-xl space-y-3">
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                      <h4 class="font-display text-sm font-bold text-cinema-text truncate">{{ rol.nombre }}</h4>
+                      @if (rol.descripcion) {
+                        <p class="text-xs text-cinema-muted mt-0.5 leading-relaxed">{{ rol.descripcion }}</p>
+                      }
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        (click)="editarRol(rol)"
+                        class="px-2.5 py-1 rounded bg-cinema-elevated hover:bg-white/10 text-cinema-text border border-white/10 text-[11px] font-medium cursor-pointer transition-colors"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        (click)="solicitarEliminarRol(rol)"
+                        class="px-2.5 py-1 rounded bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/25 text-[11px] font-semibold cursor-pointer transition-colors"
+                      >
+                        Eliminar
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap gap-1.5">
+                    @for (p of rol.permisos; track p) {
+                      <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10 font-mono text-[10px] text-cinema-text">
+                        {{ obtenerEtiquetaPermiso(p) }}
+                      </span>
+                    } @empty {
+                      <span class="text-[11px] text-cinema-muted italic">Sin permisos asignados</span>
+                    }
+                  </div>
+                </div>
+              } @empty {
+                <div class="py-10 text-center text-xs text-cinema-muted bg-cinema-bg rounded-xl border border-dashed border-white/10">
+                  Todavía no hay roles personalizados creados.
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-cinema-surface border border-white/10 rounded-2xl p-5 sm:p-6 shadow-card space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
+            <div>
+              <h3 class="font-display text-lg font-bold text-cinema-text">
+                Asignación de roles a usuarios registrados
+              </h3>
+              <p class="text-xs text-cinema-muted mt-0.5">
+                Los usuarios con rol base <code class="font-mono text-cinema-text">admin</code> conservan acceso total independientemente del rol personalizado.
+              </p>
+            </div>
+
+            <input
+              type="text"
+              [ngModel]="busquedaUsuario()"
+              (ngModelChange)="busquedaUsuario.set($event)"
+              placeholder="Buscar usuario por nombre o rol..."
+              class="w-full sm:w-72 bg-cinema-bg text-xs px-3.5 py-2 rounded-lg border border-white/10 focus:outline-none focus:border-cinema-accent text-cinema-text placeholder-zinc-500"
+            />
+          </div>
+
+          <div class="overflow-x-auto -mx-5 px-5 sm:mx-0 sm:px-0">
+            <table class="w-full min-w-[640px] text-left text-xs">
+              <thead>
+                <tr class="text-cinema-muted font-mono uppercase text-[10px] tracking-wider border-b border-white/10">
+                  <th class="py-3 px-3">Usuario</th>
+                  <th class="px-3">Rol base</th>
+                  <th class="px-3">Rol personalizado</th>
+                  <th class="px-3">Asignar rol</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-white/5">
+                @for (u of usuariosFiltrados(); track u.id) {
+                  <tr class="hover:bg-white/[0.02]">
+                    <td class="py-3 px-3">
+                      <span class="font-medium text-cinema-text block">
+                        {{ (u.nombre || u.apellido) ? ((u.nombre || '') + ' ' + (u.apellido || '')).trim() : 'Sin nombre registrado' }}
+                      </span>
+                      <span class="font-mono text-[10px] text-zinc-500">{{ u.id }}</span>
+                    </td>
+                    <td class="px-3 whitespace-nowrap">
+                      <span
+                        class="px-2 py-0.5 rounded-full font-mono text-[10px] uppercase border"
+                        [class.bg-cinema-accent/15]="u.rol === 'admin'"
+                        [class.border-cinema-accent/30]="u.rol === 'admin'"
+                        [class.text-cinema-accent]="u.rol === 'admin'"
+                        [class.bg-emerald-500/10]="u.rol === 'empleado'"
+                        [class.border-emerald-500/25]="u.rol === 'empleado'"
+                        [class.text-emerald-400]="u.rol === 'empleado'"
+                        [class.bg-white/5]="u.rol === 'cliente'"
+                        [class.border-white/10]="u.rol === 'cliente'"
+                        [class.text-cinema-muted]="u.rol === 'cliente'"
+                      >
+                        {{ u.rol }}
+                      </span>
+                    </td>
+                    <td class="px-3 whitespace-nowrap">
+                      @if (u.rol_personalizado_nombre) {
+                        <span class="px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-300 font-medium text-[11px]">
+                          {{ u.rol_personalizado_nombre }}
+                        </span>
+                      } @else {
+                        <span class="text-zinc-500">Ninguno</span>
+                      }
+                    </td>
+                    <td class="px-3 whitespace-nowrap">
+                      <select
+                        [value]="u.custom_role_id || ''"
+                        [disabled]="actualizandoUsuarioId() === u.id"
+                        (change)="asignarRolAUsuario(u, $event)"
+                        class="bg-cinema-bg text-cinema-text text-xs px-3 py-1.5 rounded-lg border border-white/10 focus:outline-none focus:border-cinema-accent cursor-pointer disabled:opacity-50"
+                      >
+                        <option value="">Sin rol personalizado</option>
+                        @for (rol of adminServicio.rolesPersonalizados(); track rol.id) {
+                          <option [value]="rol.id">{{ rol.nombre }}</option>
+                        }
+                      </select>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="4" class="py-8 text-center text-cinema-muted">
+                      No se encontraron usuarios registrados con ese criterio.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+    }
+
   </main>
 
   @if (modalConfirmacion(); as modal) {
     <div class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="bg-cinema-surface border border-red-500/30 rounded-2xl p-6 max-w-md w-full shadow-elevated space-y-4">
         <span class="text-[11px] font-mono uppercase text-red-400 tracking-wider block">Confirmación de seguridad</span>
-        <h3 class="font-display text-lg font-bold text-cinema-text">Eliminación en lote</h3>
+        <h3 class="font-display text-lg font-bold text-cinema-text">
+          {{ modal.tipo === 'rol' ? 'Eliminar rol personalizado' : 'Eliminación en lote' }}
+        </h3>
         <p class="text-xs text-cinema-muted leading-relaxed">{{ modal.mensaje }}</p>
         <div class="flex items-center justify-end gap-3 pt-2">
           <button

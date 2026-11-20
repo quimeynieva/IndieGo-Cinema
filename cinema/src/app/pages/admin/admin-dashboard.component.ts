@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CurrencyPipe, DatePipe, JsonPipe } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AdminService } from '../../services/admin.service';
@@ -6,19 +6,44 @@ import { CatalogoService } from '../../services/catalogo.service';
 import { CandyCarritoService } from '../../services/candy-carrito.service';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
+import { PropuestasService } from '../../services/propuestas.service';
 import { NavbarComponent } from '../../components/navbar/navbar.component';
-import { ReporteMetricas } from '../../models/admin.model';
+import {
+  EstadoPropuesta,
+  PropuestaPelicula,
+  ReporteMetricas,
+  UsuarioAdminListado
+} from '../../models/admin.model';
 import { Pelicula } from '../../models/pelicula.model';
 import { FuncionCine, SalaCine, FormatoProyeccion, IdiomaProyeccion } from '../../models/funcion.model';
 import { ProductoCandy, CuponDescuento, CategoriaCandy } from '../../models/candy.model';
 import {
+  PERMISOS_ADMIN_CATALOGO,
+  PermisoAdmin,
+  RolPersonalizado
+} from '../../models/usuario.model';
+import {
   CODIGO_CUPON_REGEX,
   numeroValidoValidator,
   preciosFuncionValidator,
-  fechaCoherenteValidator
+  fechaCoherenteValidator,
+  textoRequeridoTrimValidator,
+  urlOpcionalValidator
 } from '../../utils/validadores';
 
-type TabAdmin = 'reportes' | 'auditoria' | 'funciones' | 'peliculas' | 'salas' | 'candy' | 'cupones';
+type TabAdmin = PermisoAdmin;
+
+const TODAS_LAS_PESTANAS: readonly { id: TabAdmin; etiqueta: string }[] = [
+  { id: 'reportes', etiqueta: 'Reportes' },
+  { id: 'auditoria', etiqueta: 'Auditoría' },
+  { id: 'funciones', etiqueta: 'Funciones' },
+  { id: 'peliculas', etiqueta: 'Películas' },
+  { id: 'salas', etiqueta: 'Salas' },
+  { id: 'candy', etiqueta: 'Candy Bar' },
+  { id: 'cupones', etiqueta: 'Cupones' },
+  { id: 'propuestas', etiqueta: 'Propuestas' },
+  { id: 'roles', etiqueta: 'Roles y Permisos' }
+];
 
 @Component({
   selector: 'app-admin-dashboard',
@@ -32,6 +57,12 @@ export class AdminDashboardComponent implements OnInit {
   readonly candyServicio = inject(CandyCarritoService);
   readonly authServicio = inject(AuthService);
   readonly toastServicio = inject(ToastService);
+  readonly propuestasServicio = inject(PropuestasService);
+
+  readonly permisosCatalogo = PERMISOS_ADMIN_CATALOGO;
+  readonly pestanasDisponibles = computed(() =>
+    TODAS_LAS_PESTANAS.filter((t) => this.authServicio.tienePermisoAdmin(t.id))
+  );
 
   readonly pestanaActiva = signal<TabAdmin>('reportes');
   readonly cargando = signal<boolean>(false);
@@ -59,12 +90,48 @@ export class AdminDashboardComponent implements OnInit {
   readonly seleccionCupones = signal<Set<string>>(new Set());
 
   readonly modalConfirmacion = signal<{
-    tipo: 'logs' | 'funciones' | 'candy' | 'cupones';
+    tipo: 'logs' | 'funciones' | 'candy' | 'cupones' | 'rol';
     cantidad: number;
     mensaje: string;
+    rolId?: string;
+    rolNombre?: string;
   } | null>(null);
 
   readonly cupones = signal<CuponDescuento[]>([]);
+
+  readonly filtroPropuestas = signal<'todas' | EstadoPropuesta>('todas');
+  readonly procesandoPropuestaId = signal<string | null>(null);
+  readonly propuestaPrecargadaTitulo = signal<string | null>(null);
+
+  readonly propuestasPendientesCount = computed(
+    () => this.propuestasServicio.todasLasPropuestas().filter((p) => p.estado === 'pendiente').length
+  );
+
+  readonly propuestasFiltradas = computed(() => {
+    const filtro = this.filtroPropuestas();
+    const lista = this.propuestasServicio.todasLasPropuestas();
+    if (filtro === 'todas') return lista;
+    return lista.filter((p) => p.estado === filtro);
+  });
+
+  readonly rolEditandoId = signal<string | null>(null);
+  readonly permisosRolSeleccionados = signal<Set<PermisoAdmin>>(new Set<PermisoAdmin>(['reportes']));
+  readonly errorPermisosRol = signal<boolean>(false);
+  readonly guardandoRol = signal<boolean>(false);
+  readonly busquedaUsuario = signal<string>('');
+  readonly actualizandoUsuarioId = signal<string | null>(null);
+
+  readonly usuariosFiltrados = computed<UsuarioAdminListado[]>(() => {
+    const q = this.busquedaUsuario().trim().toLowerCase();
+    const lista = this.adminServicio.usuariosAdmin();
+    if (!q) return lista;
+    return lista.filter((u) => {
+      const nombre = `${u.nombre || ''} ${u.apellido || ''}`.toLowerCase();
+      const rolBase = (u.rol || '').toLowerCase();
+      const rolPers = (u.rol_personalizado_nombre || '').toLowerCase();
+      return nombre.includes(q) || rolBase.includes(q) || rolPers.includes(q) || u.id.toLowerCase().includes(q);
+    });
+  });
 
   readonly formFuncion = this.fb.nonNullable.group(
     {
@@ -80,21 +147,22 @@ export class AdminDashboardComponent implements OnInit {
   );
 
   readonly formPelicula = this.fb.nonNullable.group({
-    titulo: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(120)]],
-    sinopsis: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(1000)]],
+    titulo: ['', [textoRequeridoTrimValidator(), Validators.minLength(2), Validators.maxLength(120)]],
+    sinopsis: ['', [textoRequeridoTrimValidator(), Validators.minLength(10), Validators.maxLength(1000)]],
+    posterUrl: ['', [urlOpcionalValidator(), Validators.maxLength(500)]],
     duracionMinutos: [110, [Validators.required, numeroValidoValidator(15, 480)]],
     restriccionEdad: [0, [Validators.required]],
     estrenoFecha: ['2026-10-10', [Validators.required, fechaCoherenteValidator(1900, 2035)]],
-    generosTexto: ['Drama, Suspenso', [Validators.required, Validators.minLength(2), Validators.maxLength(120)]]
+    generosTexto: ['Drama, Suspenso', [textoRequeridoTrimValidator(), Validators.minLength(2), Validators.maxLength(120)]]
   });
 
   readonly formSala = this.fb.nonNullable.group({
-    nombre: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(60)]],
+    nombre: ['', [textoRequeridoTrimValidator(), Validators.minLength(3), Validators.maxLength(60)]],
     capacidad: [518, [Validators.required, numeroValidoValidator(10, 2000)]]
   });
 
   readonly formCandy = this.fb.nonNullable.group({
-    nombre: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(80)]],
+    nombre: ['', [textoRequeridoTrimValidator(), Validators.minLength(2), Validators.maxLength(80)]],
     categoria: ['Pochoclos' as CategoriaCandy, [Validators.required]],
     precio: [2500, [Validators.required, numeroValidoValidator(1, 500000)]],
     puntosCosto: [250, [Validators.required, numeroValidoValidator(0, 500000)]],
@@ -117,7 +185,16 @@ export class AdminDashboardComponent implements OnInit {
     tipoLimite: ['ilimitado' as 'ilimitado' | 'unica_vez', [Validators.required]]
   });
 
+  readonly formRol = this.fb.nonNullable.group({
+    nombre: ['', [textoRequeridoTrimValidator(), Validators.minLength(2), Validators.maxLength(60)]],
+    descripcion: ['', [Validators.maxLength(200)]]
+  });
+
   async ngOnInit(): Promise<void> {
+    const disponibles = this.pestanasDisponibles();
+    if (disponibles.length > 0 && !this.authServicio.tienePermisoAdmin(this.pestanaActiva())) {
+      this.pestanaActiva.set(disponibles[0].id);
+    }
     await this.cargarTodo();
   }
 
@@ -133,6 +210,7 @@ export class AdminDashboardComponent implements OnInit {
     if (err['required']) return 'Este campo es obligatorio.';
     if (err['minlength']) return `Debe tener al menos ${err['minlength'].requiredLength} caracteres.`;
     if (err['maxlength']) return `No puede superar los ${err['maxlength'].requiredLength} caracteres.`;
+    if (err['urlInvalida']) return 'Ingresa una URL válida que comience con http:// o https://.';
     if (err['pattern']) {
       if (campo === 'codigo') return 'Solo letras, números y guiones sin espacios.';
       if (campo === 'hora') return 'Usa formato válido HH:MM.';
@@ -150,16 +228,40 @@ export class AdminDashboardComponent implements OnInit {
 
   async cargarTodo(): Promise<void> {
     this.cargando.set(true);
-    const [met] = await Promise.all([
-      this.adminServicio.obtenerMetricasReportes(),
-      this.adminServicio.cargarAuditLogs(),
-      this.adminServicio.obtenerSalas(),
-      this.catalogoServicio.cargarCatalogo(),
-      this.candyServicio.cargarProductosCandy(),
-      this.cargarFuncionesProgramadas(),
-      this.cargarCupones()
-    ]);
-    this.metricas.set(met);
+    const tareas: Promise<unknown>[] = [];
+
+    if (this.authServicio.tienePermisoAdmin('reportes')) {
+      tareas.push(
+        this.adminServicio.obtenerMetricasReportes().then((met) => this.metricas.set(met))
+      );
+    }
+    if (this.authServicio.tienePermisoAdmin('auditoria')) {
+      tareas.push(this.adminServicio.cargarAuditLogs());
+    }
+    if (this.authServicio.tienePermisoAdmin('salas') || this.authServicio.tienePermisoAdmin('funciones')) {
+      tareas.push(this.adminServicio.obtenerSalas());
+    }
+    if (this.authServicio.tienePermisoAdmin('peliculas') || this.authServicio.tienePermisoAdmin('funciones')) {
+      tareas.push(this.catalogoServicio.cargarCatalogo());
+    }
+    if (this.authServicio.tienePermisoAdmin('candy')) {
+      tareas.push(this.candyServicio.cargarProductosCandy());
+    }
+    if (this.authServicio.tienePermisoAdmin('funciones')) {
+      tareas.push(this.cargarFuncionesProgramadas());
+    }
+    if (this.authServicio.tienePermisoAdmin('cupones')) {
+      tareas.push(this.cargarCupones());
+    }
+    if (this.authServicio.tienePermisoAdmin('propuestas')) {
+      tareas.push(this.propuestasServicio.cargarTodasLasPropuestas());
+    }
+    if (this.authServicio.tienePermisoAdmin('roles')) {
+      tareas.push(this.adminServicio.cargarRolesPersonalizados());
+      tareas.push(this.adminServicio.cargarUsuariosRegistrados());
+    }
+
+    await Promise.all(tareas);
     this.cargando.set(false);
   }
 
@@ -174,6 +276,10 @@ export class AdminDashboardComponent implements OnInit {
   }
 
   cambiarPestana(tab: TabAdmin): void {
+    if (!this.authServicio.tienePermisoAdmin(tab)) {
+      this.toastServicio.error('Tu rol no tiene permiso para acceder a esa sección.');
+      return;
+    }
     this.pestanaActiva.set(tab);
   }
 
@@ -240,6 +346,7 @@ export class AdminDashboardComponent implements OnInit {
     this.formPelicula.patchValue({
       titulo: this.formPelicula.controls.titulo.value.trim(),
       sinopsis: this.formPelicula.controls.sinopsis.value.trim(),
+      posterUrl: this.formPelicula.controls.posterUrl.value.trim(),
       generosTexto: this.formPelicula.controls.generosTexto.value.trim()
     });
 
@@ -260,33 +367,226 @@ export class AdminDashboardComponent implements OnInit {
       return;
     }
 
-    const nueva: Pelicula = {
-      id: `peli-${Date.now()}`,
-      titulo: val.titulo,
-      sinopsis: val.sinopsis,
-      duracion_minutos: Number(val.duracionMinutos),
-      restriccion_edad: Number(val.restriccionEdad),
-      estreno_fecha: val.estrenoFecha,
-      generos: generosArray
-    };
-
-    this.catalogoServicio.peliculas.update((lista) => [...lista, nueva]);
-    this.catalogoServicio.todasLasPeliculas.update((lista) => [...lista, nueva]);
-    await this.adminServicio.registrarAuditLog(
-      'Creó película',
-      { titulo: nueva.titulo, duracion: nueva.duracion_minutos },
+    const nueva = await this.adminServicio.crearPeliculaEnSupabase(
+      {
+        titulo: val.titulo,
+        sinopsis: val.sinopsis,
+        poster_url: val.posterUrl || undefined,
+        duracion_minutos: Number(val.duracionMinutos),
+        restriccion_edad: Number(val.restriccionEdad),
+        estreno_fecha: val.estrenoFecha,
+        generos: generosArray
+      },
       this.authServicio.usuario()?.id ?? null
     );
 
-    this.toastServicio.exito(`Película "${nueva.titulo}" añadida al archivo.`);
+    this.catalogoServicio.peliculas.update((lista) => [...lista, nueva]);
+    this.catalogoServicio.todasLasPeliculas.update((lista) => [...lista, nueva]);
+
+    this.propuestaPrecargadaTitulo.set(null);
+    this.toastServicio.exito(`Película "${nueva.titulo}" añadida al catálogo.`);
     this.formPelicula.reset({
       titulo: '',
       sinopsis: '',
+      posterUrl: '',
       duracionMinutos: 110,
       restriccionEdad: 0,
       estrenoFecha: '2026-10-10',
       generosTexto: 'Drama, Suspenso'
     });
+  }
+
+  async aceptarPropuesta(propuesta: PropuestaPelicula): Promise<void> {
+    this.procesandoPropuestaId.set(propuesta.id);
+    const res = await this.propuestasServicio.actualizarEstadoPropuesta(propuesta.id, 'aceptada');
+    this.procesandoPropuestaId.set(null);
+
+    if (!res.exito) {
+      this.toastServicio.error(res.error || 'No se pudo aceptar la propuesta.');
+      return;
+    }
+
+    await this.adminServicio.registrarAuditLog(
+      'Aceptó propuesta de película',
+      {
+        propuesta_id: propuesta.id,
+        titulo: propuesta.titulo,
+        cliente: propuesta.cliente_nombre || propuesta.user_id
+      },
+      this.authServicio.usuario()?.id ?? null
+    );
+
+    this.formPelicula.patchValue({
+      titulo: propuesta.titulo,
+      sinopsis: propuesta.descripcion
+    });
+    this.formPelicula.controls.titulo.markAsDirty();
+    this.formPelicula.controls.sinopsis.markAsDirty();
+    this.propuestaPrecargadaTitulo.set(propuesta.titulo);
+
+    if (this.authServicio.tienePermisoAdmin('peliculas')) {
+      this.pestanaActiva.set('peliculas');
+      this.toastServicio.exito(
+        `Propuesta "${propuesta.titulo}" aceptada. Título y sinopsis precargados en el alta de película.`
+      );
+    } else {
+      this.toastServicio.exito(
+        `Propuesta "${propuesta.titulo}" marcada como aceptada.`
+      );
+    }
+  }
+
+  async rechazarPropuesta(propuesta: PropuestaPelicula): Promise<void> {
+    this.procesandoPropuestaId.set(propuesta.id);
+    const res = await this.propuestasServicio.actualizarEstadoPropuesta(propuesta.id, 'rechazada');
+    this.procesandoPropuestaId.set(null);
+
+    if (!res.exito) {
+      this.toastServicio.error(res.error || 'No se pudo rechazar la propuesta.');
+      return;
+    }
+
+    await this.adminServicio.registrarAuditLog(
+      'Rechazó propuesta de película',
+      {
+        propuesta_id: propuesta.id,
+        titulo: propuesta.titulo,
+        cliente: propuesta.cliente_nombre || propuesta.user_id
+      },
+      this.authServicio.usuario()?.id ?? null
+    );
+
+    this.toastServicio.info(`Propuesta "${propuesta.titulo}" rechazada y registrada en auditoría.`);
+  }
+
+  limpiarAvisoPrecarga(): void {
+    this.propuestaPrecargadaTitulo.set(null);
+  }
+
+  togglePermisoRol(permiso: PermisoAdmin): void {
+    this.errorPermisosRol.set(false);
+    this.permisosRolSeleccionados.update((set) => {
+      const nuevo = new Set(set);
+      if (nuevo.has(permiso)) nuevo.delete(permiso);
+      else nuevo.add(permiso);
+      return nuevo;
+    });
+  }
+
+  editarRol(rol: RolPersonalizado): void {
+    this.rolEditandoId.set(rol.id);
+    this.formRol.patchValue({
+      nombre: rol.nombre,
+      descripcion: rol.descripcion || ''
+    });
+    this.permisosRolSeleccionados.set(new Set<PermisoAdmin>(rol.permisos));
+    this.errorPermisosRol.set(false);
+  }
+
+  cancelarEdicionRol(): void {
+    this.rolEditandoId.set(null);
+    this.formRol.reset({ nombre: '', descripcion: '' });
+    this.permisosRolSeleccionados.set(new Set<PermisoAdmin>(['reportes']));
+    this.errorPermisosRol.set(false);
+  }
+
+  async guardarRolPersonalizado(): Promise<void> {
+    this.formRol.patchValue({
+      nombre: this.formRol.controls.nombre.value.trim(),
+      descripcion: this.formRol.controls.descripcion.value.trim()
+    });
+
+    const permisos = Array.from(this.permisosRolSeleccionados());
+    if (permisos.length === 0) {
+      this.errorPermisosRol.set(true);
+    }
+
+    if (this.formRol.invalid || permisos.length === 0) {
+      this.formRol.markAllAsTouched();
+      this.toastServicio.error('Completa el nombre del rol y selecciona al menos una sección permitida.');
+      return;
+    }
+
+    this.guardandoRol.set(true);
+    const val = this.formRol.getRawValue();
+    const editId = this.rolEditandoId();
+    const adminId = this.authServicio.usuario()?.id ?? null;
+
+    if (editId) {
+      const res = await this.adminServicio.actualizarRolPersonalizado(
+        editId,
+        { nombre: val.nombre, descripcion: val.descripcion, permisos },
+        adminId
+      );
+      this.guardandoRol.set(false);
+      if (res.exito) {
+        this.toastServicio.exito(`Rol "${val.nombre}" actualizado correctamente.`);
+        this.cancelarEdicionRol();
+        await this.adminServicio.cargarUsuariosRegistrados();
+      } else {
+        this.toastServicio.error(res.error || 'Error al actualizar el rol.');
+      }
+    } else {
+      const res = await this.adminServicio.crearRolPersonalizado(
+        { nombre: val.nombre, descripcion: val.descripcion, permisos },
+        adminId
+      );
+      this.guardandoRol.set(false);
+      if (res.exito) {
+        this.toastServicio.exito(`Rol "${val.nombre}" creado con ${permisos.length} permiso(s).`);
+        this.cancelarEdicionRol();
+      } else {
+        this.toastServicio.error(res.error || 'Error al crear el rol.');
+      }
+    }
+  }
+
+  solicitarEliminarRol(rol: RolPersonalizado): void {
+    this.modalConfirmacion.set({
+      tipo: 'rol',
+      cantidad: 1,
+      rolId: rol.id,
+      rolNombre: rol.nombre,
+      mensaje: `¿Deseas eliminar el rol personalizado "${rol.nombre}"? Los usuarios que lo tengan asignado quedarán sin rol personalizado.`
+    });
+  }
+
+  async asignarRolAUsuario(usuario: UsuarioAdminListado, event: Event): Promise<void> {
+    const select = event.target as HTMLSelectElement;
+    const nuevoRolId = select.value ? select.value : null;
+    const rolObj = nuevoRolId
+      ? this.adminServicio.rolesPersonalizados().find((r) => r.id === nuevoRolId) ?? null
+      : null;
+
+    this.actualizandoUsuarioId.set(usuario.id);
+    const nombreObjetivo = `${usuario.nombre || ''} ${usuario.apellido || ''}`.trim() || usuario.id;
+
+    const res = await this.adminServicio.asignarRolPersonalizadoAUsuario(
+      usuario.id,
+      nombreObjetivo,
+      nuevoRolId,
+      rolObj?.nombre ?? null,
+      this.authServicio.usuario()?.id ?? null
+    );
+    this.actualizandoUsuarioId.set(null);
+
+    if (res.exito) {
+      if (nuevoRolId && rolObj) {
+        this.toastServicio.exito(`Se asignó el rol "${rolObj.nombre}" a ${nombreObjetivo}.`);
+      } else {
+        this.toastServicio.info(`Se quitó el rol personalizado de ${nombreObjetivo}.`);
+      }
+      if (usuario.id === this.authServicio.usuario()?.id) {
+        await this.authServicio.cargarPerfil(usuario.id);
+      }
+    } else {
+      this.toastServicio.error(res.error || 'No se pudo actualizar el rol del usuario.');
+      select.value = usuario.custom_role_id || '';
+    }
+  }
+
+  obtenerEtiquetaPermiso(permiso: PermisoAdmin): string {
+    return PERMISOS_ADMIN_CATALOGO.find((p) => p.id === permiso)?.etiqueta ?? permiso;
   }
 
   async crearSala(): Promise<void> {
@@ -550,6 +850,20 @@ export class AdminDashboardComponent implements OnInit {
       this.cupones.update((lista) => lista.filter((c) => !ids.includes(c.id)));
       this.seleccionCupones.set(new Set());
       this.toastServicio.exito(`${ids.length} cupones eliminados del sistema.`);
+    } else if (modal.tipo === 'rol' && modal.rolId) {
+      const res = await this.adminServicio.eliminarRolPersonalizado(
+        modal.rolId,
+        modal.rolNombre || '',
+        usuario?.id ?? null
+      );
+      if (res.exito) {
+        if (this.rolEditandoId() === modal.rolId) {
+          this.cancelarEdicionRol();
+        }
+        this.toastServicio.exito(`Rol "${modal.rolNombre}" eliminado correctamente.`);
+      } else {
+        this.toastServicio.error(res.error || 'No se pudo eliminar el rol personalizado.');
+      }
     }
   }
 

@@ -102,7 +102,7 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/admin/admin-dashboard.component').then((m) => m.AdminDashboardComponent),
     canActivate: [roleGuard],
-    data: { rolesPermitidos: ['admin'] },
+    data: { rolesPermitidos: ['admin'], permitirRolPersonalizadoAdmin: true },
   },
   {
     path: 'admin',

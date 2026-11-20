@@ -12,6 +12,7 @@ export const roleGuard: CanActivateFn = async (route, state) => {
   const toastServicio = inject(ToastService);
 
   const rolesPermitidos = (route.data?.['rolesPermitidos'] as RolUsuario[]) || ['admin'];
+  const permitirRolPersonalizadoAdmin = Boolean(route.data?.['permitirRolPersonalizadoAdmin']);
 
   let usuario = authServicio.usuario();
   if (!usuario) {
@@ -44,8 +45,12 @@ export const roleGuard: CanActivateFn = async (route, state) => {
     return true;
   }
 
+  if (permitirRolPersonalizadoAdmin && authServicio.tieneAlgunPermisoAdmin()) {
+    return true;
+  }
+
   toastServicio.error(
-    `Acceso restringido: Tu rol actual (${rolActual.toUpperCase()}) no tiene permisos para esta sección.`
+    `Acceso restringido: Tu cuenta no tiene permisos habilitados para esta sección.`
   );
 
   return router.createUrlTree(['/']);

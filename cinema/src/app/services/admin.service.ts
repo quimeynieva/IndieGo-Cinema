@@ -1,10 +1,13 @@
 import { Injectable, inject, signal, WritableSignal } from '@angular/core';
 import { SupabaseService } from './supabase.service';
 import { CatalogoService } from './catalogo.service';
-import { LogAuditoria, ReporteMetricas } from '../models/admin.model';
+import { LogAuditoria, ReporteMetricas, UsuarioAdminListado } from '../models/admin.model';
 import { Pelicula } from '../models/pelicula.model';
 import { FuncionCine, SalaCine, FormatoProyeccion, IdiomaProyeccion } from '../models/funcion.model';
 import { ProductoCandy, CuponDescuento } from '../models/candy.model';
+import { PermisoAdmin, RolPersonalizado, RolUsuario } from '../models/usuario.model';
+
+const ROLES_LOCAL_KEY = 'indiego_roles_personalizados_local';
 
 @Injectable({
   providedIn: 'root'
@@ -16,6 +19,8 @@ export class AdminService {
 
   readonly auditLogs: WritableSignal<LogAuditoria[]> = signal<LogAuditoria[]>([]);
   readonly salas: WritableSignal<SalaCine[]> = signal<SalaCine[]>([]);
+  readonly rolesPersonalizados: WritableSignal<RolPersonalizado[]> = signal<RolPersonalizado[]>([]);
+  readonly usuariosAdmin: WritableSignal<UsuarioAdminListado[]> = signal<UsuarioAdminListado[]>([]);
   readonly cargando: WritableSignal<boolean> = signal<boolean>(false);
 
   async registrarAuditLog(
@@ -700,5 +705,323 @@ export class AdminService {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+  }
+
+  private leerRolesLocales(): RolPersonalizado[] {
+    try {
+      const raw = localStorage.getItem(ROLES_LOCAL_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed as RolPersonalizado[];
+      }
+    } catch {
+    }
+    return [
+      {
+        id: 'rol-solo-reportes-local',
+        nombre: 'Solo Reportes',
+        descripcion: 'Acceso exclusivo a métricas de facturación, gráficos y exportación de reportes.',
+        permisos: ['reportes']
+      }
+    ];
+  }
+
+  private guardarRolesLocales(lista: RolPersonalizado[]): void {
+    try {
+      localStorage.setItem(ROLES_LOCAL_KEY, JSON.stringify(lista));
+    } catch {
+    }
+  }
+
+  async cargarRolesPersonalizados(): Promise<RolPersonalizado[]> {
+    try {
+      const { data, error } = await this.supabaseServicio.cliente
+        .from('roles_personalizados')
+        .select('*')
+        .order('nombre', { ascending: true });
+
+      if (!error && data) {
+        const lista: RolPersonalizado[] = data.map((row: Record<string, unknown>) => ({
+          id: String(row['id']),
+          nombre: String(row['nombre']),
+          descripcion: row['descripcion'] ? String(row['descripcion']) : null,
+          permisos: Array.isArray(row['permisos']) ? (row['permisos'] as PermisoAdmin[]) : [],
+          created_at: row['created_at'] ? String(row['created_at']) : undefined
+        }));
+        this.rolesPersonalizados.set(lista);
+        return lista;
+      }
+    } catch {
+    }
+
+    const locales = this.leerRolesLocales();
+    this.rolesPersonalizados.set(locales);
+    return locales;
+  }
+
+  async crearRolPersonalizado(
+    datos: { nombre: string; descripcion: string; permisos: PermisoAdmin[] },
+    adminId: string | null = null
+  ): Promise<{ exito: boolean; rol?: RolPersonalizado; error?: string }> {
+    const payload = {
+      nombre: datos.nombre.trim(),
+      descripcion: datos.descripcion.trim() || null,
+      permisos: datos.permisos
+    };
+
+    try {
+      const { data, error } = await this.supabaseServicio.cliente
+        .from('roles_personalizados')
+        .insert(payload)
+        .select()
+        .single();
+
+      if (error) {
+        if (error.code === '23505') {
+          return { exito: false, error: `Ya existe un rol personalizado con el nombre "${payload.nombre}".` };
+        }
+        if (error.code === '42P01' || error.message.toLowerCase().includes('does not exist')) {
+          const nuevoLocal: RolPersonalizado = {
+            id: `rol-${Date.now()}`,
+            ...payload,
+            created_at: new Date().toISOString()
+          };
+          const actualizados = [...this.leerRolesLocales(), nuevoLocal];
+          this.guardarRolesLocales(actualizados);
+          this.rolesPersonalizados.set(actualizados);
+          await this.registrarAuditLog('Creó rol personalizado', { nombre: payload.nombre, permisos: payload.permisos }, adminId);
+          return { exito: true, rol: nuevoLocal };
+        }
+        return { exito: false, error: error.message };
+      }
+
+      if (data) {
+        await this.registrarAuditLog('Creó rol personalizado', { nombre: payload.nombre, permisos: payload.permisos }, adminId);
+        await this.cargarRolesPersonalizados();
+        return { exito: true, rol: data as RolPersonalizado };
+      }
+    } catch (err) {
+      return { exito: false, error: String(err) };
+    }
+
+    return { exito: false, error: 'No se pudo crear el rol personalizado.' };
+  }
+
+  async actualizarRolPersonalizado(
+    id: string,
+    datos: { nombre: string; descripcion: string; permisos: PermisoAdmin[] },
+    adminId: string | null = null
+  ): Promise<{ exito: boolean; error?: string }> {
+    const payload = {
+      nombre: datos.nombre.trim(),
+      descripcion: datos.descripcion.trim() || null,
+      permisos: datos.permisos
+    };
+
+    try {
+      const { error } = await this.supabaseServicio.cliente
+        .from('roles_personalizados')
+        .update(payload)
+        .eq('id', id);
+
+      if (error) {
+        if (error.code === '23505') {
+          return { exito: false, error: `Ya existe otro rol con el nombre "${payload.nombre}".` };
+        }
+        if (!id.startsWith('rol-')) {
+          return { exito: false, error: error.message };
+        }
+      }
+    } catch (err) {
+      if (!id.startsWith('rol-')) {
+        return { exito: false, error: String(err) };
+      }
+    }
+
+    if (id.startsWith('rol-')) {
+      const actualizados = this.rolesPersonalizados().map((r) => (r.id === id ? { ...r, ...payload } : r));
+      this.guardarRolesLocales(actualizados);
+      this.rolesPersonalizados.set(actualizados);
+    } else {
+      await this.cargarRolesPersonalizados();
+    }
+
+    await this.registrarAuditLog('Modificó rol personalizado', { id, nombre: payload.nombre, permisos: payload.permisos }, adminId);
+    return { exito: true };
+  }
+
+  async eliminarRolPersonalizado(
+    id: string,
+    nombre: string,
+    adminId: string | null = null
+  ): Promise<{ exito: boolean; error?: string }> {
+    try {
+      const { error } = await this.supabaseServicio.cliente
+        .from('roles_personalizados')
+        .delete()
+        .eq('id', id);
+
+      if (error && !id.startsWith('rol-')) {
+        return { exito: false, error: error.message };
+      }
+    } catch (err) {
+      if (!id.startsWith('rol-')) {
+        return { exito: false, error: String(err) };
+      }
+    }
+
+    if (id.startsWith('rol-')) {
+      const restantes = this.rolesPersonalizados().filter((r) => r.id !== id);
+      this.guardarRolesLocales(restantes);
+      this.rolesPersonalizados.set(restantes);
+    } else {
+      await this.cargarRolesPersonalizados();
+    }
+
+    await this.cargarUsuariosRegistrados();
+    await this.registrarAuditLog('Eliminó rol personalizado', { id, nombre }, adminId);
+    return { exito: true };
+  }
+
+  async cargarUsuariosRegistrados(): Promise<UsuarioAdminListado[]> {
+    try {
+      const resConRol = await this.supabaseServicio.cliente
+        .from('users_profiles')
+        .select('id, nombre, apellido, rol, custom_role_id, created_at, rol_personalizado:roles_personalizados(nombre)')
+        .order('created_at', { ascending: false });
+
+      if (!resConRol.error && resConRol.data) {
+        const lista = resConRol.data.map((row: Record<string, unknown>) => {
+          const rp = row['rol_personalizado'] as { nombre?: string } | { nombre?: string }[] | null;
+          const rolObj = Array.isArray(rp) ? rp[0] : rp;
+          return {
+            id: String(row['id']),
+            nombre: row['nombre'] ? String(row['nombre']) : '',
+            apellido: row['apellido'] ? String(row['apellido']) : '',
+            rol: (row['rol'] as RolUsuario) || 'cliente',
+            custom_role_id: row['custom_role_id'] ? String(row['custom_role_id']) : null,
+            rol_personalizado_nombre: rolObj?.nombre ?? null,
+            created_at: row['created_at'] ? String(row['created_at']) : undefined
+          };
+        });
+        this.usuariosAdmin.set(lista);
+        return lista;
+      }
+
+      const resSimple = await this.supabaseServicio.cliente
+        .from('users_profiles')
+        .select('id, nombre, apellido, rol, created_at')
+        .order('created_at', { ascending: false });
+
+      if (!resSimple.error && resSimple.data) {
+        const lista: UsuarioAdminListado[] = resSimple.data.map((row: Record<string, unknown>) => ({
+          id: String(row['id']),
+          nombre: row['nombre'] ? String(row['nombre']) : '',
+          apellido: row['apellido'] ? String(row['apellido']) : '',
+          rol: (row['rol'] as RolUsuario) || 'cliente',
+          custom_role_id: null,
+          rol_personalizado_nombre: null,
+          created_at: row['created_at'] ? String(row['created_at']) : undefined
+        }));
+        this.usuariosAdmin.set(lista);
+        return lista;
+      }
+    } catch {
+    }
+
+    this.usuariosAdmin.set([]);
+    return [];
+  }
+
+  async asignarRolPersonalizadoAUsuario(
+    targetUserId: string,
+    targetNombre: string,
+    customRoleId: string | null,
+    nombreRol: string | null,
+    adminId: string | null = null
+  ): Promise<{ exito: boolean; error?: string }> {
+    try {
+      const { error } = await this.supabaseServicio.cliente
+        .from('users_profiles')
+        .update({
+          custom_role_id: customRoleId,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', targetUserId);
+
+      if (error) {
+        return { exito: false, error: error.message };
+      }
+
+      this.usuariosAdmin.update((lista) =>
+        lista.map((u) =>
+          u.id === targetUserId
+            ? {
+                ...u,
+                custom_role_id: customRoleId,
+                rol_personalizado_nombre: nombreRol
+              }
+            : u
+        )
+      );
+
+      await this.registrarAuditLog(
+        customRoleId ? 'Asignó rol personalizado' : 'Quitó rol personalizado',
+        {
+          usuario_id: targetUserId,
+          usuario: targetNombre,
+          custom_role_id: customRoleId,
+          rol_personalizado: nombreRol || 'Ninguno'
+        },
+        adminId
+      );
+
+      return { exito: true };
+    } catch (err) {
+      return { exito: false, error: String(err) };
+    }
+  }
+
+  async crearPeliculaEnSupabase(
+    pelicula: Omit<Pelicula, 'id'>,
+    adminId: string | null = null
+  ): Promise<Pelicula> {
+    try {
+      const { data, error } = await this.supabaseServicio.cliente
+        .from('movies')
+        .insert({
+          titulo: pelicula.titulo,
+          sinopsis: pelicula.sinopsis || null,
+          duracion_minutos: pelicula.duracion_minutos,
+          restriccion_edad: pelicula.restriccion_edad,
+          poster_url: pelicula.poster_url || null,
+          estreno_fecha: pelicula.estreno_fecha,
+          generos: pelicula.generos,
+          is_preventa: Boolean(pelicula.is_preventa)
+        })
+        .select()
+        .single();
+
+      if (!error && data) {
+        await this.registrarAuditLog(
+          'Creó película',
+          { titulo: pelicula.titulo, duracion: pelicula.duracion_minutos },
+          adminId
+        );
+        return data as Pelicula;
+      }
+    } catch {
+    }
+
+    const fallback: Pelicula = {
+      ...pelicula,
+      id: `peli-${Date.now()}`
+    };
+    await this.registrarAuditLog(
+      'Creó película',
+      { titulo: fallback.titulo, duracion: fallback.duracion_minutos },
+      adminId
+    );
+    return fallback;
   }
 }

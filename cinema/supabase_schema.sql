@@ -173,6 +173,39 @@ CREATE TABLE IF NOT EXISTS public.movie_alerts (
     UNIQUE(movie_id, user_profile_id)
 );
 
+-- ------------------------------------------------------------------------------
+-- 12. TABLA: roles_personalizados
+-- Roles configurables con permisos granulares por sección del panel Admin
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.roles_personalizados (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    nombre TEXT NOT NULL UNIQUE,
+    descripcion TEXT,
+    permisos TEXT[] NOT NULL DEFAULT '{}',
+    created_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+ALTER TABLE public.users_profiles
+    ADD COLUMN IF NOT EXISTS custom_role_id UUID REFERENCES public.roles_personalizados(id) ON DELETE SET NULL;
+
+-- ------------------------------------------------------------------------------
+-- 13. TABLA: propuestas_peliculas
+-- Propuestas de películas enviadas por clientes (máximo 1 pendiente por usuario)
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.propuestas_peliculas (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES public.users_profiles(id) ON DELETE CASCADE,
+    titulo TEXT NOT NULL,
+    descripcion TEXT NOT NULL,
+    motivo TEXT NOT NULL,
+    estado TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'aceptada', 'rechazada')),
+    created_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_propuestas_unica_pendiente_por_usuario
+    ON public.propuestas_peliculas (user_id)
+    WHERE (estado = 'pendiente');
+
 -- ==============================================================================
 -- FUNCIONES AUXILIARES & TRIGGERS
 -- ==============================================================================
@@ -181,6 +214,35 @@ CREATE TABLE IF NOT EXISTS public.movie_alerts (
 CREATE OR REPLACE FUNCTION public.get_current_user_role()
 RETURNS TEXT AS $$
   SELECT rol FROM public.users_profiles WHERE id = auth.uid();
+$$ LANGUAGE sql SECURITY DEFINER STABLE;
+
+-- Función segura para verificar permiso granular de administración (rol admin o rol personalizado)
+CREATE OR REPLACE FUNCTION public.user_has_admin_permission(p_permiso TEXT)
+RETURNS BOOLEAN AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.users_profiles up
+    LEFT JOIN public.roles_personalizados rp ON rp.id = up.custom_role_id
+    WHERE up.id = auth.uid()
+      AND (
+        up.rol = 'admin'
+        OR (rp.permisos IS NOT NULL AND p_permiso = ANY(rp.permisos))
+      )
+  );
+$$ LANGUAGE sql SECURITY DEFINER STABLE;
+
+CREATE OR REPLACE FUNCTION public.user_has_any_admin_permission()
+RETURNS BOOLEAN AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.users_profiles up
+    LEFT JOIN public.roles_personalizados rp ON rp.id = up.custom_role_id
+    WHERE up.id = auth.uid()
+      AND (
+        up.rol = 'admin'
+        OR (rp.permisos IS NOT NULL AND array_length(rp.permisos, 1) > 0)
+      )
+  );
 $$ LANGUAGE sql SECURITY DEFINER STABLE;
 
 -- Trigger para crear perfil automáticamente al registrarse en auth.users
@@ -248,20 +310,26 @@ ALTER TABLE public.reviews ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.coupons ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.movie_alerts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.roles_personalizados ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.propuestas_peliculas ENABLE ROW LEVEL SECURITY;
 
 -- 1. SALAS
 CREATE POLICY "Lectura pública de salas" ON public.salas
   FOR SELECT USING (true);
 
 CREATE POLICY "Solo administradores pueden modificar salas" ON public.salas
-  FOR ALL USING (public.get_current_user_role() = 'admin');
+  FOR ALL USING (public.user_has_admin_permission('salas'));
 
 -- 2. USERS_PROFILES
 CREATE POLICY "Usuarios pueden leer su propio perfil" ON public.users_profiles
-  FOR SELECT USING (auth.uid() = id OR public.get_current_user_role() IN ('admin', 'empleado'));
+  FOR SELECT USING (
+    auth.uid() = id
+    OR public.get_current_user_role() IN ('admin', 'empleado')
+    OR public.user_has_any_admin_permission()
+  );
 
 CREATE POLICY "Usuarios pueden actualizar su propio perfil" ON public.users_profiles
-  FOR UPDATE USING (auth.uid() = id OR public.get_current_user_role() = 'admin');
+  FOR UPDATE USING (auth.uid() = id OR public.user_has_admin_permission('roles'));
 
 CREATE POLICY "Inserción de perfiles" ON public.users_profiles
   FOR INSERT WITH CHECK (auth.uid() = id OR public.get_current_user_role() = 'admin');
@@ -271,21 +339,21 @@ CREATE POLICY "Lectura pública de películas" ON public.movies
   FOR SELECT USING (true);
 
 CREATE POLICY "Solo administradores pueden modificar películas" ON public.movies
-  FOR ALL USING (public.get_current_user_role() = 'admin');
+  FOR ALL USING (public.user_has_admin_permission('peliculas'));
 
 -- 4. FUNCTIONS
 CREATE POLICY "Lectura pública de funciones" ON public.functions
   FOR SELECT USING (true);
 
 CREATE POLICY "Solo administradores pueden modificar funciones" ON public.functions
-  FOR ALL USING (public.get_current_user_role() = 'admin');
+  FOR ALL USING (public.user_has_admin_permission('funciones'));
 
 -- 5. SEATS
 CREATE POLICY "Lectura pública de butacas" ON public.seats
   FOR SELECT USING (true);
 
 CREATE POLICY "Solo administradores pueden modificar butacas" ON public.seats
-  FOR ALL USING (public.get_current_user_role() = 'admin');
+  FOR ALL USING (public.user_has_admin_permission('salas'));
 
 -- 6. TICKETS
 CREATE POLICY "Lectura de tickets" ON public.tickets
@@ -293,6 +361,8 @@ CREATE POLICY "Lectura de tickets" ON public.tickets
     auth.uid() = user_profile_id 
     OR user_profile_id IS NULL 
     OR public.get_current_user_role() IN ('admin', 'empleado')
+    OR public.user_has_admin_permission('reportes')
+    OR public.user_has_admin_permission('funciones')
   );
 
 CREATE POLICY "Inserción de tickets (registrados y anónimos)" ON public.tickets
@@ -313,7 +383,7 @@ CREATE POLICY "Lectura pública de candy products" ON public.candy_products
   FOR SELECT USING (true);
 
 CREATE POLICY "Solo administradores pueden modificar candy products" ON public.candy_products
-  FOR ALL USING (public.get_current_user_role() = 'admin');
+  FOR ALL USING (public.user_has_admin_permission('candy'));
 
 -- 8. REVIEWS
 CREATE POLICY "Lectura pública de reviews" ON public.reviews
@@ -330,14 +400,17 @@ CREATE POLICY "Usuarios o admin pueden borrar review" ON public.reviews
 
 -- 9. COUPONS
 CREATE POLICY "Lectura pública de cupones activos" ON public.coupons
-  FOR SELECT USING (activo = true OR public.get_current_user_role() = 'admin');
+  FOR SELECT USING (activo = true OR public.user_has_admin_permission('cupones'));
 
 CREATE POLICY "Solo administradores pueden modificar cupones" ON public.coupons
-  FOR ALL USING (public.get_current_user_role() = 'admin');
+  FOR ALL USING (public.user_has_admin_permission('cupones'));
 
 -- 10. AUDIT_LOGS
 CREATE POLICY "Solo administradores pueden ver logs" ON public.audit_logs
-  FOR SELECT USING (public.get_current_user_role() = 'admin');
+  FOR SELECT USING (public.user_has_admin_permission('auditoria'));
+
+CREATE POLICY "Administradores con permiso auditoria pueden eliminar logs" ON public.audit_logs
+  FOR DELETE USING (public.user_has_admin_permission('auditoria'));
 
 CREATE POLICY "Inserción de auditoría permitida para staff" ON public.audit_logs
   FOR INSERT WITH CHECK (auth.uid() IS NOT NULL);
@@ -345,6 +418,31 @@ CREATE POLICY "Inserción de auditoría permitida para staff" ON public.audit_lo
 -- 11. MOVIE_ALERTS
 CREATE POLICY "Usuarios gestionan sus alertas de estreno" ON public.movie_alerts
   FOR ALL USING (auth.uid() = user_profile_id);
+
+-- 12. ROLES_PERSONALIZADOS
+CREATE POLICY "Usuarios autenticados pueden leer roles personalizados" ON public.roles_personalizados
+  FOR SELECT USING (auth.uid() IS NOT NULL);
+
+CREATE POLICY "Solo administradores con permiso roles pueden gestionar roles" ON public.roles_personalizados
+  FOR ALL USING (public.user_has_admin_permission('roles'))
+  WITH CHECK (public.user_has_admin_permission('roles'));
+
+-- 13. PROPUESTAS_PELICULAS
+CREATE POLICY "Clientes leen sus propuestas y admins con permiso leen todas" ON public.propuestas_peliculas
+  FOR SELECT USING (
+    auth.uid() = user_id
+    OR public.user_has_admin_permission('propuestas')
+  );
+
+CREATE POLICY "Clientes autenticados crean sus propias propuestas" ON public.propuestas_peliculas
+  FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "Admins con permiso propuestas pueden actualizar estado" ON public.propuestas_peliculas
+  FOR UPDATE USING (public.user_has_admin_permission('propuestas'))
+  WITH CHECK (public.user_has_admin_permission('propuestas'));
+
+CREATE POLICY "Admins con permiso propuestas pueden eliminar propuestas" ON public.propuestas_peliculas
+  FOR DELETE USING (public.user_has_admin_permission('propuestas'));
 
 -- ==============================================================================
 -- REALTIME (Para concurrencia de butacas en tiempo real)
@@ -521,4 +619,15 @@ BEGIN
     VALUES (v_cliente_id, 'cliente', 'Sofía', 'Cinéfila', '1995-03-10', 'B+', 'Azules', 14, 650, 2500.00)
     ON CONFLICT (id) DO UPDATE SET rol = 'cliente', updated_at = NOW();
 END $$;
+
+-- ------------------------------------------------------------------------------
+-- ROL PERSONALIZADO DE EJEMPLO (SEED)
+-- ------------------------------------------------------------------------------
+INSERT INTO public.roles_personalizados (nombre, descripcion, permisos)
+VALUES (
+    'Solo Reportes',
+    'Acceso exclusivo a métricas de facturación, gráficos y exportación de reportes.',
+    ARRAY['reportes']
+)
+ON CONFLICT (nombre) DO NOTHING;
 

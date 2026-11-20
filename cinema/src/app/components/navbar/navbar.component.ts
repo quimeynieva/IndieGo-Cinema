@@ -36,7 +36,7 @@ export class NavbarComponent {
 
   readonly enlacesPrincipales: readonly { id: SeccionNavbar; label: string; ruta: string }[] = [
     { id: 'cartelera', label: 'Cartelera', ruta: '/' },
-    { id: 'catalogo', label: 'Catálogo VHS', ruta: '/catalogo' },
+    { id: 'catalogo', label: 'Catálogo', ruta: '/catalogo' },
     { id: 'candy', label: 'Candy Bar', ruta: '/checkout/candy' },
     { id: 'promociones', label: 'Promociones', ruta: '/promociones' }
   ];

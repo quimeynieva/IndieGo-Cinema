@@ -5,6 +5,7 @@ import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
 import { MovieCardComponent } from '../../components/movie-card/movie-card.component';
 import { NavbarComponent } from '../../components/navbar/navbar.component';
+import { PropuestasPeliculasComponent } from '../../components/propuestas-peliculas/propuestas-peliculas.component';
 import { Pelicula } from '../../models/pelicula.model';
 
 const quitarTildes = (texto: string): string =>
@@ -12,7 +13,7 @@ const quitarTildes = (texto: string): string =>
 
 @Component({
   selector: 'app-catalogo',
-  imports: [FormsModule, MovieCardComponent, NavbarComponent],
+  imports: [FormsModule, MovieCardComponent, NavbarComponent, PropuestasPeliculasComponent],
   templateUrl: './catalogo.component.html'
 })
 export class CatalogoComponent implements OnInit {
@@ -24,6 +25,7 @@ export class CatalogoComponent implements OnInit {
   readonly generosSeleccionados = signal<string[]>([]);
   readonly categoriaSeleccionada = signal<'todas' | 'cartelera' | 'preventa' | 'proximamente'>('todas');
   readonly alertasActivas = signal<Set<string>>(new Set<string>());
+  readonly mostrarPropuestas = signal<boolean>(false);
 
   readonly listaCategorias = [
     { id: 'todas', label: 'Todas las Películas' },
@@ -109,6 +111,10 @@ export class CatalogoComponent implements OnInit {
     this.busquedaTexto.set('');
     this.generosSeleccionados.set([]);
     this.categoriaSeleccionada.set('todas');
+  }
+
+  alternarSeccionPropuestas(): void {
+    this.mostrarPropuestas.update((v) => !v);
   }
 
   async alternarAlerta(movieId: string): Promise<void> {

@@ -4,17 +4,41 @@
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex-1 w-full">
 
-    <div class="mb-8 space-y-2">
-      <span class="text-[11px] font-mono uppercase tracking-widest text-cinema-accent block">
-        Archivo Cinematográfico
-      </span>
-      <h1 class="font-display font-extrabold text-3xl sm:text-4xl text-cinema-text tracking-tight">
-        Catálogo de Películas
-      </h1>
-      <p class="text-xs sm:text-sm text-cinema-muted max-w-2xl leading-relaxed">
-        Explora todos los títulos programados en IndieGo Cinema. Filtra por ventana de estreno, combina géneros o busca directamente por nombre.
-      </p>
+    <div class="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div class="space-y-2">
+        <span class="text-[11px] font-mono uppercase tracking-widest text-cinema-accent block">
+          Archivo Cinematográfico
+        </span>
+        <h1 class="font-display font-extrabold text-3xl sm:text-4xl text-cinema-text tracking-tight">
+          Catálogo de Películas
+        </h1>
+        <p class="text-xs sm:text-sm text-cinema-muted max-w-2xl leading-relaxed">
+          Explora todos los títulos programados en IndieGo Cinema. Filtra por ventana de estreno, combina géneros o busca directamente por nombre.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        (click)="alternarSeccionPropuestas()"
+        class="px-4 py-2.5 rounded-md border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap w-fit shrink-0"
+        [class.bg-cinema-elevated]="mostrarPropuestas()"
+        [class.border-white/20]="mostrarPropuestas()"
+        [class.text-cinema-text]="mostrarPropuestas()"
+        [class.bg-cinema-accent]="!mostrarPropuestas()"
+        [class.hover:bg-cinema-accentHover]="!mostrarPropuestas()"
+        [class.border-cinema-accent]="!mostrarPropuestas()"
+        [class.text-white]="!mostrarPropuestas()"
+        [class.shadow-accent]="!mostrarPropuestas()"
+      >
+        {{ mostrarPropuestas() ? 'Ocultar propuestas' : 'Proponer una película' }}
+      </button>
     </div>
+
+    @if (mostrarPropuestas()) {
+      <div class="mb-10">
+        <app-propuestas-peliculas />
+      </div>
+    }
 
     <div class="bg-cinema-surface border border-white/10 rounded-xl p-5 sm:p-6 mb-10 shadow-card space-y-5">
 
