@@ -173,9 +173,9 @@ export class CatalogoService {
 
   async cargarCatalogo(): Promise<void> {
     this.cargando.set(true);
-    await this.limpiarFuncionesPasadas();
 
     try {
+      const ahoraIso = new Date().toISOString();
       const [resPelis, resFunciones] = await Promise.all([
         this.supabaseServicio.cliente
           .from('movies')
@@ -184,27 +184,23 @@ export class CatalogoService {
         this.supabaseServicio.cliente
           .from('functions')
           .select('*, sala:salas(*)')
-          .gte('fecha_hora_inicio', `${FECHA_REFERENCIA_BASE}T00:00:00`)
+          .gte('fecha_hora_inicio', ahoraIso)
           .order('fecha_hora_inicio', { ascending: true })
       ]);
 
-      let listaPeliculas: Pelicula[] = [];
-      let listaFunciones: FuncionCine[] = [];
+      const listaPeliculas: Pelicula[] =
+        !resPelis.error && resPelis.data && resPelis.data.length > 0
+          ? (resPelis.data as Pelicula[])
+          : this.peliculasFallback;
 
-      if (!resPelis.error && resPelis.data && resPelis.data.length > 0) {
-        listaPeliculas = resPelis.data as Pelicula[];
-        listaFunciones = ((!resFunciones.error && resFunciones.data ? resFunciones.data : []) as FuncionCine[]).filter(
-          (f) => f.estado !== 'cancelada'
-        );
-      } else {
-        listaPeliculas = this.peliculasFallback;
-        listaFunciones = this.generarTodasLasFuncionesFallback();
-      }
+      const listaFunciones: FuncionCine[] =
+        !resFunciones.error && resFunciones.data
+          ? (resFunciones.data as FuncionCine[]).filter((f) => f.estado !== 'cancelada')
+          : [];
 
       this.clasificarYGuardarPeliculas(listaPeliculas, listaFunciones);
-    } catch (err) {
-      const listaFunciones = this.generarTodasLasFuncionesFallback();
-      this.clasificarYGuardarPeliculas(this.peliculasFallback, listaFunciones);
+    } catch {
+      this.clasificarYGuardarPeliculas(this.peliculasFallback, []);
     } finally {
       this.cargando.set(false);
     }
@@ -306,41 +302,22 @@ export class CatalogoService {
   }
 
   async obtenerFuncionesPorPelicula(movieId: string): Promise<FuncionCine[]> {
-    const pelicula =
-      this.todasLasPeliculas().find((p) => p.id === movieId) ||
-      (await this.obtenerPeliculaPorId(movieId));
-
-    const refIso = `${FECHA_REFERENCIA_BASE}T00:00:00`;
+    const ahoraIso = new Date().toISOString();
     try {
       const { data, error } = await this.supabaseServicio.cliente
         .from('functions')
         .select('*, sala:salas(*)')
         .eq('movie_id', movieId)
-        .gte('fecha_hora_inicio', refIso)
+        .gte('fecha_hora_inicio', ahoraIso)
         .order('fecha_hora_inicio', { ascending: true });
 
       if (!error && data) {
-        const activas = (data as FuncionCine[]).filter((f) => {
-          if (f.estado === 'cancelada') return false;
-          const d = diferenciaDiasDesdeReferencia(f.fecha_hora_inicio);
-          return d >= 0;
-        });
-
-        if (activas.length > 0) {
-          return activas;
-        }
-        if (pelicula && this.esProximamente(pelicula)) {
-          return [];
-        }
+        return (data as FuncionCine[]).filter((f) => f.estado !== 'cancelada');
       }
     } catch {
     }
 
-    if (pelicula && this.esProximamente(pelicula)) {
-      return [];
-    }
-
-    return this.generarFuncionesFallback(movieId);
+    return [];
   }
 
   async obtenerFuncionPorId(funcionId: string): Promise<{ funcion: FuncionCine | null; pelicula: Pelicula | null }> {
@@ -356,8 +333,8 @@ export class CatalogoService {
           id: String(data.id),
           movie_id: String(data.movie_id),
           sala_id: String(data.sala_id),
-          fecha_hora_inicio: data.fecha_hora_inicio || '2026-10-08T18:00:00',
-          fecha_hora_fin: data.fecha_hora_fin || '2026-10-08T20:30:00',
+          fecha_hora_inicio: String(data.fecha_hora_inicio || ''),
+          fecha_hora_fin: String(data.fecha_hora_fin || ''),
           precio_base: Number(data.precio_base || 4500),
           precio_vip: data.precio_vip ? Number(data.precio_vip) : undefined,
           is_preventa: Boolean(data.is_preventa),
@@ -371,15 +348,6 @@ export class CatalogoService {
         return { funcion: fn, pelicula: peli };
       }
     } catch {
-    }
-
-    const peliculas = this.todasLasPeliculas();
-    for (const p of peliculas) {
-      const funciones = await this.obtenerFuncionesPorPelicula(p.id);
-      const match = funciones.find((f) => f.id === funcionId);
-      if (match) {
-        return { funcion: match, pelicula: p };
-      }
     }
 
     return { funcion: null, pelicula: null };
@@ -489,109 +457,5 @@ export class CatalogoService {
     } catch {
     }
     return [];
-  }
-
-  generarTodasLasFuncionesFallback(): FuncionCine[] {
-    const sala1 = { id: 'sala-1', nombre: 'Sala 1 - Principal', capacidad_total: 518 };
-    const sala2 = { id: 'sala-2', nombre: 'Sala 2 - Vintage 35mm', capacidad_total: 518 };
-
-    return [
-      {
-        id: 'fn-blade-1',
-        movie_id: 'd1a2b3c4-0001-4000-8000-000000000001',
-        sala_id: sala1.id,
-        fecha_hora_inicio: '2026-10-08T18:00:00',
-        fecha_hora_fin: '2026-10-08T20:30:00',
-        precio_base: 4500,
-        precio_vip: 6000,
-        is_preventa: false,
-        formato: '2D',
-        idioma: 'Subtitulada',
-        sala: sala1
-      },
-      {
-        id: 'fn-blade-2',
-        movie_id: 'd1a2b3c4-0001-4000-8000-000000000001',
-        sala_id: sala1.id,
-        fecha_hora_inicio: '2026-10-08T21:30:00',
-        fecha_hora_fin: '2026-10-08T23:59:00',
-        precio_base: 4800,
-        precio_vip: 6500,
-        is_preventa: false,
-        formato: '3D',
-        idioma: 'Subtitulada',
-        sala: sala1
-      },
-      {
-        id: 'fn-pulp-1',
-        movie_id: 'd1a2b3c4-0002-4000-8000-000000000002',
-        sala_id: sala2.id,
-        fecha_hora_inicio: '2026-10-09T19:00:00',
-        fecha_hora_fin: '2026-10-09T22:00:00',
-        precio_base: 4500,
-        precio_vip: 6000,
-        is_preventa: false,
-        formato: '2D',
-        idioma: 'Subtitulada',
-        sala: sala2
-      },
-      {
-        id: 'fn-thing-1',
-        movie_id: 'd1a2b3c4-0003-4000-8000-000000000003',
-        sala_id: sala1.id,
-        fecha_hora_inicio: '2026-10-10T20:00:00',
-        fecha_hora_fin: '2026-10-10T22:30:00',
-        precio_base: 4500,
-        precio_vip: 6000,
-        is_preventa: false,
-        formato: '2D',
-        idioma: 'Subtitulada',
-        sala: sala1
-      },
-      {
-        id: 'fn-bttf-1',
-        movie_id: 'd1a2b3c4-0004-4000-8000-000000000004',
-        sala_id: sala2.id,
-        fecha_hora_inicio: '2026-10-12T17:00:00',
-        fecha_hora_fin: '2026-10-12T19:30:00',
-        precio_base: 4500,
-        precio_vip: 6000,
-        is_preventa: false,
-        formato: '2D',
-        idioma: 'Castellano',
-        sala: sala2
-      },
-      {
-        id: 'fn-akira-1',
-        movie_id: 'd1a2b3c4-0005-4000-8000-000000000005',
-        sala_id: sala1.id,
-        fecha_hora_inicio: '2026-10-24T20:00:00',
-        fecha_hora_fin: '2026-10-24T22:30:00',
-        precio_base: 3200,
-        precio_vip: 5000,
-        is_preventa: true,
-        formato: '4D',
-        idioma: 'Subtitulada',
-        sala: sala1
-      },
-      {
-        id: 'fn-t2-1',
-        movie_id: 'd1a2b3c4-0006-4000-8000-000000000006',
-        sala_id: sala2.id,
-        fecha_hora_inicio: '2026-10-31T21:00:00',
-        fecha_hora_fin: '2026-10-31T23:30:00',
-        precio_base: 3500,
-        precio_vip: 5500,
-        is_preventa: true,
-        formato: '3D',
-        idioma: 'Subtitulada',
-        sala: sala2
-      }
-    ];
-  }
-
-  private generarFuncionesFallback(movieId: string): FuncionCine[] {
-    const todas = this.generarTodasLasFuncionesFallback();
-    return todas.filter((f) => f.movie_id === movieId);
   }
 }

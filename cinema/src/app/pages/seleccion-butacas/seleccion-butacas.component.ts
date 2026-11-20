@@ -139,39 +139,26 @@ export class SeleccionButacasComponent implements OnInit, OnDestroy {
     this.butacasServicio.limpiarSeleccion();
 
     const resultado = await this.catalogoServicio.obtenerFuncionPorId(funcionId);
-    let funcionEncontrada = resultado.funcion;
+    const funcionEncontrada = resultado.funcion;
     let peliculaEncontrada = resultado.pelicula;
 
     if (!funcionEncontrada) {
-      const hoy = new Date();
-      funcionEncontrada = {
-        id: funcionId,
-        movie_id: 'peli-1',
-        sala_id: 'sala-1',
-        fecha_hora_inicio: hoy.toISOString(),
-        fecha_hora_fin: new Date(hoy.getTime() + 7200000).toISOString(),
-        precio_base: 4500,
-        precio_vip: 6000,
-        is_preventa: false,
-        formato: '2D',
-        idioma: 'Subtitulada',
-        estado: 'activa',
-        sala: { id: 'sala-1', nombre: 'Sala 1 - Principal', capacidad_total: 518 }
-      };
-      peliculaEncontrada = this.catalogoServicio.peliculas()[0] || null;
-    } else {
-      if (!funcionEncontrada.formato) funcionEncontrada.formato = '2D';
-      if (!funcionEncontrada.idioma) funcionEncontrada.idioma = 'Subtitulada';
-      if (!funcionEncontrada.fecha_hora_inicio) funcionEncontrada.fecha_hora_inicio = new Date().toISOString();
-      if (!peliculaEncontrada) {
-        peliculaEncontrada = await this.catalogoServicio.obtenerPeliculaPorId(funcionEncontrada.movie_id);
-      }
+      this.funcion.set(null);
+      this.pelicula.set(null);
+      this.cargando.set(false);
+      return;
+    }
+
+    if (!funcionEncontrada.formato) funcionEncontrada.formato = '2D';
+    if (!funcionEncontrada.idioma) funcionEncontrada.idioma = 'Subtitulada';
+    if (!peliculaEncontrada) {
+      peliculaEncontrada = await this.catalogoServicio.obtenerPeliculaPorId(funcionEncontrada.movie_id);
     }
 
     this.funcion.set(funcionEncontrada);
     this.pelicula.set(peliculaEncontrada);
 
-    const salaId = funcionEncontrada.sala_id || 'sala-1';
+    const salaId = funcionEncontrada.sala_id;
 
     await Promise.all([
       this.butacasServicio.cargarLayoutSala(salaId),

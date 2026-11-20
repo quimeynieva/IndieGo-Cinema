@@ -1,6 +1,5 @@
 import { Injectable, inject, signal, WritableSignal } from '@angular/core';
 import { SupabaseService } from './supabase.service';
-import { CatalogoService } from './catalogo.service';
 import { ListaEsperaService } from './lista-espera.service';
 import { LogAuditoria, ReporteMetricas, UsuarioAdminListado } from '../models/admin.model';
 import { Pelicula } from '../models/pelicula.model';
@@ -16,9 +15,7 @@ const ROLES_LOCAL_KEY = 'indiego_roles_personalizados_local';
 })
 export class AdminService {
   private readonly supabaseServicio = inject(SupabaseService);
-  private readonly catalogoServicio = inject(CatalogoService, { optional: true });
   private readonly listaEsperaServicio = inject(ListaEsperaService);
-  private readonly funcionesCanceladasLocal = new Set<string>();
 
   readonly auditLogs: WritableSignal<LogAuditoria[]> = signal<LogAuditoria[]>([]);
   readonly salas: WritableSignal<SalaCine[]> = signal<SalaCine[]>([]);
@@ -510,62 +507,27 @@ export class AdminService {
         }
       }
 
-      if (funciones.length > 0) {
-        return funciones
-          .filter((f: any) => !this.funcionesCanceladasLocal.has(f.id))
-          .map((f: any) => {
-            const movie = f.movie || peliculasMap.get(f.movie_id) || undefined;
-            const sala = f.sala || salasMap.get(f.sala_id) || undefined;
-            const ticketsVendidos = conteoTickets.get(f.id) || 0;
-            const enListaEspera = conteoEspera.get(f.id) || 0;
-            return {
-              ...f,
-              estado: f.estado === 'cancelada' ? 'cancelada' : 'activa',
-              movie,
-              sala,
-              ticketsVendidos,
-              enListaEspera
-            };
-          });
+      if (funciones.length === 0) {
+        return [];
       }
 
-      if (this.catalogoServicio) {
-        const fallbackFunciones = this.catalogoServicio.generarTodasLasFuncionesFallback();
-        const fallbackPeliculas = this.catalogoServicio.todasLasPeliculas();
-        return fallbackFunciones
-          .filter((f) => !this.funcionesCanceladasLocal.has(f.id))
-          .map((f) => {
-            const movie = fallbackPeliculas.find((p) => p.id === f.movie_id);
-            const ticketsVendidos = conteoTickets.get(f.id) || 0;
-            const enListaEspera = conteoEspera.get(f.id) || 0;
-            return {
-              ...f,
-              estado: f.estado || 'activa',
-              movie: f.movie || movie,
-              ticketsVendidos,
-              enListaEspera
-            };
-          });
-      }
+      return funciones.map((f: any) => {
+        const movie = f.movie || peliculasMap.get(f.movie_id) || undefined;
+        const sala = f.sala || salasMap.get(f.sala_id) || undefined;
+        const ticketsVendidos = conteoTickets.get(f.id) || 0;
+        const enListaEspera = conteoEspera.get(f.id) || 0;
+        return {
+          ...f,
+          estado: f.estado === 'cancelada' ? 'cancelada' : 'activa',
+          movie,
+          sala,
+          ticketsVendidos,
+          enListaEspera
+        };
+      });
     } catch {
-      if (this.catalogoServicio) {
-        const fallbackFunciones = this.catalogoServicio.generarTodasLasFuncionesFallback();
-        const fallbackPeliculas = this.catalogoServicio.todasLasPeliculas();
-        return fallbackFunciones
-          .filter((f) => !this.funcionesCanceladasLocal.has(f.id))
-          .map((f) => {
-            const movie = fallbackPeliculas.find((p) => p.id === f.movie_id);
-            return {
-              ...f,
-              estado: f.estado || 'activa',
-              movie: f.movie || movie,
-              ticketsVendidos: 0,
-              enListaEspera: conteoEspera.get(f.id) || 0
-            };
-          });
-      }
+      return [];
     }
-    return [];
   }
 
   async cancelarFuncionAtomica(
@@ -614,32 +576,53 @@ export class AdminService {
 
   async cancelarFuncion(funcionId: string, adminId: string | null = null): Promise<{ exito: boolean; error?: string }> {
     try {
-      const { data: tickets } = await this.supabaseServicio.cliente
+      const { data: tickets, error: errorTickets } = await this.supabaseServicio.cliente
         .from('tickets')
         .select('id, status')
         .eq('function_id', funcionId);
+
+      if (errorTickets) {
+        return {
+          exito: false,
+          error: formatearErrorAmigable(errorTickets, 'No se pudo verificar si la función tiene entradas vendidas.')
+        };
+      }
 
       const activos = (tickets || []).filter((t: any) => t.status !== 'cancelada');
       if (activos.length > 0) {
         return {
           exito: false,
-          error: `No se puede cancelar la función porque tiene ${activos.length} entradas vendidas activas.`
+          error: `No se puede eliminar la función porque tiene ${activos.length} entrada(s) vendida(s) activa(s). Usá "Cancelar función" para acreditar el saldo automáticamente.`
         };
       }
 
-      const { error } = await this.supabaseServicio.cliente
+      const { data: eliminadas, error } = await this.supabaseServicio.cliente
         .from('functions')
         .delete()
-        .eq('id', funcionId);
+        .eq('id', funcionId)
+        .select('id');
 
-      
+      if (error) {
+        return {
+          exito: false,
+          error: formatearErrorAmigable(error, 'No se pudo eliminar la función en Supabase.')
+        };
+      }
 
-      this.funcionesCanceladasLocal.add(funcionId);
-      await this.registrarAuditLog('Canceló función programada', { funcion_id: funcionId }, adminId);
+      if (!eliminadas || eliminadas.length === 0) {
+        return {
+          exito: false,
+          error: 'No se pudo eliminar la función en la base de datos. Verificá tus permisos de administrador o si la función ya no existe.'
+        };
+      }
+
+      await this.registrarAuditLog('Eliminó función programada', { funcion_id: funcionId }, adminId);
       return { exito: true };
     } catch (err) {
-      this.funcionesCanceladasLocal.add(funcionId);
-      return { exito: true };
+      return {
+        exito: false,
+        error: formatearErrorAmigable(err, 'No se pudo eliminar la función en la base de datos.')
+      };
     }
   }
 
@@ -781,9 +764,10 @@ export class AdminService {
   async eliminarFuncionesEnLote(
     ids: string[],
     adminId: string | null = null
-  ): Promise<{ eliminadas: number; bloqueadas: number }> {
+  ): Promise<{ eliminadas: number; bloqueadas: number; errores: string[] }> {
     let eliminadas = 0;
     let bloqueadas = 0;
+    const errores: string[] = [];
 
     for (const id of ids) {
       const res = await this.cancelarFuncion(id, adminId);
@@ -791,10 +775,13 @@ export class AdminService {
         eliminadas++;
       } else {
         bloqueadas++;
+        if (res.error && !errores.includes(res.error)) {
+          errores.push(res.error);
+        }
       }
     }
 
-    return { eliminadas, bloqueadas };
+    return { eliminadas, bloqueadas, errores };
   }
 
   async eliminarProductosCandyEnLote(

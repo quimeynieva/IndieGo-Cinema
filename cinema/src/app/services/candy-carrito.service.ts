@@ -169,7 +169,8 @@ export class CandyCarritoService {
 
   private restaurarEstadoAlmacenado(): void {
     try {
-      const data = sessionStorage.getItem('indiego_carrito_estado') || localStorage.getItem('indiego_carrito_estado');
+      localStorage.removeItem('indiego_carrito_estado');
+      const data = sessionStorage.getItem('indiego_carrito_estado');
       if (data) {
         const parsed = JSON.parse(data);
         if (parsed.funcion) this.funcion.set(parsed.funcion);
@@ -214,7 +215,14 @@ export class CandyCarritoService {
     if (!fn || butacas.length === 0) return 0;
 
     const esUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
-    if (!esUuid(fn.id)) return 0;
+    if (!esUuid(fn.id)) {
+      const eliminadas = butacas.length;
+      this.butacasSeleccionadas.set([]);
+      this.funcion.set(null);
+      this.pelicula.set(null);
+      this.guardarEstadoAlmacenado();
+      return eliminadas;
+    }
 
     const seatIds = butacas.map((b) => b.id).filter(esUuid);
     if (seatIds.length === 0) return 0;
@@ -237,16 +245,26 @@ export class CandyCarritoService {
           ocupadasSet = new Set(res.seat_ids_ocupadas.map(String));
         }
       } else {
-        const { data: ticketsData } = await this.supabaseServicio.cliente
-          .from('tickets')
-          .select('seat_id')
-          .eq('function_id', fn.id)
-          .in('seat_id', seatIds)
-          .in('status', ['activa', 'validada']);
+        const { data: fnDb } = await this.supabaseServicio.cliente
+          .from('functions')
+          .select('id, estado')
+          .eq('id', fn.id)
+          .maybeSingle();
 
-        if (ticketsData) {
-          for (const t of ticketsData as Array<{ seat_id: string }>) {
-            ocupadasSet.add(String(t.seat_id));
+        if (!fnDb || fnDb.estado === 'cancelada') {
+          funcionActiva = false;
+        } else {
+          const { data: ticketsData } = await this.supabaseServicio.cliente
+            .from('tickets')
+            .select('seat_id')
+            .eq('function_id', fn.id)
+            .in('seat_id', seatIds)
+            .in('status', ['activa', 'validada']);
+
+          if (ticketsData) {
+            for (const t of ticketsData as Array<{ seat_id: string }>) {
+              ocupadasSet.add(String(t.seat_id));
+            }
           }
         }
       }

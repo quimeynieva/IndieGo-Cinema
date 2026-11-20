@@ -114,6 +114,26 @@
       <div class="py-24 text-center font-mono text-xs uppercase tracking-widest text-cinema-muted animate-pulse">
         Cargando disponibilidad de sala...
       </div>
+    } @else if (!funcion()) {
+      <div class="max-w-xl mx-auto my-12 p-8 bg-cinema-surface border border-white/10 rounded-2xl text-center space-y-3 shadow-card">
+        <span class="text-[11px] font-mono uppercase tracking-widest text-cinema-accent block">
+          Proyección no disponible
+        </span>
+        <h2 class="font-display font-bold text-xl sm:text-2xl text-cinema-text">
+          Función no encontrada
+        </h2>
+        <p class="text-xs sm:text-sm text-cinema-muted leading-relaxed">
+          Esta función fue eliminada o ya no se encuentra programada en cartelera.
+        </p>
+        <div class="pt-2">
+          <a
+            routerLink="/catalogo"
+            class="inline-block px-5 py-2.5 rounded-md bg-cinema-accent hover:bg-cinema-accentHover text-white text-xs font-semibold shadow-accent transition-colors"
+          >
+            Volver al catálogo
+          </a>
+        </div>
+      </div>
     } @else {
 
       <div class="w-full max-w-4xl mx-auto mb-8 text-center">
@@ -327,6 +347,7 @@
 
   </main>
 
+  @if (funcion()) {
   <aside class="fixed bottom-0 left-0 right-0 bg-cinema-surface/95 border-t border-white/10 px-4 py-3.5 z-50 backdrop-blur-md shadow-elevated">
     <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4">
 
@@ -380,5 +401,6 @@
 
     </div>
   </aside>
+  }
 
 </div>

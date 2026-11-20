@@ -7,7 +7,7 @@
       "installMode": "prefetch",
       "resources": {
         "files": [
-          "/favicon.ico",
+          "/favicon.svg",
           "/index.html",
           "/manifest.webmanifest",
           "/*.css",
@@ -36,13 +36,12 @@
       "name": "supabase-catalogo-peliculas",
       "urls": [
         "https://*.supabase.co/rest/v1/movies*",
-        "https://*.supabase.co/rest/v1/functions*",
         "https://*.supabase.co/rest/v1/salas*",
         "https://*.supabase.co/rest/v1/candy_products*"
       ],
       "cacheConfig": {
         "maxSize": 100,
-        "maxAge": "12h",
+        "maxAge": "1h",
         "timeout": "3s",
         "strategy": "freshness"
       }

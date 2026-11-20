@@ -495,10 +495,13 @@ export class AdminDashboardComponent implements OnInit {
     const usuario = this.authServicio.usuario();
     const res = await this.adminServicio.cancelarFuncion(funcionId, usuario?.id ?? null);
     if (res.exito) {
-      this.toastServicio.exito('Función cancelada correctamente.');
-      await this.cargarFuncionesProgramadas();
+      this.toastServicio.exito('Función eliminada correctamente.');
+      await Promise.all([
+        this.cargarFuncionesProgramadas(),
+        this.catalogoServicio.cargarCatalogo()
+      ]);
     } else {
-      this.toastServicio.error(res.error || 'No se puede cancelar la función.');
+      this.toastServicio.error(res.error || 'No se pudo eliminar la función.');
     }
   }
 
@@ -1093,12 +1096,17 @@ export class AdminDashboardComponent implements OnInit {
       const ids = Array.from(this.seleccionFunciones());
       const res = await this.adminServicio.eliminarFuncionesEnLote(ids, usuario?.id ?? null);
       this.seleccionFunciones.set(new Set());
-      await this.cargarFuncionesProgramadas();
+      await Promise.all([
+        this.cargarFuncionesProgramadas(),
+        this.catalogoServicio.cargarCatalogo()
+      ]);
       if (res.eliminadas > 0) {
-        this.toastServicio.exito(`${res.eliminadas} funciones canceladas correctamente.`);
+        this.toastServicio.exito(`${res.eliminadas} función(es) eliminada(s) correctamente.`);
       }
       if (res.bloqueadas > 0) {
-        this.toastServicio.info(`${res.bloqueadas} funciones no pudieron cancelarse por poseer entradas vendidas.`);
+        this.toastServicio.error(
+          res.errores[0] || `${res.bloqueadas} función(es) no pudieron eliminarse de la base de datos.`
+        );
       }
     } else if (modal.tipo === 'candy') {
       const ids = Array.from(this.seleccionCandy());

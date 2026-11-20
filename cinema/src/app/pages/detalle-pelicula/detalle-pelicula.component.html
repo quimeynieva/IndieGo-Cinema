@@ -123,44 +123,46 @@
           </span>
         </div>
 
-        <div class="mb-6">
-          <label class="block text-xs font-medium text-cinema-muted mb-2.5">
-            Filtrar por día
-          </label>
-          <div class="flex items-center gap-2 overflow-x-auto pb-2 select-none">
-            <button
-              type="button"
-              (click)="seleccionarFecha('todas')"
-              class="px-4 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap border cursor-pointer"
-              [class.bg-cinema-accent]="fechaSeleccionada() === 'todas'"
-              [class.border-cinema-accent]="fechaSeleccionada() === 'todas'"
-              [class.text-white]="fechaSeleccionada() === 'todas'"
-              [class.bg-cinema-bg]="fechaSeleccionada() !== 'todas'"
-              [class.border-white/10]="fechaSeleccionada() !== 'todas'"
-              [class.text-cinema-muted]="fechaSeleccionada() !== 'todas'"
-              [class.hover:text-cinema-text]="fechaSeleccionada() !== 'todas'"
-            >
-              Todas las fechas
-            </button>
-
-            @for (fecha of fechasDisponibles(); track fecha) {
+        @if (funciones().length > 0) {
+          <div class="mb-6">
+            <label class="block text-xs font-medium text-cinema-muted mb-2.5">
+              Filtrar por día
+            </label>
+            <div class="flex items-center gap-2 overflow-x-auto pb-2 select-none">
               <button
                 type="button"
-                (click)="seleccionarFecha(fecha)"
-                class="px-4 py-2 rounded-md text-xs font-mono transition-colors whitespace-nowrap border cursor-pointer"
-                [class.bg-cinema-accent]="fechaSeleccionada() === fecha"
-                [class.border-cinema-accent]="fechaSeleccionada() === fecha"
-                [class.text-white]="fechaSeleccionada() === fecha"
-                [class.bg-cinema-bg]="fechaSeleccionada() !== fecha"
-                [class.border-white/10]="fechaSeleccionada() !== fecha"
-                [class.text-cinema-muted]="fechaSeleccionada() !== fecha"
-                [class.hover:text-cinema-text]="fechaSeleccionada() !== fecha"
+                (click)="seleccionarFecha('todas')"
+                class="px-4 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap border cursor-pointer"
+                [class.bg-cinema-accent]="fechaSeleccionada() === 'todas'"
+                [class.border-cinema-accent]="fechaSeleccionada() === 'todas'"
+                [class.text-white]="fechaSeleccionada() === 'todas'"
+                [class.bg-cinema-bg]="fechaSeleccionada() !== 'todas'"
+                [class.border-white/10]="fechaSeleccionada() !== 'todas'"
+                [class.text-cinema-muted]="fechaSeleccionada() !== 'todas'"
+                [class.hover:text-cinema-text]="fechaSeleccionada() !== 'todas'"
               >
-                {{ formatearFechaDia(fecha) }}
+                Todas las fechas
               </button>
-            }
+
+              @for (fecha of fechasDisponibles(); track fecha) {
+                <button
+                  type="button"
+                  (click)="seleccionarFecha(fecha)"
+                  class="px-4 py-2 rounded-md text-xs font-mono transition-colors whitespace-nowrap border cursor-pointer"
+                  [class.bg-cinema-accent]="fechaSeleccionada() === fecha"
+                  [class.border-cinema-accent]="fechaSeleccionada() === fecha"
+                  [class.text-white]="fechaSeleccionada() === fecha"
+                  [class.bg-cinema-bg]="fechaSeleccionada() !== fecha"
+                  [class.border-white/10]="fechaSeleccionada() !== fecha"
+                  [class.text-cinema-muted]="fechaSeleccionada() !== fecha"
+                  [class.hover:text-cinema-text]="fechaSeleccionada() !== fecha"
+                >
+                  {{ formatearFechaDia(fecha) }}
+                </button>
+              }
+            </div>
           </div>
-        </div>
+        }
 
         @if (funcionesFiltradas().length > 0) {
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -281,7 +283,7 @@
             </div>
           } @else {
             <div class="py-10 text-center text-xs text-cinema-muted bg-cinema-bg rounded-xl border border-dashed border-white/10">
-              No hay funciones programadas para la fecha seleccionada.
+              {{ funciones().length === 0 ? 'No hay funciones programadas.' : 'No hay funciones programadas para la fecha seleccionada.' }}
             </div>
           }
         }
