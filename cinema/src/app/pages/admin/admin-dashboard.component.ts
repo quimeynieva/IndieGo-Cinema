@@ -96,14 +96,18 @@ export class AdminDashboardComponent implements OnInit {
   readonly seleccionCupones = signal<Set<string>>(new Set());
 
   readonly modalConfirmacion = signal<{
-    tipo: 'logs' | 'funciones' | 'candy' | 'cupones' | 'rol';
+    tipo: 'logs' | 'funciones' | 'candy' | 'cupones' | 'rol' | 'pelicula';
     cantidad: number;
     mensaje: string;
     rolId?: string;
     rolNombre?: string;
+    peliculaId?: string;
+    peliculaTitulo?: string;
   } | null>(null);
 
   readonly cupones = signal<CuponDescuento[]>([]);
+  readonly peliculaEditandoId = signal<string | null>(null);
+  readonly cuponEditandoId = signal<string | null>(null);
 
   readonly filtroPropuestas = signal<'todas' | EstadoPropuesta>('todas');
   readonly procesandoPropuestaId = signal<string | null>(null);
@@ -188,7 +192,8 @@ export class AdminDashboardComponent implements OnInit {
     porcentaje: [15, [Validators.required, numeroValidoValidator(1, 100)]],
     edadMinima: [0, [Validators.required, numeroValidoValidator(0, 120)]],
     isFirstPurchase: [false],
-    tipoLimite: ['ilimitado' as 'ilimitado' | 'unica_vez', [Validators.required]]
+    tipoLimite: ['ilimitado' as 'ilimitado' | 'unica_vez', [Validators.required]],
+    activo: [true]
   });
 
   readonly formRol = this.fb.nonNullable.group({
@@ -392,6 +397,44 @@ export class AdminDashboardComponent implements OnInit {
     }
   }
 
+  editarPelicula(p: Pelicula): void {
+    this.peliculaEditandoId.set(p.id);
+    this.propuestaPrecargadaTitulo.set(null);
+    this.formPelicula.patchValue({
+      titulo: p.titulo,
+      sinopsis: p.sinopsis || '',
+      posterUrl: p.poster_url || '',
+      duracionMinutos: p.duracion_minutos,
+      restriccionEdad: p.restriccion_edad,
+      estrenoFecha: p.estreno_fecha ? p.estreno_fecha.slice(0, 10) : '2026-10-10',
+      generosTexto: Array.isArray(p.generos) ? p.generos.join(', ') : ''
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  cancelarEdicionPelicula(): void {
+    this.peliculaEditandoId.set(null);
+    this.formPelicula.reset({
+      titulo: '',
+      sinopsis: '',
+      posterUrl: '',
+      duracionMinutos: 110,
+      restriccionEdad: 0,
+      estrenoFecha: '2026-10-10',
+      generosTexto: 'Drama, Suspenso'
+    });
+  }
+
+  solicitarEliminarPelicula(p: Pelicula): void {
+    this.modalConfirmacion.set({
+      tipo: 'pelicula',
+      cantidad: 1,
+      peliculaId: p.id,
+      peliculaTitulo: p.titulo,
+      mensaje: `¿Deseas eliminar definitivamente la película "${p.titulo}" del catálogo? Esta acción quedará registrada en auditoría.`
+    });
+  }
+
   async crearPelicula(): Promise<void> {
     this.formPelicula.patchValue({
       titulo: this.formPelicula.controls.titulo.value.trim(),
@@ -417,16 +460,42 @@ export class AdminDashboardComponent implements OnInit {
       return;
     }
 
+    const datosPelicula = {
+      titulo: val.titulo,
+      sinopsis: val.sinopsis,
+      poster_url: val.posterUrl || undefined,
+      duracion_minutos: Number(val.duracionMinutos),
+      restriccion_edad: Number(val.restriccionEdad),
+      estreno_fecha: val.estrenoFecha,
+      generos: generosArray
+    };
+
+    const editId = this.peliculaEditandoId();
+    if (editId) {
+      const res = await this.adminServicio.actualizarPeliculaEnSupabase(
+        editId,
+        datosPelicula,
+        this.authServicio.usuario()?.id ?? null
+      );
+
+      if (res.exito && res.pelicula) {
+        const actualizada = res.pelicula;
+        this.catalogoServicio.peliculas.update((lista) =>
+          lista.map((p) => (p.id === editId ? { ...p, ...actualizada } : p))
+        );
+        this.catalogoServicio.todasLasPeliculas.update((lista) =>
+          lista.map((p) => (p.id === editId ? { ...p, ...actualizada } : p))
+        );
+        this.toastServicio.exito(`Película "${actualizada.titulo}" actualizada correctamente.`);
+        this.cancelarEdicionPelicula();
+      } else {
+        this.toastServicio.error(res.error || 'No se pudo actualizar la película.');
+      }
+      return;
+    }
+
     const nueva = await this.adminServicio.crearPeliculaEnSupabase(
-      {
-        titulo: val.titulo,
-        sinopsis: val.sinopsis,
-        poster_url: val.posterUrl || undefined,
-        duracion_minutos: Number(val.duracionMinutos),
-        restriccion_edad: Number(val.restriccionEdad),
-        estreno_fecha: val.estrenoFecha,
-        generos: generosArray
-      },
+      datosPelicula,
       this.authServicio.usuario()?.id ?? null
     );
 
@@ -435,15 +504,7 @@ export class AdminDashboardComponent implements OnInit {
 
     this.propuestaPrecargadaTitulo.set(null);
     this.toastServicio.exito(`Película "${nueva.titulo}" añadida al catálogo.`);
-    this.formPelicula.reset({
-      titulo: '',
-      sinopsis: '',
-      posterUrl: '',
-      duracionMinutos: 110,
-      restriccionEdad: 0,
-      estrenoFecha: '2026-10-10',
-      generosTexto: 'Drama, Suspenso'
-    });
+    this.cancelarEdicionPelicula();
   }
 
   async aceptarPropuesta(propuesta: PropuestaPelicula): Promise<void> {
@@ -729,18 +790,70 @@ export class AdminDashboardComponent implements OnInit {
     }
   }
 
+  editarCupon(cup: CuponDescuento): void {
+    this.cuponEditandoId.set(cup.id);
+    this.formCupon.patchValue({
+      codigo: cup.codigo,
+      porcentaje: Number(cup.porcentaje),
+      edadMinima: Number(cup.edad_minima || 0),
+      isFirstPurchase: Boolean(cup.is_first_purchase),
+      tipoLimite: cup.limite_usos === 1 ? 'unica_vez' : 'ilimitado',
+      activo: Boolean(cup.activo)
+    });
+    this.formCupon.controls.codigo.disable();
+  }
+
+  cancelarEdicionCupon(): void {
+    this.cuponEditandoId.set(null);
+    this.formCupon.controls.codigo.enable();
+    this.formCupon.reset({
+      codigo: '',
+      porcentaje: 15,
+      edadMinima: 0,
+      isFirstPurchase: false,
+      tipoLimite: 'ilimitado',
+      activo: true
+    });
+  }
+
   async crearCupon(): Promise<void> {
-    this.formCupon.controls.codigo.setValue(this.formCupon.controls.codigo.value.trim().toUpperCase());
+    const editId = this.cuponEditandoId();
+    if (!editId) {
+      this.formCupon.controls.codigo.setValue(this.formCupon.controls.codigo.value.trim().toUpperCase());
+    }
 
     if (this.formCupon.invalid) {
       this.formCupon.markAllAsTouched();
-      this.toastServicio.error('Por favor, corrige los datos del cupón antes de activarlo.');
+      this.toastServicio.error('Por favor, corrige los datos del cupón antes de guardar.');
       return;
     }
 
     const val = this.formCupon.getRawValue();
     const usuario = this.authServicio.usuario();
-    const limite = val.tipoLimite === 'unica_vez' ? 1 : undefined;
+    const limite = val.tipoLimite === 'unica_vez' || val.isFirstPurchase ? 1 : null;
+
+    if (editId) {
+      const res = await this.adminServicio.actualizarCupon(
+        editId,
+        {
+          porcentaje: Number(val.porcentaje),
+          edad_minima: Number(val.edadMinima),
+          is_first_purchase: Boolean(val.isFirstPurchase),
+          limite_usos: limite,
+          activo: Boolean(val.activo)
+        },
+        usuario?.id ?? null
+      );
+
+      if (res.exito) {
+        this.toastServicio.exito(`Cupón "${val.codigo}" actualizado (${val.porcentaje}% OFF).`);
+        this.cancelarEdicionCupon();
+        await this.cargarCupones();
+      } else {
+        this.toastServicio.error(res.error || 'No se pudo actualizar el cupón.');
+      }
+      return;
+    }
 
     const res = await this.adminServicio.crearCupon(
       {
@@ -748,20 +861,14 @@ export class AdminDashboardComponent implements OnInit {
         porcentaje: Number(val.porcentaje),
         edad_minima: Number(val.edadMinima),
         is_first_purchase: val.isFirstPurchase,
-        limite_usos: limite
+        limite_usos: limite ?? undefined
       },
       usuario?.id ?? null
     );
 
     if (res.exito) {
       this.toastServicio.exito(`Cupón "${val.codigo}" activado (${limite === 1 ? 'Única vez' : 'Uso Ilimitado'}).`);
-      this.formCupon.reset({
-        codigo: '',
-        porcentaje: 15,
-        edadMinima: 0,
-        isFirstPurchase: false,
-        tipoLimite: 'ilimitado'
-      });
+      this.cancelarEdicionCupon();
       await this.cargarCupones();
     } else {
       this.toastServicio.error(res.error || 'Error al crear cupón.');
@@ -913,6 +1020,25 @@ export class AdminDashboardComponent implements OnInit {
         this.toastServicio.exito(`Rol "${modal.rolNombre}" eliminado correctamente.`);
       } else {
         this.toastServicio.error(res.error || 'No se pudo eliminar el rol personalizado.');
+      }
+    } else if (modal.tipo === 'pelicula' && modal.peliculaId) {
+      const res = await this.adminServicio.eliminarPeliculaEnSupabase(
+        modal.peliculaId,
+        modal.peliculaTitulo || '',
+        usuario?.id ?? null
+      );
+      if (res.exito) {
+        this.catalogoServicio.peliculas.update((lista) => lista.filter((p) => p.id !== modal.peliculaId));
+        this.catalogoServicio.top3Peliculas.update((lista) => lista.filter((p) => p.id !== modal.peliculaId));
+        this.catalogoServicio.preventas.update((lista) => lista.filter((p) => p.id !== modal.peliculaId));
+        this.catalogoServicio.proximamente.update((lista) => lista.filter((p) => p.id !== modal.peliculaId));
+        this.catalogoServicio.todasLasPeliculas.update((lista) => lista.filter((p) => p.id !== modal.peliculaId));
+        if (this.peliculaEditandoId() === modal.peliculaId) {
+          this.cancelarEdicionPelicula();
+        }
+        this.toastServicio.exito(`Película "${modal.peliculaTitulo}" eliminada del catálogo.`);
+      } else {
+        this.toastServicio.error(res.error || 'No se pudo eliminar la película.');
       }
     }
   }

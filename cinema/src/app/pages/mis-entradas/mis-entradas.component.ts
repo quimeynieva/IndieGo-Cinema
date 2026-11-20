@@ -40,6 +40,8 @@ export interface EntradaUsuario {
 
 type FiltroEntradas = 'todas' | 'futuras' | 'pasadas';
 
+const TOLERANCIA_LLEGADA_TARDE_MS = 45 * 60 * 1000;
+
 @Component({
   selector: 'app-mis-entradas',
   imports: [RouterLink, CurrencyPipe, DatePipe, NavbarComponent],
@@ -133,7 +135,7 @@ export class MisEntradasComponent implements OnInit {
           const seat = fila['seat'] as Record<string, unknown> | null;
 
           const fechaHora = fn?.['fecha_hora_inicio'] ? String(fn['fecha_hora_inicio']) : new Date().toISOString();
-          const esFutura = new Date(fechaHora).getTime() >= Date.now();
+          const esFutura = new Date(fechaHora).getTime() + TOLERANCIA_LLEGADA_TARDE_MS >= Date.now();
           const status = (fila['status'] as EntradaUsuario['status']) || 'activa';
           const precio = Number(fila['precio_pagado']) || 0;
 
@@ -248,7 +250,31 @@ export class MisEntradasComponent implements OnInit {
     this.filtroActual.set(filtro);
   }
 
+  esSoloCandy(entrada: EntradaUsuario): boolean {
+    return !entrada.butacas || entrada.butacas.length === 0;
+  }
+
+  esFuncionVencida(entrada: EntradaUsuario): boolean {
+    if (this.esSoloCandy(entrada)) return false;
+    return Date.now() > new Date(entrada.fecha_hora).getTime() + TOLERANCIA_LLEGADA_TARDE_MS;
+  }
+
+  puedeVerQr(entrada: EntradaUsuario): boolean {
+    if (entrada.status === 'cancelada') return false;
+    if (this.esSoloCandy(entrada)) return entrada.status === 'activa';
+    if (this.esFuncionVencida(entrada)) return false;
+    return entrada.status === 'activa';
+  }
+
   abrirModalQr(entrada: EntradaUsuario): void {
+    if (!this.puedeVerQr(entrada)) {
+      if (this.esFuncionVencida(entrada) && entrada.status === 'activa') {
+        this.toastServicio.error('Función finalizada — No asististe. El código QR ya no está disponible.');
+      } else if (entrada.status === 'validada') {
+        this.toastServicio.info('Esta entrada ya fue validada al ingresar a la sala.');
+      }
+      return;
+    }
     this.modalQrEntrada.set(entrada);
   }
 

@@ -82,7 +82,10 @@ export class DetallePeliculaComponent implements OnInit {
       this.catalogoServicio.obtenerResenasPorPelicula(id)
     ]);
 
-    const funcionesActivas = funcionesObtenidas.filter((f) => f.estado !== 'cancelada');
+    const ahoraMs = Date.now();
+    const funcionesActivas = funcionesObtenidas.filter(
+      (f) => f.estado !== 'cancelada' && new Date(f.fecha_hora_inicio).getTime() > ahoraMs
+    );
     this.pelicula.set(peliculaObtenida);
     this.funciones.set(funcionesActivas);
     this.resenas.set(resenasObtenidas);
@@ -184,6 +187,14 @@ export class DetallePeliculaComponent implements OnInit {
 
   seleccionarFecha(fecha: string): void {
     this.fechaSeleccionada.set(fecha);
+  }
+
+  formatearFechaDia(fechaIso: string): string {
+    const partes = fechaIso.split('-');
+    if (partes.length === 3) {
+      return `${partes[2]}/${partes[1]}/${partes[0]}`;
+    }
+    return fechaIso;
   }
 
   fijarPuntuacion(valor: number): void {

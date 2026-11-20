@@ -1,4 +1,4 @@
-import { Component, inject, signal, computed } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -6,6 +6,7 @@ import { CandyCarritoService } from '../../services/candy-carrito.service';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
 import { NavbarComponent } from '../../components/navbar/navbar.component';
+import { CuponDescuento } from '../../models/candy.model';
 import { CODIGO_CUPON_REGEX, calcularEdad } from '../../utils/validadores';
 
 @Component({
@@ -13,7 +14,7 @@ import { CODIGO_CUPON_REGEX, calcularEdad } from '../../utils/validadores';
   imports: [RouterLink, ReactiveFormsModule, CurrencyPipe, DatePipe, NavbarComponent],
   templateUrl: './checkout.component.html'
 })
-export class CheckoutComponent {
+export class CheckoutComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   readonly carritoServicio = inject(CandyCarritoService);
   readonly authServicio = inject(AuthService);
@@ -22,6 +23,7 @@ export class CheckoutComponent {
 
   readonly procesandoPago = signal<boolean>(false);
   readonly mensajeCupon = signal<{ texto: string; error: boolean } | null>(null);
+  readonly cuponesVigentes = signal<CuponDescuento[]>([]);
 
   readonly formularioCupon = this.fb.nonNullable.group({
     codigo: [
@@ -72,6 +74,21 @@ export class CheckoutComponent {
   readonly puntosGanados = computed<number>(() => {
     return Math.floor(this.totalPagar());
   });
+
+  async ngOnInit(): Promise<void> {
+    const [purgadas, cupones] = await Promise.all([
+      this.carritoServicio.sincronizarButacasDisponibles(),
+      this.carritoServicio.obtenerCuponesActivos()
+    ]);
+
+    this.cuponesVigentes.set(cupones);
+
+    if (purgadas > 0) {
+      this.toastServicio.info(
+        `Se quitaron ${purgadas} butaca(s) del carrito porque ya figuraban compradas u ocupadas.`
+      );
+    }
+  }
 
   cuponInvalido(): boolean {
     const control = this.formularioCupon.controls.codigo;
@@ -142,13 +159,23 @@ export class CheckoutComponent {
       return;
     }
 
+    const purgadas = await this.carritoServicio.sincronizarButacasDisponibles();
+    if (purgadas > 0 && this.carritoVacio()) {
+      this.toastServicio.error('Las butacas de tu carrito ya fueron compradas anteriormente.');
+      return;
+    }
+
     this.procesandoPago.set(true);
 
     const res = await this.carritoServicio.procesarPago(this.perfil());
     this.procesandoPago.set(false);
 
     if (res.exito) {
-      this.toastServicio.exito('¡Pago aprobado! Se generó tu pedido con código QR único.');
+      const usuario = this.authServicio.usuario();
+      if (usuario) {
+        void this.authServicio.cargarPerfil(usuario.id);
+      }
+      this.toastServicio.exito('Pago aprobado. Se generó tu comprobante con código QR único.');
       await this.router.navigate(['/checkout/exito']);
     } else {
       this.toastServicio.error(res.error || 'Ocurrió un error al procesar el pago.');

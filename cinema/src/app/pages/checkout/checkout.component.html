@@ -124,7 +124,7 @@
                 type="text"
                 formControlName="codigo"
                 maxlength="25"
-                placeholder="Ej: BIENVENIDA20, SENIOR50, INDIE10"
+                placeholder="Ingresá tu código promocional"
                 class="flex-1 w-full bg-cinema-bg font-mono text-xs uppercase px-3.5 py-2.5 rounded-lg border focus:outline-none text-cinema-text placeholder-zinc-500 transition-colors"
                 [class.border-red-500]="cuponInvalido()"
                 [class.border-white/10]="!cuponInvalido()"
@@ -166,12 +166,21 @@
             </p>
           }
 
-          <div class="text-xs text-cinema-muted bg-cinema-bg p-3 rounded-lg border border-white/10 leading-relaxed">
-            Cupones vigentes:
-            <code class="font-mono text-cinema-text mx-1">BIENVENIDA20</code> (20% primera compra) ·
-            <code class="font-mono text-cinema-text mx-1">SENIOR50</code> (30% mayores de 50) ·
-            <code class="font-mono text-cinema-text mx-1">INDIE10</code> (10%).
-          </div>
+          @if (cuponesVigentes().length > 0) {
+            <div class="text-xs text-cinema-muted bg-cinema-bg p-3 rounded-lg border border-white/10 leading-relaxed flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span>Cupones vigentes:</span>
+              @for (c of cuponesVigentes(); track c.id) {
+                <span class="inline-flex items-center gap-1">
+                  <code class="font-mono text-cinema-text">{{ c.codigo }}</code>
+                  <span>({{ c.porcentaje }}% OFF{{ c.is_first_purchase ? ' · 1ra compra' : (c.edad_minima > 0 ? ' · +' + c.edad_minima + ' años' : '') }})</span>
+                </span>
+              }
+            </div>
+          } @else {
+            <div class="text-xs text-cinema-muted bg-cinema-bg p-3 rounded-lg border border-white/10">
+              Consultá las promociones activas en <a routerLink="/promociones" class="text-cinema-text underline hover:text-cinema-accent">Promociones</a>.
+            </div>
+          }
         </div>
 
         <div class="bg-cinema-surface border border-white/10 rounded-xl p-5 sm:p-6 shadow-card space-y-4">

@@ -1,6 +1,6 @@
 <div class="min-h-screen bg-cinema-bg text-cinema-text flex flex-col pb-20 max-w-full overflow-x-clip">
 
-  <app-navbar seccionActiva="admin" badgeSeccion="Admin" tituloSeccion="Panel de Administración" [mostrarTicket]="false" />
+  <app-navbar seccionActiva="admin" badgeSeccion="Admin" [mostrarTicket]="false" />
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 space-y-8 w-full">
 
@@ -533,9 +533,20 @@
         }
 
         <form [formGroup]="formPelicula" (ngSubmit)="crearPelicula()" class="bg-cinema-surface border border-white/10 rounded-2xl p-5 sm:p-6 shadow-card space-y-5" novalidate>
-          <h3 class="font-display text-lg font-bold text-cinema-text">
-            Agregar película al catálogo
-          </h3>
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-display text-lg font-bold text-cinema-text">
+              {{ peliculaEditandoId() ? 'Editar película del catálogo' : 'Agregar película al catálogo' }}
+            </h3>
+            @if (peliculaEditandoId()) {
+              <button
+                type="button"
+                (click)="cancelarEdicionPelicula()"
+                class="text-xs text-cinema-muted hover:text-cinema-text cursor-pointer"
+              >
+                Cancelar edición
+              </button>
+            }
+          </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
@@ -651,26 +662,56 @@
             }
           </div>
 
-          <button
-            type="submit"
-            class="w-full sm:w-auto px-5 py-2.5 rounded-md bg-cinema-accent hover:bg-cinema-accentHover text-white text-xs font-semibold shadow-accent cursor-pointer transition-colors"
-          >
-            Guardar película
-          </button>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button
+              type="submit"
+              class="w-full sm:w-auto px-5 py-2.5 rounded-md bg-cinema-accent hover:bg-cinema-accentHover text-white text-xs font-semibold shadow-accent cursor-pointer transition-colors"
+            >
+              {{ peliculaEditandoId() ? 'Guardar cambios' : 'Guardar película' }}
+            </button>
+            @if (peliculaEditandoId()) {
+              <button
+                type="button"
+                (click)="cancelarEdicionPelicula()"
+                class="w-full sm:w-auto px-4 py-2.5 rounded-md bg-cinema-elevated hover:bg-white/10 text-cinema-text border border-white/10 text-xs font-medium cursor-pointer transition-colors"
+              >
+                Cancelar edición
+              </button>
+            }
+          </div>
         </form>
 
         <div class="bg-cinema-surface border border-white/10 rounded-2xl p-5 sm:p-6 shadow-card">
           <h4 class="font-display text-base font-bold text-cinema-text mb-4">Títulos en catálogo</h4>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
             @for (p of catalogoServicio.todasLasPeliculas(); track p.id) {
-              <div class="p-3.5 bg-cinema-bg border border-white/10 rounded-xl flex justify-between items-center gap-3 text-xs">
-                <div class="min-w-0">
-                  <p class="font-semibold text-cinema-text truncate">{{ p.titulo }}</p>
-                  <p class="text-[11px] font-mono text-cinema-muted truncate mt-0.5">{{ p.duracion_minutos }} min · {{ p.generos.join(', ') }}</p>
+              <div class="p-4 bg-cinema-bg border border-white/10 rounded-xl flex flex-col justify-between gap-3 text-xs">
+                <div class="flex justify-between items-start gap-2.5">
+                  <div class="min-w-0">
+                    <p class="font-semibold text-cinema-text truncate">{{ p.titulo }}</p>
+                    <p class="text-[11px] font-mono text-cinema-muted truncate mt-0.5">{{ p.duracion_minutos }} min · {{ p.generos.join(', ') }}</p>
+                  </div>
+                  <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10 font-mono text-[10px] text-cinema-text shrink-0">
+                    {{ p.restriccion_edad > 0 ? '+' + p.restriccion_edad : 'ATP' }}
+                  </span>
                 </div>
-                <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10 font-mono text-[10px] text-cinema-text shrink-0">
-                  {{ p.restriccion_edad > 0 ? '+' + p.restriccion_edad : 'ATP' }}
-                </span>
+
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-white/5">
+                  <button
+                    type="button"
+                    (click)="editarPelicula(p)"
+                    class="px-2.5 py-1 rounded bg-cinema-elevated hover:bg-white/10 text-cinema-text border border-white/10 text-[11px] font-medium cursor-pointer transition-colors"
+                  >
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    (click)="solicitarEliminarPelicula(p)"
+                    class="px-2.5 py-1 rounded bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/25 text-[11px] font-semibold cursor-pointer transition-colors"
+                  >
+                    Eliminar
+                  </button>
+                </div>
               </div>
             }
           </div>
@@ -895,9 +936,20 @@
     @if (pestanaActiva() === 'cupones' && authServicio.tienePermisoAdmin('cupones')) {
       <section class="space-y-6">
         <form [formGroup]="formCupon" (ngSubmit)="crearCupon()" class="bg-cinema-surface border border-white/10 rounded-2xl p-5 sm:p-6 shadow-card space-y-5" novalidate>
-          <h3 class="font-display text-lg font-bold text-cinema-text">
-            Crear cupón de descuento
-          </h3>
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-display text-lg font-bold text-cinema-text">
+              {{ cuponEditandoId() ? 'Editar cupón de descuento' : 'Crear cupón de descuento' }}
+            </h3>
+            @if (cuponEditandoId()) {
+              <button
+                type="button"
+                (click)="cancelarEdicionCupon()"
+                class="text-xs text-cinema-muted hover:text-cinema-text cursor-pointer"
+              >
+                Cancelar edición
+              </button>
+            }
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
               <label class="block text-xs font-medium text-cinema-muted mb-1.5">Código</label>
@@ -973,12 +1025,45 @@
             </div>
           </div>
 
-          <button
-            type="submit"
-            class="w-full sm:w-auto px-5 py-2.5 rounded-md bg-cinema-accent hover:bg-cinema-accentHover text-white text-xs font-semibold shadow-accent cursor-pointer transition-colors"
-          >
-            Activar cupón
-          </button>
+          <div class="flex flex-wrap items-center gap-6 pt-1">
+            <label class="inline-flex items-center gap-2.5 cursor-pointer text-xs text-cinema-text">
+              <input
+                type="checkbox"
+                formControlName="isFirstPurchase"
+                class="accent-cinema-accent cursor-pointer"
+              />
+              <span>Solo 1ra compra (exclusivo para socios sin compras previas)</span>
+            </label>
+
+            @if (cuponEditandoId()) {
+              <label class="inline-flex items-center gap-2.5 cursor-pointer text-xs text-cinema-text">
+                <input
+                  type="checkbox"
+                  formControlName="activo"
+                  class="accent-cinema-accent cursor-pointer"
+                />
+                <span>Cupón activo</span>
+              </label>
+            }
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button
+              type="submit"
+              class="w-full sm:w-auto px-5 py-2.5 rounded-md bg-cinema-accent hover:bg-cinema-accentHover text-white text-xs font-semibold shadow-accent cursor-pointer transition-colors"
+            >
+              {{ cuponEditandoId() ? 'Guardar cambios del cupón' : 'Activar cupón' }}
+            </button>
+            @if (cuponEditandoId()) {
+              <button
+                type="button"
+                (click)="cancelarEdicionCupon()"
+                class="w-full sm:w-auto px-4 py-2.5 rounded-md bg-cinema-elevated hover:bg-white/10 text-cinema-text border border-white/10 text-xs font-medium cursor-pointer transition-colors"
+              >
+                Cancelar edición
+              </button>
+            }
+          </div>
         </form>
 
         <div class="bg-cinema-surface border border-white/10 rounded-2xl p-5 sm:p-6 shadow-card space-y-4">
@@ -1012,6 +1097,7 @@
                   <th class="px-3">1ra compra</th>
                   <th class="px-3">Regla de uso</th>
                   <th class="px-3">Estado</th>
+                  <th class="px-3">Acción</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-white/5">
@@ -1029,7 +1115,7 @@
                     <td class="px-3 font-mono text-emerald-400 font-semibold whitespace-nowrap">{{ cup.porcentaje }}% OFF</td>
                     <td class="px-3 text-cinema-muted whitespace-nowrap">{{ cup.edad_minima > 0 ? cup.edad_minima + ' años' : 'Sin restricción' }}</td>
                     <td class="px-3 text-cinema-muted whitespace-nowrap">{{ cup.is_first_purchase ? 'Sí' : 'No' }}</td>
-                    <td class="px-3 text-cinema-text whitespace-nowrap">{{ cup.limite_usos === 1 ? 'Única vez (por socio)' : 'Ilimitado (por socio)' }}</td>
+                    <td class="px-3 text-cinema-text whitespace-nowrap">{{ cup.limite_usos === 1 || cup.is_first_purchase ? 'Única vez (por socio)' : 'Ilimitado (por socio)' }}</td>
                     <td class="px-3 whitespace-nowrap">
                       <span
                         class="px-2 py-0.5 rounded-full font-mono text-[10px] font-medium border"
@@ -1043,10 +1129,19 @@
                         {{ cup.activo ? 'Activo' : 'Inactivo' }}
                       </span>
                     </td>
+                    <td class="px-3 whitespace-nowrap">
+                      <button
+                        type="button"
+                        (click)="editarCupon(cup)"
+                        class="px-2.5 py-1 rounded bg-cinema-elevated hover:bg-white/10 text-cinema-text border border-white/10 text-[11px] font-medium cursor-pointer transition-colors"
+                      >
+                        Editar
+                      </button>
+                    </td>
                   </tr>
                 } @empty {
                   <tr>
-                    <td colspan="7" class="py-8 text-center text-cinema-muted">No hay cupones registrados.</td>
+                    <td colspan="8" class="py-8 text-center text-cinema-muted">No hay cupones registrados.</td>
                   </tr>
                 }
               </tbody>
@@ -1563,7 +1658,7 @@
       <div class="bg-cinema-surface border border-red-500/30 rounded-2xl p-6 max-w-md w-full shadow-elevated space-y-4">
         <span class="text-[11px] font-mono uppercase text-red-400 tracking-wider block">Confirmación de seguridad</span>
         <h3 class="font-display text-lg font-bold text-cinema-text">
-          {{ modal.tipo === 'rol' ? 'Eliminar rol personalizado' : 'Eliminación en lote' }}
+          {{ modal.tipo === 'rol' ? 'Eliminar rol personalizado' : (modal.tipo === 'pelicula' ? 'Eliminar película' : 'Eliminación en lote') }}
         </h3>
         <p class="text-xs text-cinema-muted leading-relaxed">{{ modal.mensaje }}</p>
         <div class="flex items-center justify-end gap-3 pt-2">

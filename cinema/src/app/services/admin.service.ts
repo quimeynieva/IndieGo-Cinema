@@ -646,17 +646,51 @@ export class AdminService {
         .select('*')
         .order('created_at', { ascending: false });
 
-      if (!error && data && data.length > 0) {
+      if (!error && data) {
         return data as CuponDescuento[];
       }
     } catch {
     }
 
-    return [
-      { id: 'c-1', codigo: 'BIENVENIDA20', porcentaje: 20, edad_minima: 0, is_first_purchase: true, limite_usos: 200, usos_actuales: 34, activo: true },
-      { id: 'c-2', codigo: 'SENIOR50', porcentaje: 30, edad_minima: 50, is_first_purchase: false, limite_usos: 100, usos_actuales: 12, activo: true },
-      { id: 'c-3', codigo: 'INDIE10', porcentaje: 10, edad_minima: 0, is_first_purchase: false, limite_usos: 500, usos_actuales: 89, activo: true }
-    ];
+    return [];
+  }
+
+  async actualizarCupon(
+    id: string,
+    datos: {
+      porcentaje: number;
+      edad_minima: number;
+      is_first_purchase: boolean;
+      limite_usos: number | null;
+      activo: boolean;
+    },
+    adminId: string | null = null
+  ): Promise<{ exito: boolean; error?: string }> {
+    try {
+      const { error } = await this.supabaseServicio.cliente
+        .from('coupons')
+        .update({
+          porcentaje: datos.porcentaje,
+          edad_minima: datos.edad_minima,
+          is_first_purchase: datos.is_first_purchase,
+          limite_usos: datos.limite_usos,
+          activo: datos.activo
+        })
+        .eq('id', id);
+
+      if (error) {
+        return { exito: false, error: formatearErrorAmigable(error, 'No se pudo actualizar el cupón.') };
+      }
+
+      await this.registrarAuditLog(
+        'Modificó cupón de descuento',
+        { id, ...datos },
+        adminId
+      );
+      return { exito: true };
+    } catch (err) {
+      return { exito: false, error: formatearErrorAmigable(err, 'No se pudo actualizar el cupón.') };
+    }
   }
 
   async eliminarAuditLogsEnLote(ids: string[]): Promise<boolean> {
@@ -1079,5 +1113,82 @@ export class AdminService {
       adminId
     );
     return fallback;
+  }
+
+  async actualizarPeliculaEnSupabase(
+    id: string,
+    pelicula: Omit<Pelicula, 'id'>,
+    adminId: string | null = null
+  ): Promise<{ exito: boolean; pelicula?: Pelicula; error?: string }> {
+    const payload = {
+      titulo: pelicula.titulo,
+      sinopsis: pelicula.sinopsis || null,
+      duracion_minutos: pelicula.duracion_minutos,
+      restriccion_edad: pelicula.restriccion_edad,
+      poster_url: pelicula.poster_url || null,
+      estreno_fecha: pelicula.estreno_fecha,
+      generos: pelicula.generos
+    };
+
+    try {
+      const { data, error } = await this.supabaseServicio.cliente
+        .from('movies')
+        .update(payload)
+        .eq('id', id)
+        .select()
+        .single();
+
+      if (error && !id.startsWith('peli-')) {
+        return { exito: false, error: formatearErrorAmigable(error, 'No se pudo actualizar la película.') };
+      }
+
+      const actualizada: Pelicula = data ? (data as Pelicula) : { id, ...pelicula };
+      await this.registrarAuditLog(
+        'Modificó película',
+        { id, titulo: actualizada.titulo, duracion: actualizada.duracion_minutos },
+        adminId
+      );
+      return { exito: true, pelicula: actualizada };
+    } catch (err) {
+      return { exito: false, error: formatearErrorAmigable(err, 'No se pudo actualizar la película.') };
+    }
+  }
+
+  async eliminarPeliculaEnSupabase(
+    id: string,
+    titulo: string,
+    adminId: string | null = null
+  ): Promise<{ exito: boolean; error?: string }> {
+    try {
+      if (!id.startsWith('peli-')) {
+        const { data: funcionesActivas } = await this.supabaseServicio.cliente
+          .from('functions')
+          .select('id')
+          .eq('movie_id', id)
+          .eq('estado', 'activa')
+          .limit(1);
+
+        if (funcionesActivas && funcionesActivas.length > 0) {
+          return {
+            exito: false,
+            error: `No se puede eliminar "${titulo}" porque tiene funciones activas asociadas. Cancelalas primero desde la pestaña Funciones.`
+          };
+        }
+
+        const { error } = await this.supabaseServicio.cliente
+          .from('movies')
+          .delete()
+          .eq('id', id);
+
+        if (error) {
+          return { exito: false, error: formatearErrorAmigable(error, 'No se pudo eliminar la película.') };
+        }
+      }
+
+      await this.registrarAuditLog('Eliminó película', { id, titulo }, adminId);
+      return { exito: true };
+    } catch (err) {
+      return { exito: false, error: formatearErrorAmigable(err, 'No se pudo eliminar la película.') };
+    }
   }
 }

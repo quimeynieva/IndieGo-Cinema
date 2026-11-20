@@ -1,9 +1,9 @@
 {
   "name": "IndieGo Cinema",
   "short_name": "IndieGo",
-  "description": "Plataforma oficial del cine independiente y videoclub retro IndieGo '89. Cartelera, selección de butacas, Candy Bar y clásicos en 35mm.",
-  "theme_color": "#0a0a0c",
-  "background_color": "#0a0a0c",
+  "description": "Plataforma oficial de IndieGo Cinema. Cartelera independiente, selección de butacas en tiempo real, Candy Bar y pases QR.",
+  "theme_color": "#0B0B0D",
+  "background_color": "#0B0B0D",
   "display": "standalone",
   "orientation": "portrait",
   "scope": "/",
@@ -60,4 +60,3 @@
     }
   ]
 }
-

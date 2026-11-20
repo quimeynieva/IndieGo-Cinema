@@ -36,6 +36,7 @@ export class CandyCarritoService {
 
   abrirModalTicket(): void {
     this.modalTicketAbierto.set(true);
+    void this.sincronizarButacasDisponibles();
   }
 
   cerrarModalTicket(): void {
@@ -163,11 +164,12 @@ export class CandyCarritoService {
   constructor() {
     this.cargarProductosCandy();
     this.restaurarEstadoAlmacenado();
+    void this.sincronizarButacasDisponibles();
   }
 
   private restaurarEstadoAlmacenado(): void {
     try {
-      const data = sessionStorage.getItem('indiego_carrito_estado');
+      const data = sessionStorage.getItem('indiego_carrito_estado') || localStorage.getItem('indiego_carrito_estado');
       if (data) {
         const parsed = JSON.parse(data);
         if (parsed.funcion) this.funcion.set(parsed.funcion);
@@ -190,6 +192,92 @@ export class CandyCarritoService {
       sessionStorage.setItem('indiego_carrito_estado', JSON.stringify(obj));
     } catch {
     }
+  }
+
+  limpiarCarritoCompleto(): void {
+    this.butacasSeleccionadas.set([]);
+    this.itemsCandy.set([]);
+    this.funcion.set(null);
+    this.pelicula.set(null);
+    this.cuponAplicado.set(null);
+    this.usarSaldoCredito.set(false);
+    try {
+      sessionStorage.removeItem('indiego_carrito_estado');
+      localStorage.removeItem('indiego_carrito_estado');
+    } catch {
+    }
+  }
+
+  async sincronizarButacasDisponibles(): Promise<number> {
+    const fn = this.funcion();
+    const butacas = this.butacasSeleccionadas();
+    if (!fn || butacas.length === 0) return 0;
+
+    const esUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+    if (!esUuid(fn.id)) return 0;
+
+    const seatIds = butacas.map((b) => b.id).filter(esUuid);
+    if (seatIds.length === 0) return 0;
+
+    let ocupadasSet = new Set<string>();
+    let funcionActiva = true;
+
+    try {
+      const { data, error } = await this.supabaseServicio.cliente.rpc('verificar_butacas_ocupadas_funcion', {
+        p_function_id: fn.id,
+        p_seat_ids: seatIds
+      });
+
+      if (!error && data) {
+        const res = data as { funcion_activa?: boolean; seat_ids_ocupadas?: string[] };
+        if (res.funcion_activa === false) {
+          funcionActiva = false;
+        }
+        if (Array.isArray(res.seat_ids_ocupadas)) {
+          ocupadasSet = new Set(res.seat_ids_ocupadas.map(String));
+        }
+      } else {
+        const { data: ticketsData } = await this.supabaseServicio.cliente
+          .from('tickets')
+          .select('seat_id')
+          .eq('function_id', fn.id)
+          .in('seat_id', seatIds)
+          .in('status', ['activa', 'validada']);
+
+        if (ticketsData) {
+          for (const t of ticketsData as Array<{ seat_id: string }>) {
+            ocupadasSet.add(String(t.seat_id));
+          }
+        }
+      }
+    } catch {
+      return 0;
+    }
+
+    if (!funcionActiva) {
+      const eliminadas = butacas.length;
+      this.butacasSeleccionadas.set([]);
+      this.funcion.set(null);
+      this.pelicula.set(null);
+      this.guardarEstadoAlmacenado();
+      return eliminadas;
+    }
+
+    if (ocupadasSet.size > 0) {
+      const restantes = butacas.filter((b) => !ocupadasSet.has(b.id));
+      const eliminadas = butacas.length - restantes.length;
+      if (eliminadas > 0) {
+        this.butacasSeleccionadas.set(restantes);
+        if (restantes.length === 0) {
+          this.funcion.set(null);
+          this.pelicula.set(null);
+        }
+        this.guardarEstadoAlmacenado();
+        return eliminadas;
+      }
+    }
+
+    return 0;
   }
 
   async cargarProductosCandy(): Promise<void> {
@@ -293,6 +381,43 @@ export class CandyCarritoService {
     this.guardarEstadoAlmacenado();
   }
 
+  private obtenerCuponesUsadosLocal(userId: string): string[] {
+    try {
+      const raw = localStorage.getItem(`indiego_cupones_usados_${userId}`);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.map(String) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private registrarCuponUsadoLocal(userId: string, codigo: string): void {
+    try {
+      const actuales = this.obtenerCuponesUsadosLocal(userId);
+      if (!actuales.includes(codigo)) {
+        localStorage.setItem(`indiego_cupones_usados_${userId}`, JSON.stringify([...actuales, codigo]));
+      }
+    } catch {
+    }
+  }
+
+  async obtenerCuponesActivos(): Promise<CuponDescuento[]> {
+    try {
+      const { data, error } = await this.supabaseServicio.cliente
+        .from('coupons')
+        .select('*')
+        .eq('activo', true)
+        .order('porcentaje', { ascending: false });
+
+      if (!error && data) {
+        return data as CuponDescuento[];
+      }
+    } catch {
+    }
+    return [];
+  }
+
   async validarYAplicarCupon(
     codigoIngresado: string,
     perfil: PerfilUsuario | null
@@ -310,43 +435,75 @@ export class CandyCarritoService {
         .eq('activo', true)
         .maybeSingle();
 
-      let cuponEncontrado: CuponDescuento | null = null;
-
-      if (!error && data) {
-        cuponEncontrado = data as CuponDescuento;
-      } else {
-
-        const cuponesDemo: Record<string, CuponDescuento> = {
-          BIENVENIDA20: {
-            id: 'cup-1',
-            codigo: 'BIENVENIDA20',
-            porcentaje: 20,
-            edad_minima: 0,
-            is_first_purchase: true,
-            activo: true
-          },
-          SENIOR50: {
-            id: 'cup-2',
-            codigo: 'SENIOR50',
-            porcentaje: 30,
-            edad_minima: 50,
-            is_first_purchase: false,
-            activo: true
-          },
-          INDIE10: {
-            id: 'cup-3',
-            codigo: 'INDIE10',
-            porcentaje: 10,
-            edad_minima: 0,
-            is_first_purchase: false,
-            activo: true
-          }
+      if (error) {
+        return {
+          exito: false,
+          mensaje: formatearErrorAmigable(error, 'No se pudo verificar el cupón en este momento.')
         };
-        cuponEncontrado = cuponesDemo[cod] || null;
       }
 
+      const cuponEncontrado = data ? (data as CuponDescuento) : null;
+
       if (!cuponEncontrado) {
-        return { exito: false, mensaje: `El cupón "${cod}" no existe o ha expirado.` };
+        return { exito: false, mensaje: `El cupón "${cod}" no existe o no se encuentra activo.` };
+      }
+
+      if (cuponEncontrado.is_first_purchase) {
+        if (!perfil) {
+          return {
+            exito: false,
+            mensaje: 'Iniciá sesión para aplicar este cupón exclusivo de primera compra.'
+          };
+        }
+
+        const { data: comprasPrevias } = await this.supabaseServicio.cliente
+          .from('tickets')
+          .select('id')
+          .eq('user_profile_id', perfil.id)
+          .in('status', ['activa', 'validada'])
+          .limit(1);
+
+        if (comprasPrevias && comprasPrevias.length > 0) {
+          return {
+            exito: false,
+            mensaje: 'Este cupón es válido únicamente para tu primera compra.'
+          };
+        }
+      }
+
+      const esUsoUnico =
+        cuponEncontrado.limite_usos === 1 ||
+        cuponEncontrado.is_first_purchase ||
+        cuponEncontrado.codigo.toUpperCase() === 'BIENVENIDA20';
+
+      if (esUsoUnico) {
+        if (!perfil) {
+          return {
+            exito: false,
+            mensaje: 'Iniciá sesión para aplicar este cupón de uso único por socio.'
+          };
+        }
+
+        if (this.obtenerCuponesUsadosLocal(perfil.id).includes(cuponEncontrado.codigo)) {
+          return {
+            exito: false,
+            mensaje: 'Ya utilizaste este cupón anteriormente (válido una única vez por socio).'
+          };
+        }
+
+        const { data: usoPrevio } = await this.supabaseServicio.cliente
+          .from('cupones_usados')
+          .select('id')
+          .eq('user_id', perfil.id)
+          .eq('coupon_code', cuponEncontrado.codigo)
+          .limit(1);
+
+        if (usoPrevio && usoPrevio.length > 0) {
+          return {
+            exito: false,
+            mensaje: 'Ya utilizaste este cupón anteriormente (válido una única vez por socio).'
+          };
+        }
       }
 
       if (cuponEncontrado.edad_minima > 0) {
@@ -369,7 +526,7 @@ export class CandyCarritoService {
       this.cuponAplicado.set(cuponEncontrado);
       return {
         exito: true,
-        mensaje: `¡Cupón "${cod}" aplicado! Descuento del ${cuponEncontrado.porcentaje}% sobre el total.`
+        mensaje: `Cupón "${cod}" aplicado: ${cuponEncontrado.porcentaje}% OFF sobre el total.`
       };
     } catch (err) {
       return { exito: false, mensaje: formatearErrorAmigable(err, 'No se pudo verificar el cupón en este momento.') };
@@ -460,6 +617,17 @@ export class CandyCarritoService {
         }
       }
 
+      const cuponUsado = this.cuponAplicado();
+      if (cuponUsado && perfil) {
+        this.registrarCuponUsadoLocal(perfil.id, cuponUsado.codigo);
+        await this.supabaseServicio.cliente
+          .from('cupones_usados')
+          .insert({
+            user_id: perfil.id,
+            coupon_code: cuponUsado.codigo
+          });
+      }
+
       if (perfil) {
         const nuevoSaldo = Math.max(0, perfil.saldo_credito - descuentoSaldo);
         const nuevosPuntos = (perfil.puntos_fidelidad || 0) + puntosGanados;
@@ -522,14 +690,7 @@ export class CandyCarritoService {
     };
 
     this.ultimoTicket.set(ticketFinal);
-
-    this.itemsCandy.set([]);
-    this.cuponAplicado.set(null);
-    this.usarSaldoCredito.set(false);
-    try {
-      sessionStorage.removeItem('indiego_carrito_estado');
-    } catch {
-    }
+    this.limpiarCarritoCompleto();
 
     return { exito: true };
   }

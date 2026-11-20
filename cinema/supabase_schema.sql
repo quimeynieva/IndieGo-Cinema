@@ -152,8 +152,24 @@ CREATE TABLE IF NOT EXISTS public.coupons (
     porcentaje NUMERIC(5, 2) NOT NULL CHECK (porcentaje > 0 AND porcentaje <= 100),
     edad_minima INTEGER DEFAULT 0, -- Ej: 50 para mayores de 50 años
     is_first_purchase BOOLEAN DEFAULT false, -- Descuento de primera compra
+    limite_usos INTEGER,
+    usos_actuales INTEGER DEFAULT 0,
     activo BOOLEAN DEFAULT true,
     created_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+ALTER TABLE public.coupons
+    ADD COLUMN IF NOT EXISTS limite_usos INTEGER;
+
+ALTER TABLE public.coupons
+    ADD COLUMN IF NOT EXISTS usos_actuales INTEGER DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS public.cupones_usados (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES public.users_profiles(id) ON DELETE CASCADE,
+    coupon_code TEXT NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL,
+    UNIQUE(user_id, coupon_code)
 );
 
 -- ------------------------------------------------------------------------------
@@ -358,6 +374,7 @@ ALTER TABLE public.roles_personalizados ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.propuestas_peliculas ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.lista_espera ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.notificaciones_usuario ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.cupones_usados ENABLE ROW LEVEL SECURITY;
 
 -- 1. SALAS
 CREATE POLICY "Lectura pública de salas" ON public.salas
@@ -516,6 +533,40 @@ CREATE POLICY "Usuarios marcan como leidas sus notificaciones" ON public.notific
 
 CREATE POLICY "Insercion de notificaciones para usuarios o sistema" ON public.notificaciones_usuario
   FOR INSERT WITH CHECK (auth.uid() = user_id OR public.user_has_any_admin_permission());
+
+-- 16. CUPONES_USADOS
+CREATE POLICY "Usuarios leen sus cupones usados y admins leen todos" ON public.cupones_usados
+  FOR SELECT USING (auth.uid() = user_id OR public.user_has_admin_permission('cupones'));
+
+CREATE POLICY "Usuarios registran su propio uso de cupon" ON public.cupones_usados
+  FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+CREATE OR REPLACE FUNCTION public.verificar_butacas_ocupadas_funcion(
+    p_function_id UUID,
+    p_seat_ids UUID[]
+)
+RETURNS JSONB AS $$
+DECLARE
+    v_estado_funcion TEXT;
+    v_ocupadas UUID[];
+BEGIN
+    SELECT estado INTO v_estado_funcion
+    FROM public.functions
+    WHERE id = p_function_id;
+
+    SELECT COALESCE(ARRAY_AGG(DISTINCT seat_id), ARRAY[]::UUID[])
+    INTO v_ocupadas
+    FROM public.tickets
+    WHERE function_id = p_function_id
+      AND seat_id = ANY(p_seat_ids)
+      AND status IN ('activa', 'validada');
+
+    RETURN jsonb_build_object(
+        'funcion_activa', (v_estado_funcion = 'activa'),
+        'seat_ids_ocupadas', to_jsonb(v_ocupadas)
+    );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- ==============================================================================
 -- FUNCIONES RPC: DISPONIBILIDAD, LISTA DE ESPERA (15 MIN) Y CANCELACIÓN ATÓMICA
@@ -1061,4 +1112,10 @@ VALUES (
     ARRAY['reportes']
 )
 ON CONFLICT (nombre) DO NOTHING;
+
+INSERT INTO public.coupons (codigo, porcentaje, edad_minima, is_first_purchase, limite_usos, activo)
+VALUES ('BIENVENIDA20', 20, 0, true, 1, true)
+ON CONFLICT (codigo) DO UPDATE SET
+    is_first_purchase = true,
+    limite_usos = 1;
 
