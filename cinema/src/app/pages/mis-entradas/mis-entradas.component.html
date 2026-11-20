@@ -1,172 +1,22 @@
-<div class="min-h-screen bg-retro-bg text-retro-text flex flex-col selection:bg-retro-fuchsia selection:text-white pb-20">
+<div class="min-h-screen bg-retro-bg text-retro-text flex flex-col selection:bg-retro-fuchsia selection:text-white pb-20 max-w-full overflow-x-clip">
 
-  <header class="no-print bg-retro-surface/90 border-b border-retro-border sticky top-0 z-40 backdrop-blur-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
-      <div class="flex items-center justify-between gap-2 sm:gap-4">
-
-        <div class="flex items-center gap-2 sm:gap-3">
-          <a routerLink="/" class="text-retro-muted hover:text-retro-cyan text-xs sm:text-sm font-mono transition-colors">
-            ◀ Volver
-          </a>
-          <div class="h-4 w-px bg-zinc-800"></div>
-          <span class="px-2 py-0.5 bg-retro-orange text-white font-mono text-[10px] sm:text-xs font-bold rounded uppercase shadow-neon-orange">
-            BOLETERÍA
-          </span>
-          <h1 class="font-display font-black text-sm sm:text-xl text-white uppercase tracking-tight truncate max-w-[140px] sm:max-w-none">
-            Mis Entradas & Pases
-          </h1>
-        </div>
-
-        <div class="hidden md:flex items-center gap-3 text-xs font-mono">
-          <button
-            type="button"
-            (click)="carritoServicio.abrirModalTicket()"
-            class="px-2.5 py-1 bg-retro-surface hover:bg-zinc-800 text-retro-mustard hover:text-white text-[10px] font-mono uppercase font-bold rounded border border-retro-mustard/60 hover:border-retro-mustard transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
-            title="Ver Ticket de Compra / Carrito"
-          >
-            <span>Ticket Compra</span>
-            @if (carritoServicio.totalItems() > 0) {
-              <span class="px-1.5 py-0.2 rounded-full bg-retro-orange text-white text-[9px] font-bold">
-                {{ carritoServicio.totalItems() }}
-              </span>
-            }
-          </button>
-          <a
-            routerLink="/perfil"
-            class="px-2.5 py-1 bg-retro-surface hover:bg-zinc-800 text-retro-mustard hover:text-white text-[10px] font-mono uppercase font-bold rounded border border-retro-mustard/60 hover:border-retro-mustard transition-all flex items-center gap-1 shadow-sm"
-            title="Ver y editar Mi Perfil"
-          >
-            <span>Mi Perfil</span>
-          </a>
-          <span class="text-retro-cyan">
-            PTS: {{ authServicio.perfil()?.puntos_fidelidad ?? 0 }} | ${{ authServicio.perfil()?.saldo_credito ?? 0 }}
-          </span>
-          <button
-            (click)="logout()"
-            class="px-2 py-0.5 bg-retro-red/80 hover:bg-retro-red text-white text-[10px] font-mono uppercase font-bold rounded border border-red-900 transition-colors cursor-pointer"
-          >
-            Salir
-          </button>
-        </div>
-
-        <div class="flex md:hidden items-center gap-2">
-          <button
-            type="button"
-            (click)="carritoServicio.abrirModalTicket()"
-            class="px-2.5 py-1 bg-retro-surface hover:bg-zinc-800 text-retro-mustard hover:text-white text-[10px] font-mono uppercase font-bold rounded border border-retro-mustard/60 hover:border-retro-mustard transition-all flex items-center gap-1 shadow-sm cursor-pointer"
-            title="Ver Ticket de Compra / Carrito"
-          >
-            <span>Ticket</span>
-            @if (carritoServicio.totalItems() > 0) {
-              <span class="px-1.5 py-0.2 rounded-full bg-retro-orange text-white text-[9px] font-bold">
-                {{ carritoServicio.totalItems() }}
-              </span>
-            }
-          </button>
-          <button
-            type="button"
-            (click)="alternarMenuMovil()"
-            class="px-2.5 py-1.5 bg-retro-surfaceLight hover:bg-zinc-800 text-retro-mustard hover:text-white text-xs font-mono font-bold uppercase rounded border border-zinc-700 transition-colors flex items-center gap-1 cursor-pointer"
-            aria-label="Abrir menú"
-          >
-            @if (menuMovilAbierto()) {
-              <span>[X]</span>
-            } @else {
-              <span class="inline-flex flex-col gap-0.5 justify-center w-3 h-2.5">
-                <span class="h-0.5 w-full bg-current rounded-xs"></span>
-                <span class="h-0.5 w-full bg-current rounded-xs"></span>
-                <span class="h-0.5 w-full bg-current rounded-xs"></span>
-              </span>
-            }
-            <span class="text-[10px]">MENÚ</span>
-          </button>
-        </div>
-
-      </div>
-
-      @if (menuMovilAbierto()) {
-        <div class="md:hidden border-t border-zinc-800 mt-3 pt-3 pb-2 space-y-3">
-          <nav class="grid grid-cols-3 gap-2" aria-label="Navegación móvil">
-            <a
-              routerLink="/"
-              (click)="cerrarMenuMovil()"
-              class="py-2 text-center rounded text-xs font-mono uppercase font-bold bg-retro-surface text-retro-text border border-zinc-800"
-            >
-              Cartelera
-            </a>
-            <a
-              routerLink="/catalogo"
-              (click)="cerrarMenuMovil()"
-              class="py-2 text-center rounded text-xs font-mono uppercase font-bold bg-retro-surface text-retro-text border border-zinc-800"
-            >
-              Catálogo
-            </a>
-            <a
-              routerLink="/checkout/candy"
-              (click)="cerrarMenuMovil()"
-              class="py-2 text-center rounded text-xs font-mono uppercase font-bold bg-retro-surface text-retro-text border border-zinc-800"
-            >
-              Candy Bar
-            </a>
-          </nav>
-
-          <div class="pt-2 border-t border-zinc-800/80">
-            <div class="bg-retro-surfaceLight border border-zinc-700/80 p-3 rounded space-y-2">
-              <div class="flex items-center justify-between text-[11px] font-mono">
-                <span class="text-retro-mustard uppercase font-bold truncate max-w-[160px]">
-                  {{ authServicio.perfil()?.nombre || authServicio.usuario()?.email }}
-                </span>
-                <span class="text-retro-cyan">
-                  PTS: {{ authServicio.perfil()?.puntos_fidelidad ?? 0 }} | ${{ authServicio.perfil()?.saldo_credito ?? 0 }}
-                </span>
-              </div>
-              <div class="grid grid-cols-2 gap-2 pt-1">
-                <a
-                  routerLink="/perfil"
-                  (click)="cerrarMenuMovil()"
-                  class="py-2 text-center bg-retro-surface hover:bg-zinc-800 text-retro-mustard hover:text-white text-xs font-mono uppercase font-bold rounded border border-retro-mustard/60 transition-colors"
-                >
-                  Mi Perfil
-                </a>
-                <a
-                  routerLink="/promociones"
-                  (click)="cerrarMenuMovil()"
-                  class="py-2 text-center bg-retro-surface hover:bg-zinc-800 text-retro-cyan hover:text-white text-xs font-mono uppercase font-bold rounded border border-retro-cyan/50 transition-colors"
-                >
-                  Promociones
-                </a>
-              </div>
-              <button
-                (click)="logout()"
-                class="w-full py-1.5 bg-retro-red/80 hover:bg-retro-red text-white text-xs font-mono uppercase font-bold rounded border border-red-900 transition-colors cursor-pointer"
-              >
-                Cerrar Sesión
-              </button>
-            </div>
-          </div>
-        </div>
-      }
-
-    </div>
-  </header>
-
-  <div class="film-strip-border no-print" aria-hidden="true"></div>
+  <app-navbar seccionActiva="mis-entradas" badgeSeccion="BOLETERÍA" [ocultarEnImpresion]="true" />
 
   <main class="no-print max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 space-y-8 w-full">
 
     <div class="bg-retro-surface border border-zinc-800 rounded-xl p-5 shadow-vhs-case space-y-4">
-      <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
-        <div>
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-800 pb-3">
+        <div class="min-w-0">
           <span class="text-[10px] font-mono text-retro-cyan uppercase tracking-widest font-bold block">
             ESTADO DE CUENTA • CLUB INDIEGO
           </span>
-          <h2 class="text-lg font-display font-black text-white uppercase">
+          <h2 class="text-lg font-display font-black text-white uppercase truncate">
             {{ authServicio.perfil()?.nombre || authServicio.usuario()?.email }}
           </h2>
         </div>
         <a
           routerLink="/checkout/candy"
-          class="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-retro-cyan border border-retro-cyan/40 hover:border-retro-cyan text-xs font-mono font-bold uppercase rounded transition-all"
+          class="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-retro-cyan border border-retro-cyan/40 hover:border-retro-cyan text-xs font-mono font-bold uppercase rounded transition-all w-fit shrink-0"
         >
           Canjear Premios
         </a>
@@ -246,7 +96,7 @@
         </p>
       </div>
 
-      <div class="flex items-center gap-2 select-none">
+      <div class="flex flex-wrap items-center gap-2 select-none">
         <button
           type="button"
           (click)="cambiarFiltro('todas')"

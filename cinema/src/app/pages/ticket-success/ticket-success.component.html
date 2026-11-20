@@ -1,43 +1,41 @@
 <div class="min-h-screen bg-retro-bg text-retro-text flex flex-col selection:bg-retro-fuchsia selection:text-white pb-16">
 
-  <header class="no-print bg-retro-surface/90 border-b border-retro-border sticky top-0 z-40 backdrop-blur-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
-      <div class="flex items-center gap-2">
-        <span class="w-3 h-3 rounded-full bg-emerald-500 animate-pulse"></span>
-        <span class="font-display font-black text-lg sm:text-xl text-white uppercase tracking-tight">
-          ¡Transacción Aprobada con Éxito!
-        </span>
-      </div>
+  <app-navbar [ocultarEnImpresion]="true" [mostrarTicket]="false" tituloSeccion="Comprobante QR" />
 
-      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
-        <button
-          type="button"
-          (click)="imprimir()"
-          class="px-3 py-1.5 bg-retro-surfaceLight hover:bg-zinc-800 text-retro-cyan text-xs font-mono font-bold uppercase rounded border border-zinc-700 hover:border-retro-cyan transition-all cursor-pointer flex items-center gap-1.5"
-        >
-          <span>Imprimir Ticket</span>
-        </button>
-
-        <a
-          routerLink="/mis-entradas"
-          class="px-3 py-1.5 bg-retro-surfaceLight hover:bg-zinc-800 text-retro-cyan text-xs font-mono font-bold uppercase rounded border border-zinc-700 hover:border-retro-cyan transition-all"
-        >
-          Mis Entradas
-        </a>
-
-        <a
-          routerLink="/"
-          class="px-3 py-1.5 bg-retro-orange hover:bg-orange-600 text-white text-xs font-display font-bold uppercase rounded border border-amber-500 shadow-neon-orange transition-all"
-        >
-          Cartelera ▶
-        </a>
-      </div>
+  <div class="no-print max-w-3xl mx-auto px-4 sm:px-6 pt-6 w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="flex items-center gap-2">
+      <span class="w-3 h-3 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+      <span class="font-display font-black text-base sm:text-xl text-white uppercase tracking-tight">
+        ¡Transacción Aprobada con Éxito!
+      </span>
     </div>
-  </header>
 
-  <div class="film-strip-border no-print" aria-hidden="true"></div>
+    <div class="flex items-center gap-2 flex-wrap">
+      <button
+        type="button"
+        (click)="imprimir()"
+        class="px-3 py-1.5 bg-retro-surfaceLight hover:bg-zinc-800 text-retro-cyan text-xs font-mono font-bold uppercase rounded border border-zinc-700 hover:border-retro-cyan transition-all cursor-pointer"
+      >
+        Imprimir Ticket
+      </button>
 
-  <main class="max-w-3xl mx-auto px-4 sm:px-6 py-10 flex-1 w-full">
+      <a
+        routerLink="/mis-entradas"
+        class="px-3 py-1.5 bg-retro-surfaceLight hover:bg-zinc-800 text-retro-cyan text-xs font-mono font-bold uppercase rounded border border-zinc-700 hover:border-retro-cyan transition-all"
+      >
+        Mis Entradas
+      </a>
+
+      <a
+        routerLink="/"
+        class="px-3 py-1.5 bg-retro-orange hover:bg-orange-600 text-white text-xs font-display font-bold uppercase rounded border border-amber-500 shadow-neon-orange transition-all"
+      >
+        Cartelera ▶
+      </a>
+    </div>
+  </div>
+
+  <main class="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1 w-full">
 
     @if (ticket(); as t) {
 
@@ -159,13 +157,33 @@
           </div>
 
           <div class="space-y-2 pt-3 border-t border-dashed border-zinc-700 text-[11px] text-zinc-600 leading-relaxed">
-            <div class="p-2.5 bg-amber-50 border border-amber-300 rounded text-amber-950 flex items-start gap-2">
-              <span class="text-sm">Aviso: </span>
-              <span><strong>Restricción de edad:</strong> Si la película cuenta con restricción (+13 o +18) y el usuario es menor, <strong>debe ir acompañado de un adulto</strong>.</span>
-            </div>
+            @if ((t.restriccion_edad ?? 0) > 0) {
+              <div
+                class="p-2.5 rounded border flex items-start gap-2"
+                [class.bg-red-100]="t.requiere_acompanante"
+                [class.border-red-500]="t.requiere_acompanante"
+                [class.text-red-950]="t.requiere_acompanante"
+                [class.bg-amber-50]="!t.requiere_acompanante"
+                [class.border-amber-300]="!t.requiere_acompanante"
+                [class.text-amber-950]="!t.requiere_acompanante"
+              >
+                <span class="font-bold shrink-0">[+{{ t.restriccion_edad }}]</span>
+                <span>
+                  @if (t.aviso_restriccion) {
+                    <strong>{{ t.aviso_restriccion }}</strong>
+                  } @else {
+                    <strong>Restricción de edad (+{{ t.restriccion_edad }}):</strong> Si el espectador es menor de {{ t.restriccion_edad }} años, <strong>debe ir acompañado de un adulto responsable</strong>.
+                  }
+                </span>
+              </div>
+            } @else if (t.butacas.length > 0) {
+              <div class="p-2 bg-emerald-50 border border-emerald-300 rounded text-emerald-950">
+                <strong>Clasificación ATP:</strong> Película Apta para Todo Público.
+              </div>
+            }
 
             <div class="p-2.5 bg-blue-50 border border-blue-300 rounded text-blue-950 flex items-start gap-2">
-              <span class="text-sm">[INFO] </span>
+              <span class="font-bold shrink-0">[INFO]</span>
               <span><strong>Política de Cancelación:</strong> Se permite cancelar hasta 2 horas antes de la función. No se realizan reintegros a la tarjeta; el monto se sumará a tu <code>saldo_credito</code> para futuras reservas.</span>
             </div>
           </div>

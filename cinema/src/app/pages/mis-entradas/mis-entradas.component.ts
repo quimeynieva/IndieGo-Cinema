@@ -5,6 +5,7 @@ import { AuthService } from '../../services/auth.service';
 import { SupabaseService } from '../../services/supabase.service';
 import { CandyCarritoService } from '../../services/candy-carrito.service';
 import { ToastService } from '../../services/toast.service';
+import { NavbarComponent } from '../../components/navbar/navbar.component';
 
 export interface ButacaEntrada {
   fila: string;
@@ -37,7 +38,7 @@ type FiltroEntradas = 'todas' | 'futuras' | 'pasadas';
 
 @Component({
   selector: 'app-mis-entradas',
-  imports: [RouterLink, CurrencyPipe, DatePipe],
+  imports: [RouterLink, CurrencyPipe, DatePipe, NavbarComponent],
   templateUrl: './mis-entradas.component.html'
 })
 export class MisEntradasComponent implements OnInit {
@@ -168,8 +169,7 @@ export class MisEntradasComponent implements OnInit {
         this.cargando.set(false);
         return;
       }
-    } catch (err) {
-      console.warn('Error al cargar tickets de Supabase:', err);
+    } catch {
     }
 
     const ultimo = this.carritoServicio.ultimoTicket();
@@ -306,8 +306,7 @@ export class MisEntradasComponent implements OnInit {
           p ? { ...p, saldo_credito: saldoNuevo } : null
         );
       }
-    } catch (err) {
-      console.warn('Error en supabase al cancelar entrada:', err);
+    } catch {
     }
 
     this.entradas.update((lista) =>
@@ -323,20 +322,5 @@ export class MisEntradasComponent implements OnInit {
 
   imprimir(): void {
     window.print();
-  }
-
-  readonly menuMovilAbierto = signal<boolean>(false);
-
-  alternarMenuMovil(): void {
-    this.menuMovilAbierto.update((v) => !v);
-  }
-
-  cerrarMenuMovil(): void {
-    this.menuMovilAbierto.set(false);
-  }
-
-  async logout(): Promise<void> {
-    this.menuMovilAbierto.set(false);
-    await this.authServicio.cerrarSesion();
   }
 }

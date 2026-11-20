@@ -34,17 +34,17 @@ export class CarritoTicketModalComponent {
 
   irAlCheckout(): void {
     this.carritoServicio.cerrarModalTicket();
-    this.router.navigate(['/checkout']);
+    void this.router.navigate(['/checkout/pago']);
   }
 
   irAlCandy(): void {
     this.carritoServicio.cerrarModalTicket();
-    this.router.navigate(['/checkout/candy']);
+    void this.router.navigate(['/checkout/candy']);
   }
 
   irACartelera(): void {
     this.carritoServicio.cerrarModalTicket();
-    this.router.navigate(['/']);
+    void this.router.navigate(['/']);
   }
 }
 

@@ -5,6 +5,7 @@ import { Pelicula } from '../models/pelicula.model';
 import { ButacaConEstado } from '../models/butaca.model';
 import { PerfilUsuario } from '../models/usuario.model';
 import { ProductoCandy, ItemCarritoCandy, CuponDescuento, TicketGenerado } from '../models/candy.model';
+import { calcularEdad } from '../utils/validadores';
 
 @Injectable({
   providedIn: 'root'
@@ -22,7 +23,6 @@ export class CandyCarritoService {
 
   readonly cuponAplicado = signal<CuponDescuento | null>(null);
   readonly usarSaldoCredito = signal<boolean>(false);
-  readonly usarPuntosFidelidad = signal<boolean>(false);
 
   readonly ultimoTicket = signal<TicketGenerado | null>(null);
   readonly modalTicketAbierto = signal<boolean>(false);
@@ -204,8 +204,7 @@ export class CandyCarritoService {
       } else {
         this.productosCandy.set(this.productosFallback);
       }
-    } catch (err) {
-      console.warn('Error al cargar candy products, usando respaldo local:', err);
+    } catch {
       this.productosCandy.set(this.productosFallback);
     } finally {
       this.cargandoProductos.set(false);
@@ -348,19 +347,12 @@ export class CandyCarritoService {
       }
 
       if (cuponEncontrado.edad_minima > 0) {
-        if (!perfil?.fecha_nacimiento) {
+        const edad = calcularEdad(perfil?.fecha_nacimiento);
+        if (edad === null) {
           return {
             exito: false,
             mensaje: `Este cupón es exclusivo para mayores de ${cuponEncontrado.edad_minima} años. Debes registrar tu fecha de nacimiento.`
           };
-        }
-
-        const fechaNac = new Date(perfil.fecha_nacimiento);
-        const hoy = new Date();
-        let edad = hoy.getFullYear() - fechaNac.getFullYear();
-        const m = hoy.getMonth() - fechaNac.getMonth();
-        if (m < 0 || (m === 0 && hoy.getDate() < fechaNac.getDate())) {
-          edad--;
         }
 
         if (edad < cuponEncontrado.edad_minima) {
@@ -474,8 +466,23 @@ export class CandyCarritoService {
           })
           .eq('id', perfil.id);
       }
-    } catch (err) {
-      console.warn('Persistencia en Supabase completada con fallback:', err);
+    } catch {
+    }
+
+    const restriccionEdad = esSoloCandy ? 0 : (peli?.restriccion_edad ?? 0);
+    const edadUsuario = calcularEdad(perfil?.fecha_nacimiento);
+    const requiereAcompanante =
+      !esSoloCandy && restriccionEdad > 0 && (edadUsuario === null || edadUsuario < restriccionEdad);
+
+    let avisoRestriccion: string | undefined;
+    if (!esSoloCandy && restriccionEdad > 0) {
+      if (edadUsuario !== null && edadUsuario < restriccionEdad) {
+        avisoRestriccion = `CLASIFICACIÓN +${restriccionEdad}: Espectador menor de edad (${edadUsuario} años). Debe concurrir acompañado de un adulto responsable.`;
+      } else if (edadUsuario === null) {
+        avisoRestriccion = `CLASIFICACIÓN +${restriccionEdad}: Si el espectador es menor de ${restriccionEdad} años, debe ingresar acompañado de un adulto responsable.`;
+      } else {
+        avisoRestriccion = `CLASIFICACIÓN +${restriccionEdad}: Edad verificada (${edadUsuario} años).`;
+      }
     }
 
     const ticketFinal: TicketGenerado = {
@@ -502,6 +509,9 @@ export class CandyCarritoService {
       puntos_ganados: puntosGanados,
       es_anonimo: !perfil,
       cliente_nombre: perfil ? `${perfil.nombre || ''} ${perfil.apellido || ''}`.trim() : 'Cliente Anónimo',
+      restriccion_edad: restriccionEdad,
+      requiere_acompanante: requiereAcompanante,
+      aviso_restriccion: avisoRestriccion,
       created_at: new Date().toISOString()
     };
 
@@ -510,7 +520,6 @@ export class CandyCarritoService {
     this.itemsCandy.set([]);
     this.cuponAplicado.set(null);
     this.usarSaldoCredito.set(false);
-    this.usarPuntosFidelidad.set(false);
     try {
       sessionStorage.removeItem('indiego_carrito_estado');
     } catch {

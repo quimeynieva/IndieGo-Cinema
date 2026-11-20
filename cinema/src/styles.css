@@ -26,10 +26,11 @@
 
 html, body {
   min-height: 100%;
+  max-width: 100vw;
   font-family: var(--font-body);
   background-color: var(--color-bg-dark);
   color: var(--color-text-retro);
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

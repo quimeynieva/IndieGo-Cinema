@@ -1,7 +1,7 @@
 import { Injectable, inject, signal, WritableSignal } from '@angular/core';
 import { SupabaseService } from './supabase.service';
 import { Pelicula } from '../models/pelicula.model';
-import { FuncionCine, ResenaPelicula, AlertaEstreno } from '../models/funcion.model';
+import { FuncionCine, ResenaPelicula, AlertaEstreno, FormatoProyeccion, IdiomaProyeccion } from '../models/funcion.model';
 
 export const FECHA_REFERENCIA_BASE = '2026-10-07';
 
@@ -200,7 +200,6 @@ export class CatalogoService {
 
       this.clasificarYGuardarPeliculas(listaPeliculas, listaFunciones);
     } catch (err) {
-      console.warn('Cargando catálogo local debido a error en red:', err);
       const listaFunciones = this.generarTodasLasFuncionesFallback();
       this.clasificarYGuardarPeliculas(this.peliculasFallback, listaFunciones);
     } finally {
@@ -263,8 +262,7 @@ export class CatalogoService {
         .from('functions')
         .delete()
         .lt('fecha_hora_fin', refIso);
-    } catch (err) {
-      console.warn('Limpieza automática de funciones pasadas:', err);
+    } catch {
     }
   }
 
@@ -297,8 +295,7 @@ export class CatalogoService {
         }
         return p;
       }
-    } catch (err) {
-      console.warn('Error al buscar película en Supabase:', err);
+    } catch {
     }
 
     return this.peliculasFallback.find((p) => p.id === id) || null;
@@ -328,8 +325,7 @@ export class CatalogoService {
           return d >= 0;
         });
       }
-    } catch (err) {
-      console.warn('Error al obtener funciones de Supabase:', err);
+    } catch {
     }
 
     return this.generarFuncionesFallback(movieId);
@@ -353,15 +349,14 @@ export class CatalogoService {
           precio_base: Number(data.precio_base || 4500),
           precio_vip: data.precio_vip ? Number(data.precio_vip) : undefined,
           is_preventa: Boolean(data.is_preventa),
-          formato: (data.formato as '2D' | '3D' | '4D') || '2D',
-          idioma: (data.idioma as 'Castellano' | 'Subtitulada') || 'Subtitulada',
+          formato: (data.formato as FormatoProyeccion) || '2D',
+          idioma: (data.idioma as IdiomaProyeccion) || 'Subtitulada',
           sala: data.sala || { id: String(data.sala_id), nombre: 'Sala Principal', capacidad_total: 518 }
         };
         const peli: Pelicula | null = data.movie ? (data.movie as Pelicula) : null;
         return { funcion: fn, pelicula: peli };
       }
-    } catch (err) {
-      console.warn('Error al buscar función por ID:', err);
+    } catch {
     }
 
     const peliculas = this.todasLasPeliculas();
@@ -399,8 +394,7 @@ export class CatalogoService {
           };
         });
       }
-    } catch (err) {
-      console.warn('Error al obtener reseñas:', err);
+    } catch {
     }
 
     return [];
@@ -478,8 +472,7 @@ export class CatalogoService {
       if (!error && data) {
         return data.map((d: { movie_id: string }) => d.movie_id);
       }
-    } catch (err) {
-      console.warn('Error al cargar alertas del usuario:', err);
+    } catch {
     }
     return [];
   }

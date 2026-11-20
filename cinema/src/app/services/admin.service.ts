@@ -3,7 +3,7 @@ import { SupabaseService } from './supabase.service';
 import { CatalogoService } from './catalogo.service';
 import { LogAuditoria, ReporteMetricas } from '../models/admin.model';
 import { Pelicula } from '../models/pelicula.model';
-import { FuncionCine, SalaCine } from '../models/funcion.model';
+import { FuncionCine, SalaCine, FormatoProyeccion, IdiomaProyeccion } from '../models/funcion.model';
 import { ProductoCandy, CuponDescuento } from '../models/candy.model';
 
 @Injectable({
@@ -42,8 +42,7 @@ export class AdminService {
       });
 
       await this.cargarAuditLogs();
-    } catch (err) {
-      console.warn('Registro de auditoría local (fallback):', err);
+    } catch {
     }
   }
 
@@ -71,8 +70,7 @@ export class AdminService {
         this.auditLogs.set(formateados);
         return formateados;
       }
-    } catch (err) {
-      console.warn('Error al cargar logs de auditoría:', err);
+    } catch {
     }
 
     this.auditLogs.set([]);
@@ -174,8 +172,7 @@ export class AdminService {
         this.salas.set(data as SalaCine[]);
         return data as SalaCine[];
       }
-    } catch (err) {
-      console.warn('Error al cargar salas:', err);
+    } catch {
     }
 
     const salasDefault: SalaCine[] = [
@@ -200,8 +197,7 @@ export class AdminService {
         await this.obtenerSalas();
         return data as SalaCine;
       }
-    } catch (err) {
-      console.warn('Error al crear sala:', err);
+    } catch {
     }
     return null;
   }
@@ -232,9 +228,8 @@ export class AdminService {
         if (!funcionesSuperpuestas || funcionesSuperpuestas.length === 0) {
           return { salaId: sala.id, salaNombre: sala.nombre };
         }
-      } catch (err) {
-        console.warn('Error al verificar choque horario:', err);
-      }
+      } catch {
+    }
     }
 
     return {
@@ -250,8 +245,8 @@ export class AdminService {
     duracionMinutos: number,
     precioBase: number,
     precioVip: number,
-    formato: '2D' | '3D' | '4D' = '2D',
-    idioma: 'Castellano' | 'Subtitulada' = 'Subtitulada',
+    formato: FormatoProyeccion = '2D',
+    idioma: IdiomaProyeccion = 'Subtitulada',
     adminId: string | null = null
   ): Promise<{ exito: boolean; funcion?: FuncionCine; error?: string }> {
     const asignacion = await this.autoAsignarSala(fechaHoraInicio, duracionMinutos);
@@ -373,8 +368,7 @@ export class AdminService {
           candyMasVendido
         };
       }
-    } catch (err) {
-      console.warn('Error al calcular métricas reales:', err);
+    } catch {
     }
 
     return {
@@ -469,7 +463,6 @@ export class AdminService {
           });
       }
     } catch (err) {
-      console.warn('Error al obtener funciones programadas:', err);
       if (this.catalogoServicio) {
         const fallbackFunciones = this.catalogoServicio.generarTodasLasFuncionesFallback();
         const fallbackPeliculas = this.catalogoServicio.todasLasPeliculas();
@@ -508,9 +501,7 @@ export class AdminService {
         .delete()
         .eq('id', funcionId);
 
-      if (error) {
-        console.warn('Error al eliminar función en Supabase (procesando localmente):', error.message);
-      }
+      
 
       this.funcionesCanceladasLocal.add(funcionId);
       await this.registrarAuditLog('Canceló función programada', { funcion_id: funcionId }, adminId);
@@ -597,8 +588,7 @@ export class AdminService {
       if (!error && data && data.length > 0) {
         return data as CuponDescuento[];
       }
-    } catch (err) {
-      console.warn('Error al obtener cupones:', err);
+    } catch {
     }
 
     return [
@@ -619,7 +609,6 @@ export class AdminService {
       this.auditLogs.update((lista) => lista.filter((item) => !ids.includes(item.id)));
       return true;
     } catch (err) {
-      console.warn('Error al eliminar logs en lote:', err);
       return false;
     }
   }
@@ -661,7 +650,6 @@ export class AdminService {
       );
       return true;
     } catch (err) {
-      console.warn('Error al eliminar productos de candy en lote:', err);
       return false;
     }
   }
@@ -684,7 +672,6 @@ export class AdminService {
       );
       return true;
     } catch (err) {
-      console.warn('Error al eliminar cupones en lote:', err);
       return false;
     }
   }

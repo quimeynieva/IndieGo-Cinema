@@ -4,7 +4,7 @@ import { ToastService } from '../../services/toast.service';
 @Component({
   selector: 'app-toast',
   template: `
-    <div class="fixed top-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none p-2">
+    <div class="fixed top-4 left-2 right-2 sm:left-auto sm:right-5 z-50 flex flex-col gap-2.5 sm:max-w-sm sm:w-full pointer-events-none">
       @for (toast of toastServicio.toasts(); track toast.id) {
         <div
           class="pointer-events-auto p-3.5 rounded-lg border shadow-2xl flex items-start justify-between gap-3 font-mono text-xs animate-bounce-short transition-all duration-300"

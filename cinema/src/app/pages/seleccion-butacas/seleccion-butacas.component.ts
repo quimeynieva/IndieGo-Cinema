@@ -1,18 +1,20 @@
 import { Component, inject, signal, computed, OnInit, OnDestroy } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ButacasService } from '../../services/butacas.service';
 import { CatalogoService } from '../../services/catalogo.service';
 import { AuthService } from '../../services/auth.service';
 import { CandyCarritoService } from '../../services/candy-carrito.service';
 import { ToastService } from '../../services/toast.service';
+import { NavbarComponent } from '../../components/navbar/navbar.component';
+import { calcularEdad } from '../../utils/validadores';
 import { FuncionCine } from '../../models/funcion.model';
 import { Pelicula } from '../../models/pelicula.model';
 import { ButacaConEstado, FilaMatriz } from '../../models/butaca.model';
 
 @Component({
   selector: 'app-seleccion-butacas',
-  imports: [RouterLink, CurrencyPipe, DatePipe],
+  imports: [CurrencyPipe, DatePipe, NavbarComponent],
   templateUrl: './seleccion-butacas.component.html'
 })
 export class SeleccionButacasComponent implements OnInit, OnDestroy {
@@ -38,6 +40,14 @@ export class SeleccionButacasComponent implements OnInit, OnDestroy {
   readonly butacasSeleccionadas = this.butacasServicio.butacasSeleccionadas;
   readonly subtotal = this.butacasServicio.subtotalSeleccion;
   readonly cantidadSeleccionadas = computed<number>(() => this.butacasSeleccionadas().length);
+
+  readonly restriccionEdad = computed<number>(() => this.pelicula()?.restriccion_edad ?? 0);
+  readonly edadUsuario = computed<number | null>(() => calcularEdad(this.authServicio.perfil()?.fecha_nacimiento));
+  readonly esMenorParaFuncion = computed<boolean>(() => {
+    const rest = this.restriccionEdad();
+    const edad = this.edadUsuario();
+    return rest > 0 && edad !== null && edad < rest;
+  });
 
   async ngOnInit(): Promise<void> {
     const funcionId = this.rutaActiva.snapshot.paramMap.get('funcionId');

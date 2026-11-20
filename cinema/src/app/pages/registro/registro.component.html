@@ -1,14 +1,23 @@
-<div class="min-h-screen bg-retro-bg text-retro-text flex items-center justify-center p-4 sm:p-6 selection:bg-retro-fuchsia selection:text-white">
+<div class="min-h-screen bg-retro-bg text-retro-text flex flex-col items-center justify-center p-4 sm:p-6 selection:bg-retro-fuchsia selection:text-white">
 
-  <div class="w-full max-w-xl bg-retro-surface border border-zinc-800 rounded-lg shadow-vhs-case relative overflow-hidden backdrop-blur-md my-6">
+  <div class="w-full max-w-xl mb-2 flex items-center justify-between">
+    <a routerLink="/" class="text-xs font-mono uppercase text-retro-mustard hover:text-white flex items-center gap-1.5 transition-colors">
+      <span>◀</span>
+      <span>Volver a Cartelera</span>
+    </a>
+    <span class="text-[10px] font-mono text-zinc-500 uppercase tracking-widest">INDIEGO '89</span>
+  </div>
+
+  <div class="w-full max-w-xl bg-retro-surface border border-zinc-800 rounded-lg shadow-vhs-case relative overflow-hidden backdrop-blur-md my-2">
 
     <div class="h-2 bg-gradient-to-r from-retro-red via-retro-orange to-retro-mustard"></div>
 
-    <div class="p-6 sm:p-8">
+    <div class="p-5 sm:p-8">
 
       <div class="text-center mb-6">
         <span class="inline-block px-3 py-1 bg-retro-bg border border-retro-mustard/60 text-retro-mustard font-mono text-[11px] uppercase tracking-widest rounded-full mb-2">
-          FICHA DE AFILIACIÓN DE SOCIO </span>
+          FICHA DE AFILIACIÓN DE SOCIO
+        </span>
         <h1 class="text-2xl sm:text-3xl font-display font-black text-white uppercase tracking-tight">
           Registro de Socio IndieGo
         </h1>
@@ -26,7 +35,7 @@
 
       @if (mensajeError()) {
         <div class="mb-5 p-3.5 bg-red-950/40 border border-retro-error text-red-200 text-xs font-mono rounded flex items-start gap-2 shadow-[0_0_12px_rgba(239,68,68,0.25)]">
-          <span class="text-base text-retro-error leading-none">Aviso: </span>
+          <span class="text-sm font-bold text-retro-error leading-none">[!]</span>
           <span class="flex-1">{{ mensajeError() }}</span>
         </div>
       }
@@ -42,6 +51,7 @@
               id="nombre"
               type="text"
               formControlName="nombre"
+              maxlength="50"
               placeholder="Ej: John"
               class="w-full bg-retro-bg font-mono text-sm px-3.5 py-2.5 rounded border transition-colors focus:outline-none"
               [class.border-retro-error]="esInvalido('nombre')"
@@ -55,7 +65,7 @@
               [class.focus:ring-retro-cyan]="!esInvalido('nombre')"
             />
             @if (esInvalido('nombre')) {
-              <small class="text-xs font-mono text-retro-error mt-1 block flex items-center gap-1">
+              <small class="text-xs font-mono text-retro-error mt-1 flex items-center gap-1">
                 <span class="font-bold">[!]</span> {{ obtenerMensajeError('nombre') }}
               </small>
             }
@@ -69,6 +79,7 @@
               id="apellido"
               type="text"
               formControlName="apellido"
+              maxlength="50"
               placeholder="Ej: Carpenter"
               class="w-full bg-retro-bg font-mono text-sm px-3.5 py-2.5 rounded border transition-colors focus:outline-none"
               [class.border-retro-error]="esInvalido('apellido')"
@@ -82,7 +93,7 @@
               [class.focus:ring-retro-cyan]="!esInvalido('apellido')"
             />
             @if (esInvalido('apellido')) {
-              <small class="text-xs font-mono text-retro-error mt-1 block flex items-center gap-1">
+              <small class="text-xs font-mono text-retro-error mt-1 flex items-center gap-1">
                 <span class="font-bold">[!]</span> {{ obtenerMensajeError('apellido') }}
               </small>
             }
@@ -98,6 +109,7 @@
               id="email"
               type="email"
               formControlName="email"
+              maxlength="100"
               placeholder="usuario@cine.com"
               class="w-full bg-retro-bg font-mono text-sm px-3.5 py-2.5 rounded border transition-colors focus:outline-none"
               [class.border-retro-error]="esInvalido('email')"
@@ -111,7 +123,7 @@
               [class.focus:ring-retro-cyan]="!esInvalido('email')"
             />
             @if (esInvalido('email')) {
-              <small class="text-xs font-mono text-retro-error mt-1 block flex items-center gap-1">
+              <small class="text-xs font-mono text-retro-error mt-1 flex items-center gap-1">
                 <span class="font-bold">[!]</span> {{ obtenerMensajeError('email') }}
               </small>
             }
@@ -125,6 +137,7 @@
               id="contrasena"
               type="password"
               formControlName="contrasena"
+              maxlength="100"
               placeholder="Mínimo 6 caracteres"
               class="w-full bg-retro-bg font-mono text-sm px-3.5 py-2.5 rounded border transition-colors focus:outline-none"
               [class.border-retro-error]="esInvalido('contrasena')"
@@ -138,7 +151,7 @@
               [class.focus:ring-retro-cyan]="!esInvalido('contrasena')"
             />
             @if (esInvalido('contrasena')) {
-              <small class="text-xs font-mono text-retro-error mt-1 block flex items-center gap-1">
+              <small class="text-xs font-mono text-retro-error mt-1 flex items-center gap-1">
                 <span class="font-bold">[!]</span> {{ obtenerMensajeError('contrasena') }}
               </small>
             }
@@ -147,15 +160,18 @@
 
         <div class="p-3.5 bg-retro-surfaceLight/80 border border-zinc-800 rounded">
           <label class="block text-xs font-mono uppercase tracking-wider text-retro-mustard mb-2 font-bold">
-            Fecha de Nacimiento (Selector Rápido Sin Scroll Nativo)
+            Fecha de Nacimiento
           </label>
-          <div class="grid grid-cols-3 gap-2.5">
+          <div class="grid grid-cols-3 gap-2">
 
             <div>
               <span class="text-[10px] font-mono text-retro-muted block mb-1">DÍA</span>
               <select
                 formControlName="dia_nac"
-                class="w-full bg-retro-bg text-retro-text font-mono text-xs px-2.5 py-2 rounded border border-zinc-700 focus:border-retro-cyan focus:outline-none cursor-pointer"
+                class="w-full bg-retro-bg text-retro-text font-mono text-xs px-2 py-2 rounded border focus:outline-none cursor-pointer"
+                [class.border-retro-error]="esInvalido('dia_nac') || fechaNacimientoInvalida()"
+                [class.border-zinc-700]="!esInvalido('dia_nac') && !fechaNacimientoInvalida()"
+                [class.focus:border-retro-cyan]="!esInvalido('dia_nac') && !fechaNacimientoInvalida()"
               >
                 @for (d of diasMes; track d) {
                   <option [value]="d">{{ d }}</option>
@@ -167,7 +183,10 @@
               <span class="text-[10px] font-mono text-retro-muted block mb-1">MES</span>
               <select
                 formControlName="mes_nac"
-                class="w-full bg-retro-bg text-retro-text font-mono text-xs px-2.5 py-2 rounded border border-zinc-700 focus:border-retro-cyan focus:outline-none cursor-pointer"
+                class="w-full bg-retro-bg text-retro-text font-mono text-xs px-2 py-2 rounded border focus:outline-none cursor-pointer"
+                [class.border-retro-error]="esInvalido('mes_nac') || fechaNacimientoInvalida()"
+                [class.border-zinc-700]="!esInvalido('mes_nac') && !fechaNacimientoInvalida()"
+                [class.focus:border-retro-cyan]="!esInvalido('mes_nac') && !fechaNacimientoInvalida()"
               >
                 @for (m of meses; track m.valor) {
                   <option [value]="m.valor">{{ m.etiqueta }}</option>
@@ -180,18 +199,22 @@
               <input
                 type="number"
                 formControlName="anio_nac"
-                min="1920"
-                max="2025"
-                class="w-full bg-retro-bg text-retro-text font-mono text-xs px-2.5 py-2 rounded border focus:outline-none"
-                [class.border-retro-error]="esInvalido('anio_nac')"
-                [class.border-zinc-700]="!esInvalido('anio_nac')"
-                [class.focus:border-retro-cyan]="!esInvalido('anio_nac')"
+                min="1900"
+                [max]="anioMaximo"
+                class="w-full bg-retro-bg text-retro-text font-mono text-xs px-2 py-2 rounded border focus:outline-none"
+                [class.border-retro-error]="esInvalido('anio_nac') || fechaNacimientoInvalida()"
+                [class.border-zinc-700]="!esInvalido('anio_nac') && !fechaNacimientoInvalida()"
+                [class.focus:border-retro-cyan]="!esInvalido('anio_nac') && !fechaNacimientoInvalida()"
               />
             </div>
           </div>
           @if (esInvalido('anio_nac')) {
-            <small class="text-xs font-mono text-retro-error mt-1.5 block flex items-center gap-1">
+            <small class="text-xs font-mono text-retro-error mt-1.5 flex items-center gap-1">
               <span class="font-bold">[!]</span> {{ obtenerMensajeError('anio_nac') }}
+            </small>
+          } @else if (fechaNacimientoInvalida()) {
+            <small class="text-xs font-mono text-retro-error mt-1.5 flex items-center gap-1">
+              <span class="font-bold">[!]</span> {{ obtenerErrorFechaNacimiento() }}
             </small>
           }
         </div>
@@ -241,6 +264,7 @@
                 id="vacaciones_dias"
                 type="number"
                 min="0"
+                max="365"
                 formControlName="vacaciones_dias"
                 class="w-full bg-retro-bg text-retro-text font-mono text-xs px-2.5 py-2 rounded border focus:outline-none"
                 [class.border-retro-error]="esInvalido('vacaciones_dias')"
@@ -248,7 +272,7 @@
                 [class.focus:border-retro-cyan]="!esInvalido('vacaciones_dias')"
               />
               @if (esInvalido('vacaciones_dias')) {
-                <small class="text-xs font-mono text-retro-error mt-1 block flex items-center gap-1">
+                <small class="text-xs font-mono text-retro-error mt-1 flex items-center gap-1">
                   <span class="font-bold">[!]</span> {{ obtenerMensajeError('vacaciones_dias') }}
                 </small>
               }
@@ -266,7 +290,6 @@
             <span>EMITIENDO CREDENCIAL...</span>
           } @else {
             <span>COMPLETAR REGISTRO Y OBTENER 20% OFF</span>
-            <span></span>
           }
         </button>
       </form>

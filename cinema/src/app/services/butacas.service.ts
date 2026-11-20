@@ -51,8 +51,7 @@ export class ButacasService {
 
         this.butacas.set(this.generarButacasMemoria(salaId));
       }
-    } catch (err) {
-      console.warn('Error al conectar con Supabase para seats, usando generador local:', err);
+    } catch {
       this.butacas.set(this.generarButacasMemoria(salaId));
     } finally {
       this.cargando.set(false);
@@ -72,8 +71,7 @@ export class ButacasService {
       } else {
         this.ticketsOcupados.set([]);
       }
-    } catch (err) {
-      console.warn('Error al cargar tickets:', err);
+    } catch {
       this.ticketsOcupados.set([]);
     }
   }

@@ -1,49 +1,103 @@
 import { Component, inject, signal, computed } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CandyCarritoService } from '../../services/candy-carrito.service';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
+import { NavbarComponent } from '../../components/navbar/navbar.component';
+import { CODIGO_CUPON_REGEX, calcularEdad } from '../../utils/validadores';
 
 @Component({
   selector: 'app-checkout',
-  imports: [RouterLink, FormsModule, CurrencyPipe, DatePipe],
+  imports: [RouterLink, ReactiveFormsModule, CurrencyPipe, DatePipe, NavbarComponent],
   templateUrl: './checkout.component.html'
 })
 export class CheckoutComponent {
+  private readonly fb = inject(FormBuilder);
   readonly carritoServicio = inject(CandyCarritoService);
   readonly authServicio = inject(AuthService);
   private readonly router = inject(Router);
   readonly toastServicio = inject(ToastService);
 
-  readonly codigoCupon = signal<string>('');
   readonly procesandoPago = signal<boolean>(false);
   readonly mensajeCupon = signal<{ texto: string; error: boolean } | null>(null);
 
+  readonly formularioCupon = this.fb.nonNullable.group({
+    codigo: [
+      '',
+      [
+        Validators.required,
+        Validators.minLength(3),
+        Validators.maxLength(25),
+        Validators.pattern(CODIGO_CUPON_REGEX)
+      ]
+    ]
+  });
+
   readonly perfil = this.authServicio.perfil;
   readonly estaAutenticado = this.authServicio.estaAutenticado;
+
+  readonly esSoloCandy = computed<boolean>(() => {
+    return this.carritoServicio.butacasSeleccionadas().length === 0 && this.carritoServicio.itemsCandy().length > 0;
+  });
+
+  readonly carritoVacio = computed<boolean>(() => {
+    return this.carritoServicio.butacasSeleccionadas().length === 0 && this.carritoServicio.itemsCandy().length === 0;
+  });
+
+  readonly restriccionPelicula = computed<number>(() => {
+    if (this.esSoloCandy()) return 0;
+    return this.carritoServicio.pelicula()?.restriccion_edad ?? 0;
+  });
+
+  readonly edadUsuario = computed<number | null>(() => {
+    return calcularEdad(this.perfil()?.fecha_nacimiento);
+  });
+
+  readonly esMenorParaPelicula = computed<boolean>(() => {
+    const rest = this.restriccionPelicula();
+    const edad = this.edadUsuario();
+    return rest > 0 && edad !== null && edad < rest;
+  });
 
   readonly descuentoSaldo = computed<number>(() => {
     return this.carritoServicio.calcularDescuentoSaldo(this.perfil()?.saldo_credito ?? 0);
   });
 
   readonly totalPagar = computed<number>(() => {
-    return Math.max(
-      0,
-      this.carritoServicio.baseConCupon() - this.descuentoSaldo()
-    );
+    return Math.max(0, this.carritoServicio.baseConCupon() - this.descuentoSaldo());
   });
 
   readonly puntosGanados = computed<number>(() => {
     return Math.floor(this.totalPagar());
   });
 
+  cuponInvalido(): boolean {
+    const control = this.formularioCupon.controls.codigo;
+    return control.invalid && control.touched;
+  }
+
+  obtenerErrorCupon(): string {
+    const errors = this.formularioCupon.controls.codigo.errors;
+    if (!errors) return '';
+    if (errors['required']) return 'Ingresa un código promocional.';
+    if (errors['minlength']) return 'El código debe tener al menos 3 caracteres.';
+    if (errors['maxlength']) return 'El código no puede superar los 25 caracteres.';
+    if (errors['pattern']) return 'Solo se permiten letras, números y guiones (sin espacios).';
+    return 'Código inválido.';
+  }
+
   async aplicarCupon(): Promise<void> {
-    const res = await this.carritoServicio.validarYAplicarCupon(
-      this.codigoCupon(),
-      this.perfil()
-    );
+    const limpio = this.formularioCupon.controls.codigo.value.trim().toUpperCase();
+    this.formularioCupon.controls.codigo.setValue(limpio);
+
+    if (this.formularioCupon.invalid) {
+      this.formularioCupon.markAllAsTouched();
+      return;
+    }
+
+    const res = await this.carritoServicio.validarYAplicarCupon(limpio, this.perfil());
 
     this.mensajeCupon.set({ texto: res.mensaje, error: !res.exito });
 
@@ -56,7 +110,7 @@ export class CheckoutComponent {
 
   quitarCupon(): void {
     this.carritoServicio.removerCupon();
-    this.codigoCupon.set('');
+    this.formularioCupon.reset({ codigo: '' });
     this.mensajeCupon.set(null);
     this.toastServicio.info('Cupón de descuento removido.');
   }
@@ -77,14 +131,6 @@ export class CheckoutComponent {
       this.toastServicio.info(`${item.producto.nombre} eliminado del pedido.`);
     }
   }
-
-  readonly esSoloCandy = computed<boolean>(() => {
-    return this.carritoServicio.butacasSeleccionadas().length === 0 && this.carritoServicio.itemsCandy().length > 0;
-  });
-
-  readonly carritoVacio = computed<boolean>(() => {
-    return this.carritoServicio.butacasSeleccionadas().length === 0 && this.carritoServicio.itemsCandy().length === 0;
-  });
 
   toggleSaldo(): void {
     this.carritoServicio.usarSaldoCredito.update((v) => !v);

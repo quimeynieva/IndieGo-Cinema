@@ -48,5 +48,8 @@ export interface TicketGenerado {
   puntos_ganados: number;
   es_anonimo: boolean;
   cliente_nombre?: string;
+  restriccion_edad?: number;
+  requiere_acompanante?: boolean;
+  aviso_restriccion?: string;
   created_at: string;
 }

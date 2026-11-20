@@ -1,53 +1,57 @@
 <div class="min-h-screen bg-retro-bg text-retro-text flex flex-col selection:bg-retro-fuchsia selection:text-white pb-16">
 
-  <header class="bg-retro-surface/90 border-b border-retro-border sticky top-0 z-40 backdrop-blur-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <a routerLink="/checkout/candy" class="text-xs font-mono uppercase text-retro-mustard hover:text-white flex items-center gap-1.5 transition-colors">
-          <span>◀</span>
-          <span>Volver al Candy Bar</span>
-        </a>
-        <span class="text-zinc-700">/</span>
-        <span class="font-display font-bold text-sm text-retro-cyan uppercase">
-          Caja & Pasarela de Pago
-        </span>
-      </div>
+  <app-navbar rutaVolver="/checkout/candy" textoVolver="Candy Bar" tituloSeccion="Caja & Pago" />
 
-      <div class="text-xs font-mono text-retro-muted">
-        @if (estaAutenticado()) {
-          <a
-            routerLink="/perfil"
-            class="text-retro-mustard font-bold hover:text-retro-cyan transition-colors"
-            title="Ver y editar Mi Perfil"
-          >
-            Usuario: {{ perfil()?.nombre || authServicio.usuario()?.email }} (Socio Registrado)
-          </a>
-        } @else {
-          <span class="text-zinc-400">Usuario: Compra como Cliente Anónimo</span>
-        }
-      </div>
-    </div>
-  </header>
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1 w-full">
 
-  <div class="film-strip-border" aria-hidden="true"></div>
-
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1">
-
-    <div class="mb-8">
+    <div class="mb-6 sm:mb-8">
       <span class="text-xs font-mono uppercase tracking-widest text-retro-mustard font-bold block mb-1">
         PASARELA DE PAGO CONSOLIDADA
       </span>
-      <h1 class="text-3xl sm:text-4xl font-display font-black text-white uppercase tracking-tight">
+      <h1 class="text-2xl sm:text-4xl font-display font-black text-white uppercase tracking-tight">
         Finalizar Compra y Emisión de QR
       </h1>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    @if (restriccionPelicula() > 0) {
+      <div
+        class="mb-6 p-4 rounded-xl border-2 font-mono text-xs space-y-1"
+        [class.bg-red-950/50]="esMenorParaPelicula()"
+        [class.border-retro-error]="esMenorParaPelicula()"
+        [class.text-red-200]="esMenorParaPelicula()"
+        [class.bg-amber-950/40]="!esMenorParaPelicula()"
+        [class.border-retro-mustard]="!esMenorParaPelicula()"
+        [class.text-amber-200]="!esMenorParaPelicula()"
+      >
+        <p class="font-bold uppercase tracking-wider">
+          @if (esMenorParaPelicula()) {
+            [RESTRICCIÓN +{{ restriccionPelicula() }} • ESPECTADOR MENOR DE EDAD ({{ edadUsuario() }} AÑOS)]
+          } @else {
+            [CLASIFICACIÓN +{{ restriccionPelicula() }} • POLÍTICA DE INGRESO]
+          }
+        </p>
+        @if (esMenorParaPelicula()) {
+          <p>
+            Tu edad registrada ({{ edadUsuario() }} años) es inferior a la clasificación +{{ restriccionPelicula() }} de esta película. Puedes finalizar la compra, pero <strong>deberás asistir acompañado de un adulto responsable</strong>. Esta aclaración quedará impresa en tu entrada oficial.
+          </p>
+        } @else if (edadUsuario() !== null) {
+          <p>
+            Edad verificada ({{ edadUsuario() }} años) apta para función +{{ restriccionPelicula() }}. Si concurre algún menor de {{ restriccionPelicula() }} años, deberá ingresar acompañado por un adulto responsable.
+          </p>
+        } @else {
+          <p>
+            Esta función cuenta con restricción <strong>+{{ restriccionPelicula() }}</strong>. Si el espectador es menor de {{ restriccionPelicula() }} años, <strong>deberá ir acompañado de un adulto responsable</strong> (se aclarará en la entrada).
+          </p>
+        }
+      </div>
+    }
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
 
       <div class="lg:col-span-7 space-y-6">
 
-        <div class="bg-retro-surface border border-zinc-800 rounded-xl p-5 shadow-vhs-case space-y-4">
-          <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+        <div class="bg-retro-surface border border-zinc-800 rounded-xl p-4 sm:p-5 shadow-vhs-case space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-zinc-800 pb-3">
             <h2 class="text-sm font-mono uppercase text-retro-mustard font-bold flex items-center gap-2">
               <span class="text-retro-mustard">[SOCIO]</span> BENEFICIOS Y FIDELIZACIÓN
             </h2>
@@ -61,7 +65,7 @@
           @if (estaAutenticado() && perfil(); as u) {
             <div class="space-y-3">
 
-              <div class="flex items-center justify-between p-3 bg-retro-bg border border-zinc-800 rounded-lg">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-retro-bg border border-zinc-800 rounded-lg">
                 <div>
                   <p class="text-xs font-mono text-white font-bold">Saldo a Favor por Cancelaciones</p>
                   <p class="text-[11px] font-mono text-retro-muted">
@@ -72,7 +76,7 @@
                   type="button"
                   [disabled]="u.saldo_credito <= 0"
                   (click)="toggleSaldo()"
-                  class="px-3 py-1.5 rounded text-xs font-mono font-bold uppercase transition-all cursor-pointer border"
+                  class="px-3 py-1.5 rounded text-xs font-mono font-bold uppercase transition-all cursor-pointer border shrink-0 disabled:opacity-40"
                   [class.bg-emerald-600]="carritoServicio.usarSaldoCredito()"
                   [class.border-emerald-400]="carritoServicio.usarSaldoCredito()"
                   [class.text-white]="carritoServicio.usarSaldoCredito()"
@@ -84,7 +88,7 @@
                 </button>
               </div>
 
-              <div class="p-3 bg-retro-bg border border-zinc-800 rounded-lg flex items-center justify-between">
+              <div class="p-3 bg-retro-bg border border-zinc-800 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <p class="text-xs font-mono text-white font-bold">Puntos del Club (Fidelidad)</p>
                   <p class="text-[11px] font-mono text-retro-muted">
@@ -96,7 +100,7 @@
                 </div>
                 <a
                   routerLink="/checkout/candy"
-                  class="px-2.5 py-1 bg-retro-surface hover:bg-zinc-800 text-retro-cyan text-[10px] font-mono font-bold uppercase rounded border border-retro-cyan/40 hover:border-retro-cyan transition-all"
+                  class="px-2.5 py-1.5 text-center bg-retro-surface hover:bg-zinc-800 text-retro-cyan text-[10px] font-mono font-bold uppercase rounded border border-retro-cyan/40 hover:border-retro-cyan transition-all shrink-0"
                 >
                   Ver Premios
                 </a>
@@ -109,38 +113,48 @@
           }
         </div>
 
-        <div class="bg-retro-surface border border-zinc-800 rounded-xl p-5 shadow-vhs-case space-y-4">
+        <div class="bg-retro-surface border border-zinc-800 rounded-xl p-4 sm:p-5 shadow-vhs-case space-y-4">
           <h2 class="text-sm font-mono uppercase text-retro-mustard font-bold flex items-center gap-2">
             <span class="text-retro-mustard">[CUPÓN]</span> CÓDIGO PROMOCIONAL DE DESCUENTO
           </h2>
 
-          <div class="flex gap-2">
-            <input
-              type="text"
-              [ngModel]="codigoCupon()"
-              (ngModelChange)="codigoCupon.set($event)"
-              placeholder="Ej: BIENVENIDA20, SENIOR50, INDIE10"
-              class="flex-1 bg-retro-bg font-mono text-xs uppercase px-3.5 py-2.5 rounded-lg border border-zinc-700 focus:outline-none focus:border-retro-cyan text-retro-text placeholder-zinc-600"
-            />
+          <form [formGroup]="formularioCupon" (ngSubmit)="aplicarCupon()" class="space-y-2" novalidate>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                formControlName="codigo"
+                maxlength="25"
+                placeholder="Ej: BIENVENIDA20, SENIOR50, INDIE10"
+                class="flex-1 w-full bg-retro-bg font-mono text-xs uppercase px-3.5 py-2.5 rounded-lg border focus:outline-none text-retro-text placeholder-zinc-600"
+                [class.border-retro-error]="cuponInvalido()"
+                [class.border-zinc-700]="!cuponInvalido()"
+                [class.focus:border-retro-cyan]="!cuponInvalido()"
+              />
 
-            @if (carritoServicio.cuponAplicado()) {
-              <button
-                type="button"
-                (click)="quitarCupon()"
-                class="px-3 py-2 bg-retro-red hover:bg-red-700 text-white font-mono text-xs font-bold rounded cursor-pointer"
-              >
-                Quitar
-              </button>
-            } @else {
-              <button
-                type="button"
-                (click)="aplicarCupon()"
-                class="px-4 py-2 bg-retro-orange hover:bg-orange-600 text-white font-mono text-xs font-bold uppercase tracking-wider rounded cursor-pointer transition-colors"
-              >
-                Aplicar
-              </button>
+              @if (carritoServicio.cuponAplicado()) {
+                <button
+                  type="button"
+                  (click)="quitarCupon()"
+                  class="px-4 py-2.5 bg-retro-red hover:bg-red-700 text-white font-mono text-xs font-bold uppercase rounded cursor-pointer shrink-0"
+                >
+                  Quitar
+                </button>
+              } @else {
+                <button
+                  type="submit"
+                  class="px-4 py-2.5 bg-retro-orange hover:bg-orange-600 text-white font-mono text-xs font-bold uppercase tracking-wider rounded cursor-pointer transition-colors shrink-0"
+                >
+                  Aplicar
+                </button>
+              }
+            </div>
+
+            @if (cuponInvalido()) {
+              <small class="text-xs font-mono text-retro-error flex items-center gap-1">
+                <span class="font-bold">[!]</span> {{ obtenerErrorCupon() }}
+              </small>
             }
-          </div>
+          </form>
 
           @if (mensajeCupon()) {
             <p
@@ -152,39 +166,43 @@
             </p>
           }
 
-          <div class="text-[10px] font-mono text-zinc-500 bg-retro-bg/50 p-2.5 rounded border border-zinc-900">
-            <strong>Cupones vigentes:</strong> <code class="text-retro-mustard">BIENVENIDA20</code> (20% OFF primer compra) • <code class="text-retro-mustard">SENIOR50</code> (30% OFF exclusivo para mayores de 50 años) • <code class="text-retro-mustard">INDIE10</code> (10% OFF).
+          <div class="text-[11px] font-mono text-zinc-500 bg-retro-bg/60 p-2.5 rounded border border-zinc-800/80">
+            <strong>Cupones vigentes:</strong> <code class="text-retro-mustard">BIENVENIDA20</code> (20% OFF primera compra) • <code class="text-retro-mustard">SENIOR50</code> (30% OFF mayores de 50 años) • <code class="text-retro-mustard">INDIE10</code> (10% OFF).
           </div>
         </div>
 
-        <div class="bg-retro-surface border border-zinc-800 rounded-xl p-5 shadow-vhs-case space-y-4">
-          <h2 class="text-sm font-mono uppercase text-retro-cyan font-bold flex items-center gap-2">
-            <span class="text-retro-cyan">[PAGO]</span> DATOS DE PAGO (SIMULACIÓN AUTORIZADA)
-          </h2>
+        <div class="bg-retro-surface border border-zinc-800 rounded-xl p-4 sm:p-5 shadow-vhs-case space-y-4">
+          <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+            <h2 class="text-sm font-mono uppercase text-retro-cyan font-bold flex items-center gap-2">
+              <span>[PAGO]</span> MEDIO DE PAGO SIMULADO
+            </h2>
+            <span class="px-2 py-0.5 bg-emerald-950 text-emerald-400 border border-emerald-700 text-[10px] font-mono rounded uppercase font-bold">
+              TEST MODE
+            </span>
+          </div>
 
           <div class="space-y-3">
             <div>
               <label class="block text-[11px] font-mono uppercase text-retro-muted mb-1">Número de Tarjeta</label>
               <input
                 type="text"
-                value="4532 •••• •••• 8910"
+                value="4509 •••• •••• 1989"
                 readonly
-                class="w-full bg-retro-bg text-retro-mustard font-mono text-xs px-3 py-2 rounded border border-zinc-700"
+                class="w-full bg-retro-bg text-zinc-300 font-mono text-xs px-3 py-2 rounded border border-zinc-700"
               />
             </div>
-
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <label class="block text-[11px] font-mono uppercase text-retro-muted mb-1">Vencimiento</label>
                 <input
                   type="text"
-                  value="12/28"
+                  value="10/29"
                   readonly
                   class="w-full bg-retro-bg text-zinc-300 font-mono text-xs px-3 py-2 rounded border border-zinc-700"
                 />
               </div>
               <div>
-                <label class="block text-[11px] font-mono uppercase text-retro-muted mb-1">CVC / Seguridad</label>
+                <label class="block text-[11px] font-mono uppercase text-retro-muted mb-1">CVV</label>
                 <input
                   type="text"
                   value="•••"
@@ -198,9 +216,9 @@
 
       </div>
 
-      <div class="lg:col-span-5">
+      <div class="lg:col-span-5 w-full">
 
-        <div class="bg-[#f5efe1] text-zinc-950 font-mono p-4 sm:p-7 rounded-sm shadow-2xl border-t-8 border-b-8 border-dashed border-zinc-600 relative overflow-hidden select-none">
+        <div class="w-full bg-[#f5efe1] text-zinc-950 font-mono p-4 sm:p-7 rounded-sm shadow-2xl border-t-8 border-b-8 border-dashed border-zinc-600 relative overflow-hidden select-none">
 
           <div class="absolute left-1 top-0 bottom-0 flex flex-col justify-around opacity-30 pointer-events-none">
             @for (h of [1,2,3,4,5,6,7,8]; track h) {
@@ -229,8 +247,9 @@
               <p><strong>EMISIÓN:</strong> Inmediata</p>
             } @else {
               <p><strong>PELÍCULA:</strong> {{ carritoServicio.pelicula()?.titulo || 'Película Clásica' }}</p>
+              <p><strong>CLASIFICACIÓN:</strong> {{ restriccionPelicula() > 0 ? '+' + restriccionPelicula() + ' Años' : 'ATP' }}</p>
               <p><strong>SALA:</strong> {{ carritoServicio.funcion()?.sala?.nombre || 'Sala 1 - Principal' }}</p>
-              <p><strong>FORMATO:</strong> {{ (carritoServicio.funcion()?.formato || '2D') }} ({{ (carritoServicio.funcion()?.idioma || 'Subtitulada') }})</p>
+              <p><strong>FORMATO:</strong> {{ carritoServicio.funcion()?.formato || '2D' }} ({{ carritoServicio.funcion()?.idioma || 'Subtitulada' }})</p>
               <p><strong>HORARIO:</strong> {{ (carritoServicio.funcion()?.fecha_hora_inicio | date:'dd/MM/yyyy HH:mm') || '18:00' }} hs</p>
             }
           </div>
@@ -239,8 +258,8 @@
             <div class="flex items-center justify-between mb-1">
               <p class="font-bold text-[11px]">ENTRADAS SELECCIONADAS ({{ carritoServicio.butacasSeleccionadas().length }}):</p>
               @if (carritoServicio.butacasSeleccionadas().length === 0) {
-                <a routerLink="/seleccion-butacas" class="text-[10px] text-retro-orange underline font-bold">
-                  + Elegir butacas
+                <a routerLink="/catalogo" class="text-[10px] text-retro-orange underline font-bold">
+                  + Elegir película
                 </a>
               }
             </div>
@@ -262,7 +281,7 @@
             } @empty {
               <div class="p-2 bg-amber-100/60 border border-amber-300 rounded text-amber-900 text-[11px]">
                 No hay butacas en el pedido.
-                <a routerLink="/seleccion-butacas" class="font-bold underline ml-1">Elegir butacas</a>
+                <a routerLink="/catalogo" class="font-bold underline ml-1">Explorar cartelera</a>
               </div>
             }
             <div class="flex justify-between font-bold pt-1 text-xs">
@@ -344,7 +363,7 @@
             type="button"
             [disabled]="procesandoPago() || carritoVacio()"
             (click)="confirmarPago()"
-            class="w-full py-4 bg-retro-orange hover:bg-orange-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-display font-black text-sm uppercase tracking-wider rounded-xl border border-amber-500 shadow-neon-orange hover:shadow-neon-cyan hover:border-retro-cyan transition-all flex items-center justify-center gap-2 cursor-pointer"
+            class="w-full py-4 bg-retro-orange hover:bg-orange-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-display font-black text-xs sm:text-sm uppercase tracking-wider rounded-xl border border-amber-500 shadow-neon-orange hover:shadow-neon-cyan hover:border-retro-cyan transition-all flex items-center justify-center gap-2 cursor-pointer"
           >
             @if (procesandoPago()) {
               <span class="inline-block animate-spin text-base">◷</span>

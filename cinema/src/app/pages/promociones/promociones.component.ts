@@ -3,19 +3,18 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { SupabaseService } from '../../services/supabase.service';
 import { ToastService } from '../../services/toast.service';
-import { CandyCarritoService } from '../../services/candy-carrito.service';
+import { NavbarComponent } from '../../components/navbar/navbar.component';
 import { CuponDescuento } from '../../models/candy.model';
 
 @Component({
   selector: 'app-promociones',
-  imports: [RouterLink],
+  imports: [RouterLink, NavbarComponent],
   templateUrl: './promociones.component.html'
 })
 export class PromocionesComponent implements OnInit {
   readonly authServicio = inject(AuthService);
   readonly supabaseServicio = inject(SupabaseService);
   readonly toastServicio = inject(ToastService);
-  readonly carritoServicio = inject(CandyCarritoService);
 
   readonly cupones = signal<CuponDescuento[]>([]);
   readonly cargando = signal<boolean>(true);
@@ -98,21 +97,6 @@ export class PromocionesComponent implements OnInit {
       return `Exclusivo para espectadores de ${cupon.edad_minima} años o más.`;
     }
     return 'Válido para todo público en entradas y combos del Candy Bar.';
-  }
-
-  readonly menuMovilAbierto = signal<boolean>(false);
-
-  alternarMenuMovil(): void {
-    this.menuMovilAbierto.update((v) => !v);
-  }
-
-  cerrarMenuMovil(): void {
-    this.menuMovilAbierto.set(false);
-  }
-
-  async logout(): Promise<void> {
-    this.menuMovilAbierto.set(false);
-    await this.authServicio.cerrarSesion();
   }
 }
 

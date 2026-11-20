@@ -1,30 +1,39 @@
-<div class="min-h-screen bg-retro-bg text-retro-text flex flex-col selection:bg-retro-fuchsia selection:text-white pb-28">
+<div class="min-h-screen bg-retro-bg text-retro-text flex flex-col selection:bg-retro-fuchsia selection:text-white pb-32 sm:pb-28 max-w-full overflow-x-clip">
 
-  <header class="bg-retro-surface/90 border-b border-retro-border sticky top-0 z-40 backdrop-blur-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <a [routerLink]="['/pelicula', pelicula()?.id || '']" class="text-xs font-mono uppercase text-retro-mustard hover:text-white flex items-center gap-1.5 transition-colors">
-          <span>◀</span>
-          <span>Volver a la Película</span>
-        </a>
-        <span class="text-zinc-700">/</span>
-        <span class="font-display font-bold text-sm text-retro-cyan uppercase">
-          Selección de Butacas en Tiempo Real
-        </span>
-      </div>
+  <app-navbar
+    [rutaVolver]="'/pelicula/' + (pelicula()?.id || '')"
+    textoVolver="Película"
+    tituloSeccion="Selección de Butacas"
+  />
 
-      @if (funcion(); as fn) {
-        <div class="text-right text-xs font-mono">
-          <span class="text-white font-bold">{{ pelicula()?.titulo }}</span>
-          <span class="text-retro-muted ml-2">({{ fn.fecha_hora_inicio | date:'dd/MM' }} • {{ fn.fecha_hora_inicio | date:'HH:mm' }} hs • {{ fn.sala?.nombre || 'Sala 1' }})</span>
+  <main class="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-5 sm:py-6 flex-1 w-full">
+
+    @if (funcion(); as fn) {
+      <div class="max-w-5xl mx-auto mb-5 p-3 sm:p-4 bg-retro-surface border border-zinc-800 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono">
+        <div class="min-w-0">
+          <span class="text-white font-bold text-sm sm:text-base block truncate">{{ pelicula()?.titulo || 'Proyección' }}</span>
+          <span class="text-retro-muted">
+            {{ fn.fecha_hora_inicio | date:'dd/MM/yyyy' }} • {{ fn.fecha_hora_inicio | date:'HH:mm' }} hs • {{ fn.sala?.nombre || 'Sala 1' }}
+          </span>
         </div>
-      }
-    </div>
-  </header>
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="px-2 py-0.5 bg-retro-surfaceLight border border-zinc-700 rounded text-retro-cyan font-bold">
+            {{ fn.formato }} • {{ fn.idioma }}
+          </span>
+          @if (restriccionEdad() > 0) {
+            <span class="px-2 py-0.5 bg-amber-950/80 border border-retro-mustard rounded text-retro-mustard font-bold">
+              +{{ restriccionEdad() }}
+            </span>
+          }
+        </div>
+      </div>
+    }
 
-  <div class="film-strip-border" aria-hidden="true"></div>
-
-  <main class="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8 py-6 flex-1 w-full">
+    @if (esMenorParaFuncion()) {
+      <div class="max-w-5xl mx-auto mb-5 p-3.5 bg-red-950/50 border border-retro-error rounded-xl text-xs font-mono text-red-200">
+        <strong>[AVISO DE EDAD +{{ restriccionEdad() }}]:</strong> Tu edad registrada es {{ edadUsuario() }} años. Deberás concurrir acompañado de un adulto responsable (se dejará constancia en la entrada).
+      </div>
+    }
 
     @if (cargando()) {
       <div class="py-24 text-center font-mono text-sm text-retro-mustard animate-pulse">
@@ -65,7 +74,11 @@
         </div>
       </div>
 
-      <div class="bg-retro-surface/95 border border-zinc-800 rounded-xl p-4 sm:p-6 overflow-x-auto shadow-vhs-case max-w-5xl mx-auto">
+      <p class="lg:hidden text-center text-[11px] font-mono text-retro-cyan mb-2">
+        « Desliza horizontalmente sobre el mapa para explorar todas las butacas »
+      </p>
+
+      <div class="w-full max-w-5xl mx-auto bg-retro-surface/95 border border-zinc-800 rounded-xl p-3 sm:p-6 overflow-x-auto shadow-vhs-case">
         <div class="min-w-[850px] space-y-2">
 
           @for (fila of matrizFilas(); track fila.fila) {
@@ -244,14 +257,21 @@
 
   </main>
 
-  <aside class="fixed bottom-0 left-0 right-0 bg-retro-surface/95 border-t-2 border-retro-mustard p-4 z-50 backdrop-blur-md shadow-2xl">
-    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+  <aside class="fixed bottom-0 left-0 right-0 bg-retro-surface/95 border-t-2 border-retro-mustard px-3 py-3 sm:p-4 z-50 backdrop-blur-md shadow-2xl">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-4">
 
-      <div class="flex items-center gap-4 flex-wrap">
+      <div class="flex items-center justify-between sm:justify-start w-full sm:w-auto gap-4">
         <div>
           <span class="text-[10px] font-mono uppercase tracking-widest text-retro-muted block">BUTACAS ELEGIDAS</span>
-          <span class="text-xl font-display font-black text-white">
+          <span class="text-lg sm:text-xl font-display font-black text-white">
             {{ cantidadSeleccionadas() }} {{ cantidadSeleccionadas() === 1 ? 'butaca' : 'butacas' }}
+          </span>
+        </div>
+
+        <div class="text-right sm:hidden">
+          <span class="text-[10px] font-mono uppercase tracking-widest text-retro-muted block">SUBTOTAL</span>
+          <span class="text-lg font-display font-black text-retro-mustard">
+            {{ subtotal() | currency:'ARS':'symbol-narrow':'1.0-0' }}
           </span>
         </div>
 
@@ -269,8 +289,8 @@
         }
       </div>
 
-      <div class="flex items-center gap-5 w-full sm:w-auto justify-between sm:justify-end">
-        <div class="text-right">
+      <div class="flex items-center gap-4 w-full sm:w-auto justify-end">
+        <div class="text-right hidden sm:block">
           <span class="text-[10px] font-mono uppercase tracking-widest text-retro-muted block">SUBTOTAL ENTRADAS</span>
           <span class="text-2xl font-display font-black text-retro-mustard">
             {{ subtotal() | currency:'ARS':'symbol-narrow':'1.0-0' }}
@@ -281,7 +301,7 @@
           type="button"
           [disabled]="cantidadSeleccionadas() === 0"
           (click)="continuarAlCandyBar()"
-          class="px-6 py-3 bg-retro-orange hover:bg-orange-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-display font-black text-xs uppercase tracking-wider rounded border border-amber-500 shadow-neon-orange transition-all flex items-center gap-2 cursor-pointer"
+          class="w-full sm:w-auto px-5 py-2.5 sm:py-3 bg-retro-orange hover:bg-orange-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-display font-black text-xs uppercase tracking-wider rounded border border-amber-500 shadow-neon-orange transition-all flex items-center justify-center gap-2 cursor-pointer"
         >
           <span>Continuar al Candy Bar</span>
           <span>▶</span>

@@ -1,11 +1,10 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CatalogoService } from '../../services/catalogo.service';
 import { AuthService } from '../../services/auth.service';
-import { CandyCarritoService } from '../../services/candy-carrito.service';
 import { ToastService } from '../../services/toast.service';
 import { MovieCardComponent } from '../../components/movie-card/movie-card.component';
+import { NavbarComponent } from '../../components/navbar/navbar.component';
 import { Pelicula } from '../../models/pelicula.model';
 
 const quitarTildes = (texto: string): string =>
@@ -13,19 +12,17 @@ const quitarTildes = (texto: string): string =>
 
 @Component({
   selector: 'app-catalogo',
-  imports: [RouterLink, FormsModule, MovieCardComponent],
+  imports: [FormsModule, MovieCardComponent, NavbarComponent],
   templateUrl: './catalogo.component.html'
 })
 export class CatalogoComponent implements OnInit {
   readonly catalogoServicio = inject(CatalogoService);
   readonly authServicio = inject(AuthService);
-  readonly carritoServicio = inject(CandyCarritoService);
   readonly toastServicio = inject(ToastService);
 
   readonly busquedaTexto = signal<string>('');
   readonly generosSeleccionados = signal<string[]>([]);
   readonly categoriaSeleccionada = signal<'todas' | 'cartelera' | 'preventa' | 'proximamente'>('todas');
-  readonly mensajeAlerta = signal<string | null>(null);
   readonly alertasActivas = signal<Set<string>>(new Set<string>());
 
   readonly listaCategorias = [
@@ -152,20 +149,5 @@ export class CatalogoComponent implements OnInit {
         this.toastServicio.error(`Aviso: ${error}`);
       }
     }
-  }
-
-  readonly menuMovilAbierto = signal<boolean>(false);
-
-  alternarMenuMovil(): void {
-    this.menuMovilAbierto.update((v) => !v);
-  }
-
-  cerrarMenuMovil(): void {
-    this.menuMovilAbierto.set(false);
-  }
-
-  async logout(): Promise<void> {
-    this.menuMovilAbierto.set(false);
-    await this.authServicio.cerrarSesion();
   }
 }

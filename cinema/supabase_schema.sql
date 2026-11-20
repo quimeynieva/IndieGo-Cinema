@@ -440,3 +440,85 @@ BEGIN
     END IF;
 END $$;
 
+-- ------------------------------------------------------------------------------
+-- CUENTAS DEMO / TESTING SINCRONIZADAS CON ACCESO RÁPIDO EN LOGIN
+-- Admin:    admin@indiego.com    / Admin1234!
+-- Empleado: empleado@indiego.com / Empleado1234!
+-- Cliente:  cliente@indiego.com  / Cliente1234!
+-- ------------------------------------------------------------------------------
+DO $$
+DECLARE
+    v_admin_id UUID := '11111111-1111-4111-8111-111111111101';
+    v_empleado_id UUID := '11111111-1111-4111-8111-111111111102';
+    v_cliente_id UUID := '11111111-1111-4111-8111-111111111103';
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM auth.users WHERE email = 'admin@indiego.com') THEN
+        INSERT INTO auth.users (
+            id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
+            raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+            confirmation_token, email_change, email_change_token_new, recovery_token
+        ) VALUES (
+            v_admin_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+            'admin@indiego.com', crypt('Admin1234!', gen_salt('bf')), NOW(),
+            '{"provider":"email","providers":["email"]}'::jsonb,
+            '{"nombre":"Administrador","apellido":"IndieGo","rol":"admin","fecha_nacimiento":"1985-05-15","sangre":"O+","ojos":"Marrones","vacaciones_dias":21}'::jsonb,
+            NOW(), NOW(), '', '', '', ''
+        );
+        INSERT INTO auth.identities (id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at)
+        VALUES (gen_random_uuid(), v_admin_id, jsonb_build_object('sub', v_admin_id::text, 'email', 'admin@indiego.com'), 'email', v_admin_id::text, NOW(), NOW(), NOW())
+        ON CONFLICT DO NOTHING;
+    ELSE
+        SELECT id INTO v_admin_id FROM auth.users WHERE email = 'admin@indiego.com' LIMIT 1;
+    END IF;
+
+    INSERT INTO public.users_profiles (id, rol, nombre, apellido, fecha_nacimiento, sangre, ojos, vacaciones_dias, puntos_fidelidad, saldo_credito, legajo)
+    VALUES (v_admin_id, 'admin', 'Administrador', 'IndieGo', '1985-05-15', 'O+', 'Marrones', 21, 1000, 0, 'ADM-001')
+    ON CONFLICT (id) DO UPDATE SET rol = 'admin', legajo = 'ADM-001', updated_at = NOW();
+
+    IF NOT EXISTS (SELECT 1 FROM auth.users WHERE email = 'empleado@indiego.com') THEN
+        INSERT INTO auth.users (
+            id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
+            raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+            confirmation_token, email_change, email_change_token_new, recovery_token
+        ) VALUES (
+            v_empleado_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+            'empleado@indiego.com', crypt('Empleado1234!', gen_salt('bf')), NOW(),
+            '{"provider":"email","providers":["email"]}'::jsonb,
+            '{"nombre":"Lucas","apellido":"Portero","rol":"empleado","fecha_nacimiento":"1992-08-20","sangre":"A+","ojos":"Verdes","vacaciones_dias":14}'::jsonb,
+            NOW(), NOW(), '', '', '', ''
+        );
+        INSERT INTO auth.identities (id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at)
+        VALUES (gen_random_uuid(), v_empleado_id, jsonb_build_object('sub', v_empleado_id::text, 'email', 'empleado@indiego.com'), 'email', v_empleado_id::text, NOW(), NOW(), NOW())
+        ON CONFLICT DO NOTHING;
+    ELSE
+        SELECT id INTO v_empleado_id FROM auth.users WHERE email = 'empleado@indiego.com' LIMIT 1;
+    END IF;
+
+    INSERT INTO public.users_profiles (id, rol, nombre, apellido, fecha_nacimiento, sangre, ojos, vacaciones_dias, puntos_fidelidad, saldo_credito, legajo)
+    VALUES (v_empleado_id, 'empleado', 'Lucas', 'Portero', '1992-08-20', 'A+', 'Verdes', 14, 250, 0, 'EMP-001')
+    ON CONFLICT (id) DO UPDATE SET rol = 'empleado', legajo = 'EMP-001', updated_at = NOW();
+
+    IF NOT EXISTS (SELECT 1 FROM auth.users WHERE email = 'cliente@indiego.com') THEN
+        INSERT INTO auth.users (
+            id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
+            raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+            confirmation_token, email_change, email_change_token_new, recovery_token
+        ) VALUES (
+            v_cliente_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+            'cliente@indiego.com', crypt('Cliente1234!', gen_salt('bf')), NOW(),
+            '{"provider":"email","providers":["email"]}'::jsonb,
+            '{"nombre":"Sofía","apellido":"Cinéfila","rol":"cliente","fecha_nacimiento":"1995-03-10","sangre":"B+","ojos":"Azules","vacaciones_dias":14}'::jsonb,
+            NOW(), NOW(), '', '', '', ''
+        );
+        INSERT INTO auth.identities (id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at)
+        VALUES (gen_random_uuid(), v_cliente_id, jsonb_build_object('sub', v_cliente_id::text, 'email', 'cliente@indiego.com'), 'email', v_cliente_id::text, NOW(), NOW(), NOW())
+        ON CONFLICT DO NOTHING;
+    ELSE
+        SELECT id INTO v_cliente_id FROM auth.users WHERE email = 'cliente@indiego.com' LIMIT 1;
+    END IF;
+
+    INSERT INTO public.users_profiles (id, rol, nombre, apellido, fecha_nacimiento, sangre, ojos, vacaciones_dias, puntos_fidelidad, saldo_credito)
+    VALUES (v_cliente_id, 'cliente', 'Sofía', 'Cinéfila', '1995-03-10', 'B+', 'Azules', 14, 650, 2500.00)
+    ON CONFLICT (id) DO UPDATE SET rol = 'cliente', updated_at = NOW();
+END $$;
+

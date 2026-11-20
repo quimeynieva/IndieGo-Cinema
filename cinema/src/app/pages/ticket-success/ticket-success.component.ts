@@ -3,11 +3,12 @@ import { RouterLink } from '@angular/router';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { CandyCarritoService } from '../../services/candy-carrito.service';
 import { AuthService } from '../../services/auth.service';
+import { NavbarComponent } from '../../components/navbar/navbar.component';
 import { TicketGenerado } from '../../models/candy.model';
 
 @Component({
   selector: 'app-ticket-success',
-  imports: [RouterLink, CurrencyPipe, DatePipe],
+  imports: [RouterLink, CurrencyPipe, DatePipe, NavbarComponent],
   templateUrl: './ticket-success.component.html'
 })
 export class TicketSuccessComponent {
@@ -42,6 +43,9 @@ export class TicketSuccessComponent {
       puntos_ganados: 12400,
       es_anonimo: false,
       cliente_nombre: 'Cinéfilo Registrado',
+      restriccion_edad: 13,
+      requiere_acompanante: false,
+      aviso_restriccion: 'CLASIFICACIÓN +13: Si el espectador es menor de 13 años, debe ingresar acompañado de un adulto responsable.',
       created_at: new Date().toISOString()
     };
   });

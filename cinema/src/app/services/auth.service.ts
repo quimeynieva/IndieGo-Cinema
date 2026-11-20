@@ -1,7 +1,84 @@
 import { Injectable, inject, signal, computed, WritableSignal } from '@angular/core';
 import { User, AuthChangeEvent, Session } from '@supabase/supabase-js';
 import { SupabaseService } from './supabase.service';
-import { PerfilUsuario, DatosRegistro, CredencialesLogin, CanjePremio } from '../models/usuario.model';
+import { PerfilUsuario, DatosRegistro, CredencialesLogin, CanjePremio, RolUsuario } from '../models/usuario.model';
+
+export interface CuentaDemoConfig {
+  rol: RolUsuario;
+  etiqueta: string;
+  subtitulo: string;
+  email: string;
+  contrasena: string;
+  rutaDestino: string;
+  perfilDemo: PerfilUsuario;
+}
+
+export const CUENTAS_DEMO: readonly CuentaDemoConfig[] = [
+  {
+    rol: 'admin',
+    etiqueta: 'Administrador',
+    subtitulo: 'Panel Admin, Salas y Auditoría',
+    email: 'admin@indiego.com',
+    contrasena: 'Admin1234!',
+    rutaDestino: '/admin/dashboard',
+    perfilDemo: {
+      id: '11111111-1111-4111-8111-111111111101',
+      rol: 'admin',
+      nombre: 'Administrador',
+      apellido: 'IndieGo',
+      fecha_nacimiento: '1985-05-15',
+      sangre: 'O+',
+      ojos: 'Marrones',
+      vacaciones_dias: 21,
+      puntos_fidelidad: 1000,
+      saldo_credito: 0,
+      legajo: 'ADM-001'
+    }
+  },
+  {
+    rol: 'empleado',
+    etiqueta: 'Empleado (Portería)',
+    subtitulo: 'Validador QR y Despacho Candy',
+    email: 'empleado@indiego.com',
+    contrasena: 'Empleado1234!',
+    rutaDestino: '/empleado/validador',
+    perfilDemo: {
+      id: '11111111-1111-4111-8111-111111111102',
+      rol: 'empleado',
+      nombre: 'Lucas',
+      apellido: 'Portero',
+      fecha_nacimiento: '1992-08-20',
+      sangre: 'A+',
+      ojos: 'Verdes',
+      vacaciones_dias: 14,
+      puntos_fidelidad: 250,
+      saldo_credito: 0,
+      legajo: 'EMP-001'
+    }
+  },
+  {
+    rol: 'cliente',
+    etiqueta: 'Cliente / Socio',
+    subtitulo: 'Cartelera, Entradas y Puntos Club',
+    email: 'cliente@indiego.com',
+    contrasena: 'Cliente1234!',
+    rutaDestino: '/',
+    perfilDemo: {
+      id: '11111111-1111-4111-8111-111111111103',
+      rol: 'cliente',
+      nombre: 'Sofía',
+      apellido: 'Cinéfila',
+      fecha_nacimiento: '1995-03-10',
+      sangre: 'B+',
+      ojos: 'Azules',
+      vacaciones_dias: 14,
+      puntos_fidelidad: 650,
+      saldo_credito: 2500
+    }
+  }
+];
+
+const DEMO_SESSION_KEY = 'indiego_demo_session';
 
 @Injectable({
   providedIn: 'root'
@@ -12,8 +89,9 @@ export class AuthService {
   readonly usuario: WritableSignal<User | null> = signal<User | null>(null);
   readonly perfil: WritableSignal<PerfilUsuario | null> = signal<PerfilUsuario | null>(null);
   readonly estaAutenticado = computed(() => this.usuario() !== null);
-  readonly rolActual = computed(() => this.perfil()?.rol ?? 'cliente');
+  readonly rolActual = computed<RolUsuario>(() => this.perfil()?.rol ?? 'cliente');
   readonly historialCanjes: WritableSignal<CanjePremio[]> = signal<CanjePremio[]>([]);
+  readonly esSesionDemoLocal = signal<boolean>(false);
 
   constructor() {
     this.inicializarSesion();
@@ -22,16 +100,22 @@ export class AuthService {
   private async inicializarSesion(): Promise<void> {
     const { data: { session } } = await this.supabaseServicio.cliente.auth.getSession();
     if (session?.user) {
+      this.esSesionDemoLocal.set(false);
+      this.limpiarDemoStorage();
       this.usuario.set(session.user);
       await this.cargarPerfil(session.user.id);
+    } else {
+      this.restaurarSesionDemoLocal();
     }
 
     this.supabaseServicio.cliente.auth.onAuthStateChange(
-      async (evento: AuthChangeEvent, sesionActual: Session | null) => {
+      async (_evento: AuthChangeEvent, sesionActual: Session | null) => {
         if (sesionActual?.user) {
+          this.esSesionDemoLocal.set(false);
+          this.limpiarDemoStorage();
           this.usuario.set(sesionActual.user);
           await this.cargarPerfil(sesionActual.user.id);
-        } else {
+        } else if (!this.esSesionDemoLocal()) {
           this.usuario.set(null);
           this.perfil.set(null);
         }
@@ -39,8 +123,62 @@ export class AuthService {
     );
   }
 
+  private restaurarSesionDemoLocal(): void {
+    try {
+      const guardado = sessionStorage.getItem(DEMO_SESSION_KEY);
+      if (!guardado) return;
+      const rol = guardado as RolUsuario;
+      const cuenta = CUENTAS_DEMO.find((c) => c.rol === rol);
+      if (cuenta) {
+        this.activarSesionDemoEnMemoria(cuenta);
+      }
+    } catch {
+    }
+  }
+
+  private activarSesionDemoEnMemoria(cuenta: CuentaDemoConfig): User {
+    const usuarioDemo = {
+      id: cuenta.perfilDemo.id,
+      email: cuenta.email,
+      aud: 'authenticated',
+      role: 'authenticated',
+      app_metadata: { provider: 'email' },
+      user_metadata: {
+        nombre: cuenta.perfilDemo.nombre,
+        apellido: cuenta.perfilDemo.apellido,
+        rol: cuenta.rol,
+        fecha_nacimiento: cuenta.perfilDemo.fecha_nacimiento,
+        sangre: cuenta.perfilDemo.sangre,
+        ojos: cuenta.perfilDemo.ojos,
+        vacaciones_dias: cuenta.perfilDemo.vacaciones_dias
+      },
+      created_at: new Date().toISOString()
+    } as unknown as User;
+
+    this.esSesionDemoLocal.set(true);
+    this.usuario.set(usuarioDemo);
+    this.perfil.set({ ...cuenta.perfilDemo });
+    this.cargarHistorialCanjes(cuenta.perfilDemo.id);
+    try {
+      sessionStorage.setItem(DEMO_SESSION_KEY, cuenta.rol);
+    } catch {
+    }
+    return usuarioDemo;
+  }
+
+  private limpiarDemoStorage(): void {
+    try {
+      sessionStorage.removeItem(DEMO_SESSION_KEY);
+    } catch {
+    }
+  }
+
   async cargarPerfil(usuarioId: string): Promise<PerfilUsuario | null> {
     this.cargarHistorialCanjes(usuarioId);
+    if (this.esSesionDemoLocal()) {
+      return this.perfil();
+    }
+
     const { data, error } = await this.supabaseServicio.cliente
       .from('users_profiles')
       .select('*')
@@ -134,6 +272,8 @@ export class AuthService {
 
     const nuevoUsuario = data?.user ?? null;
     if (nuevoUsuario) {
+      this.esSesionDemoLocal.set(false);
+      this.limpiarDemoStorage();
       await this.supabaseServicio.cliente
         .from('users_profiles')
         .upsert({
@@ -168,6 +308,8 @@ export class AuthService {
     }
 
     if (data.user) {
+      this.esSesionDemoLocal.set(false);
+      this.limpiarDemoStorage();
       this.usuario.set(data.user);
       await this.cargarPerfil(data.user.id);
     }
@@ -175,10 +317,32 @@ export class AuthService {
     return { usuario: data.user, error: null };
   }
 
+  async iniciarSesionDemoRapido(
+    cuenta: CuentaDemoConfig
+  ): Promise<{ usuario: User | null; modoLocal: boolean; error: string | null }> {
+    const resSupabase = await this.iniciarSesion({
+      email: cuenta.email,
+      contrasena: cuenta.contrasena
+    });
+
+    if (resSupabase.usuario && !resSupabase.error) {
+      return { usuario: resSupabase.usuario, modoLocal: false, error: null };
+    }
+
+    const usuarioDemo = this.activarSesionDemoEnMemoria(cuenta);
+    return { usuario: usuarioDemo, modoLocal: true, error: null };
+  }
+
   async cerrarSesion(): Promise<{ error: string | null }> {
-    const { error } = await this.supabaseServicio.cliente.auth.signOut();
-    if (error) {
-      return { error: error.message };
+    const eraDemo = this.esSesionDemoLocal();
+    this.esSesionDemoLocal.set(false);
+    this.limpiarDemoStorage();
+
+    if (!eraDemo) {
+      const { error } = await this.supabaseServicio.cliente.auth.signOut();
+      if (error) {
+        return { error: error.message };
+      }
     }
 
     this.usuario.set(null);
@@ -214,6 +378,11 @@ export class AuthService {
     if (datos.ojos !== undefined) payload['ojos'] = datos.ojos;
     if (datos.vacaciones_dias !== undefined) payload['vacaciones_dias'] = Number(datos.vacaciones_dias) || 0;
 
+    if (this.esSesionDemoLocal()) {
+      this.perfil.update((prev) => (prev ? { ...prev, ...payload } as PerfilUsuario : null));
+      return { exito: true, error: null };
+    }
+
     const { error } = await this.supabaseServicio.cliente
       .from('users_profiles')
       .update(payload)
@@ -232,6 +401,10 @@ export class AuthService {
   }
 
   async cambiarContrasena(nuevaContrasena: string): Promise<{ exito: boolean; error: string | null }> {
+    if (this.esSesionDemoLocal()) {
+      return { exito: false, error: 'El cambio de contraseña requiere una cuenta autenticada en Supabase.' };
+    }
+
     const { error } = await this.supabaseServicio.cliente.auth.updateUser({
       password: nuevaContrasena
     });

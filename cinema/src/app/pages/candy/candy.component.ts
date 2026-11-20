@@ -1,15 +1,16 @@
 import { Component, inject, signal, computed } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { CurrencyPipe } from '@angular/common';
 import { CandyCarritoService } from '../../services/candy-carrito.service';
 import { ToastService } from '../../services/toast.service';
 import { AuthService } from '../../services/auth.service';
 import { SupabaseService } from '../../services/supabase.service';
-import { ProductoCandy, CategoriaCandy } from '../../models/candy.model';
+import { NavbarComponent } from '../../components/navbar/navbar.component';
+import { ProductoCandy } from '../../models/candy.model';
 
 @Component({
   selector: 'app-candy',
-  imports: [RouterLink, CurrencyPipe],
+  imports: [CurrencyPipe, NavbarComponent],
   templateUrl: './candy.component.html'
 })
 export class CandyComponent {
@@ -101,20 +102,5 @@ export class CandyComponent {
 
   irAlPago(): void {
     void this.router.navigate(['/checkout/pago']);
-  }
-
-  readonly menuMovilAbierto = signal<boolean>(false);
-
-  alternarMenuMovil(): void {
-    this.menuMovilAbierto.update((v) => !v);
-  }
-
-  cerrarMenuMovil(): void {
-    this.menuMovilAbierto.set(false);
-  }
-
-  async logout(): Promise<void> {
-    this.menuMovilAbierto.set(false);
-    await this.authServicio.cerrarSesion();
   }
 }

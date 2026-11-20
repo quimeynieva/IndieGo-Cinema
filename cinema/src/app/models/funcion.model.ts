@@ -9,7 +9,7 @@ export interface SalaCine {
   created_at?: string;
 }
 
-export type FormatoProyeccion = '2D' | '3D' | '4D';
+export type FormatoProyeccion = '2D' | '3D' | '4D' | '5D';
 export type IdiomaProyeccion = 'Castellano' | 'Subtitulada';
 
 export interface FuncionCine {

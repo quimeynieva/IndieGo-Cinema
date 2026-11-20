@@ -4,15 +4,15 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CatalogoService } from '../../services/catalogo.service';
 import { AuthService } from '../../services/auth.service';
-import { CandyCarritoService } from '../../services/candy-carrito.service';
 import { ToastService } from '../../services/toast.service';
+import { NavbarComponent } from '../../components/navbar/navbar.component';
 import { Pelicula } from '../../models/pelicula.model';
 import { FuncionCine, ResenaPelicula } from '../../models/funcion.model';
 import { DuracionPipe } from '../../pipes/duracion.pipe';
 
 @Component({
   selector: 'app-detalle-pelicula',
-  imports: [RouterLink, FormsModule, CurrencyPipe, DatePipe, DuracionPipe],
+  imports: [RouterLink, FormsModule, CurrencyPipe, DatePipe, DuracionPipe, NavbarComponent],
   templateUrl: './detalle-pelicula.component.html'
 })
 export class DetallePeliculaComponent implements OnInit {
@@ -20,7 +20,6 @@ export class DetallePeliculaComponent implements OnInit {
   private readonly router = inject(Router);
   readonly catalogoServicio = inject(CatalogoService);
   readonly authServicio = inject(AuthService);
-  readonly carritoServicio = inject(CandyCarritoService);
   readonly toastServicio = inject(ToastService);
 
   readonly pelicula = signal<Pelicula | null>(null);
@@ -166,20 +165,5 @@ export class DetallePeliculaComponent implements OnInit {
       const nuevasResenas = await this.catalogoServicio.obtenerResenasPorPelicula(peliculaActual.id);
       this.resenas.set(nuevasResenas);
     }
-  }
-
-  readonly menuMovilAbierto = signal<boolean>(false);
-
-  alternarMenuMovil(): void {
-    this.menuMovilAbierto.update((v) => !v);
-  }
-
-  cerrarMenuMovil(): void {
-    this.menuMovilAbierto.set(false);
-  }
-
-  async logout(): Promise<void> {
-    this.menuMovilAbierto.set(false);
-    await this.authServicio.cerrarSesion();
   }
 }

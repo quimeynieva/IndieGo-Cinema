@@ -1,25 +1,32 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { CurrencyPipe, DatePipe, JsonPipe } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AdminService } from '../../services/admin.service';
 import { CatalogoService } from '../../services/catalogo.service';
 import { CandyCarritoService } from '../../services/candy-carrito.service';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
-import { LogAuditoria, ReporteMetricas } from '../../models/admin.model';
+import { NavbarComponent } from '../../components/navbar/navbar.component';
+import { ReporteMetricas } from '../../models/admin.model';
 import { Pelicula } from '../../models/pelicula.model';
-import { FuncionCine, SalaCine } from '../../models/funcion.model';
-import { ProductoCandy, CuponDescuento } from '../../models/candy.model';
+import { FuncionCine, SalaCine, FormatoProyeccion, IdiomaProyeccion } from '../../models/funcion.model';
+import { ProductoCandy, CuponDescuento, CategoriaCandy } from '../../models/candy.model';
+import {
+  CODIGO_CUPON_REGEX,
+  numeroValidoValidator,
+  preciosFuncionValidator,
+  fechaCoherenteValidator
+} from '../../utils/validadores';
 
 type TabAdmin = 'reportes' | 'auditoria' | 'funciones' | 'peliculas' | 'salas' | 'candy' | 'cupones';
 
 @Component({
   selector: 'app-admin-dashboard',
-  imports: [RouterLink, FormsModule, CurrencyPipe, DatePipe, JsonPipe],
+  imports: [FormsModule, ReactiveFormsModule, CurrencyPipe, DatePipe, JsonPipe, NavbarComponent],
   templateUrl: './admin-dashboard.component.html'
 })
 export class AdminDashboardComponent implements OnInit {
+  private readonly fb = inject(FormBuilder);
   readonly adminServicio = inject(AdminService);
   readonly catalogoServicio = inject(CatalogoService);
   readonly candyServicio = inject(CandyCarritoService);
@@ -28,19 +35,19 @@ export class AdminDashboardComponent implements OnInit {
 
   readonly pestanaActiva = signal<TabAdmin>('reportes');
   readonly cargando = signal<boolean>(false);
-
   readonly metricas = signal<ReporteMetricas | null>(null);
 
-  readonly formFuncion = {
-    movieId: '',
-    fecha: '2026-10-08',
-    hora: '18:00',
-    duracionMinutos: 120,
-    precioBase: 4500,
-    precioVip: 6000,
-    formato: '2D' as '2D' | '3D' | '4D',
-    idioma: 'Subtitulada' as const
-  };
+  readonly formatosDisponibles: readonly { valor: FormatoProyeccion; etiqueta: string }[] = [
+    { valor: '2D', etiqueta: '2D Digital' },
+    { valor: '3D', etiqueta: '3D RealD' },
+    { valor: '4D', etiqueta: '4D Dinámico' },
+    { valor: '5D', etiqueta: '5D Sensorial' }
+  ];
+
+  readonly idiomasDisponibles: readonly { valor: IdiomaProyeccion; etiqueta: string }[] = [
+    { valor: 'Subtitulada', etiqueta: 'Subtitulada Original' },
+    { valor: 'Castellano', etiqueta: 'Castellano' }
+  ];
 
   readonly horariosPredeterminados = ['14:00', '16:30', '18:00', '19:30', '21:00', '22:30', '23:45'];
   readonly colisionHorariaMensaje = signal<string | null>(null);
@@ -57,40 +64,88 @@ export class AdminDashboardComponent implements OnInit {
     mensaje: string;
   } | null>(null);
 
-  readonly formPelicula = {
-    titulo: '',
-    sinopsis: '',
-    duracionMinutos: 110,
-    restriccionEdad: 0,
-    estrenoFecha: '',
-    generosTexto: 'Drama, Suspenso'
-  };
-
-  readonly formSala = {
-    nombre: '',
-    capacidad: 518
-  };
-
-  readonly formCandy = {
-    nombre: '',
-    categoria: 'Pochoclos' as const,
-    precio: 2500,
-    puntosCosto: 250,
-    isCombo: false
-  };
-
-  readonly formCupon = {
-    codigo: '',
-    porcentaje: 15,
-    edadMinima: 0,
-    isFirstPurchase: false,
-    tipoLimite: 'ilimitado' as 'ilimitado' | 'unica_vez'
-  };
-
   readonly cupones = signal<CuponDescuento[]>([]);
+
+  readonly formFuncion = this.fb.nonNullable.group(
+    {
+      movieId: ['', [Validators.required]],
+      fecha: ['2026-10-08', [Validators.required, fechaCoherenteValidator(2026, 2035)]],
+      hora: ['18:00', [Validators.required, Validators.pattern(/^([01]\d|2[0-3]):[0-5]\d$/)]],
+      precioBase: [4500, [Validators.required, numeroValidoValidator(1, 1000000)]],
+      precioVip: [6000, [Validators.required, numeroValidoValidator(1, 1000000)]],
+      formato: ['2D' as FormatoProyeccion, [Validators.required]],
+      idioma: ['Subtitulada' as IdiomaProyeccion, [Validators.required]]
+    },
+    { validators: [preciosFuncionValidator()] }
+  );
+
+  readonly formPelicula = this.fb.nonNullable.group({
+    titulo: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(120)]],
+    sinopsis: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(1000)]],
+    duracionMinutos: [110, [Validators.required, numeroValidoValidator(15, 480)]],
+    restriccionEdad: [0, [Validators.required]],
+    estrenoFecha: ['2026-10-10', [Validators.required, fechaCoherenteValidator(1900, 2035)]],
+    generosTexto: ['Drama, Suspenso', [Validators.required, Validators.minLength(2), Validators.maxLength(120)]]
+  });
+
+  readonly formSala = this.fb.nonNullable.group({
+    nombre: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(60)]],
+    capacidad: [518, [Validators.required, numeroValidoValidator(10, 2000)]]
+  });
+
+  readonly formCandy = this.fb.nonNullable.group({
+    nombre: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(80)]],
+    categoria: ['Pochoclos' as CategoriaCandy, [Validators.required]],
+    precio: [2500, [Validators.required, numeroValidoValidator(1, 500000)]],
+    puntosCosto: [250, [Validators.required, numeroValidoValidator(0, 500000)]],
+    isCombo: [false]
+  });
+
+  readonly formCupon = this.fb.nonNullable.group({
+    codigo: [
+      '',
+      [
+        Validators.required,
+        Validators.minLength(3),
+        Validators.maxLength(25),
+        Validators.pattern(CODIGO_CUPON_REGEX)
+      ]
+    ],
+    porcentaje: [15, [Validators.required, numeroValidoValidator(1, 100)]],
+    edadMinima: [0, [Validators.required, numeroValidoValidator(0, 120)]],
+    isFirstPurchase: [false],
+    tipoLimite: ['ilimitado' as 'ilimitado' | 'unica_vez', [Validators.required]]
+  });
 
   async ngOnInit(): Promise<void> {
     await this.cargarTodo();
+  }
+
+  esCampoInvalido(form: FormGroup, campo: string): boolean {
+    const control = form.get(campo);
+    return !!(control && control.invalid && control.touched);
+  }
+
+  obtenerError(form: FormGroup, campo: string): string {
+    const control = form.get(campo);
+    if (!control || !control.errors) return '';
+    const err = control.errors;
+    if (err['required']) return 'Este campo es obligatorio.';
+    if (err['minlength']) return `Debe tener al menos ${err['minlength'].requiredLength} caracteres.`;
+    if (err['maxlength']) return `No puede superar los ${err['maxlength'].requiredLength} caracteres.`;
+    if (err['pattern']) {
+      if (campo === 'codigo') return 'Solo letras, números y guiones sin espacios.';
+      if (campo === 'hora') return 'Usa formato válido HH:MM.';
+      return 'Formato inválido.';
+    }
+    if (err['numeroInvalido']) return 'Ingresa un número válido.';
+    if (err['min']) return `El valor mínimo permitido es ${err['min'].min}.`;
+    if (err['max']) return `El valor máximo permitido es ${err['max'].max}.`;
+    if (err['fechaInvalida']) return 'La fecha ingresada no es válida.';
+    if (err['rangoFechaInvalido']) {
+      return `El año debe estar entre ${err['rangoFechaInvalido'].min} y ${err['rangoFechaInvalido'].max}.`;
+    }
+    return 'Dato inválido.';
   }
 
   async cargarTodo(): Promise<void> {
@@ -122,28 +177,39 @@ export class AdminDashboardComponent implements OnInit {
     this.pestanaActiva.set(tab);
   }
 
+  seleccionarHoraRapida(hora: string): void {
+    this.formFuncion.controls.hora.setValue(hora);
+    this.formFuncion.controls.hora.markAsTouched();
+  }
+
   async crearFuncion(): Promise<void> {
     this.colisionHorariaMensaje.set(null);
-    if (!this.formFuncion.movieId || !this.formFuncion.fecha || !this.formFuncion.hora) {
-      this.toastServicio.error('Selecciona una película, fecha y hora de inicio.');
+    if (this.formFuncion.invalid) {
+      this.formFuncion.markAllAsTouched();
+      if (this.formFuncion.errors?.['vipMenorQueBase']) {
+        this.toastServicio.error('El precio VIP no puede ser menor que el precio base.');
+      } else {
+        this.toastServicio.error('Revisa los campos obligatorios y valores numéricos de la función.');
+      }
       return;
     }
 
-    const fechaHoraInicio = `${this.formFuncion.fecha}T${this.formFuncion.hora}:00`;
+    const val = this.formFuncion.getRawValue();
+    const fechaHoraInicio = `${val.fecha}T${val.hora}:00`;
     const usuario = this.authServicio.usuario();
     const pelicula =
-      this.catalogoServicio.todasLasPeliculas().find((p) => p.id === this.formFuncion.movieId) ||
-      this.catalogoServicio.peliculas().find((p) => p.id === this.formFuncion.movieId);
-    const duracion = pelicula ? pelicula.duracion_minutos : this.formFuncion.duracionMinutos;
+      this.catalogoServicio.todasLasPeliculas().find((p) => p.id === val.movieId) ||
+      this.catalogoServicio.peliculas().find((p) => p.id === val.movieId);
+    const duracion = pelicula ? pelicula.duracion_minutos : 120;
 
     const res = await this.adminServicio.crearFuncionConAutoAsignacion(
-      this.formFuncion.movieId,
+      val.movieId,
       fechaHoraInicio,
       duracion,
-      this.formFuncion.precioBase,
-      this.formFuncion.precioVip,
-      this.formFuncion.formato,
-      this.formFuncion.idioma,
+      Number(val.precioBase),
+      Number(val.precioVip),
+      val.formato,
+      val.idioma,
       usuario?.id ?? null
     );
 
@@ -171,27 +237,41 @@ export class AdminDashboardComponent implements OnInit {
   }
 
   async crearPelicula(): Promise<void> {
-    if (!this.formPelicula.titulo) {
-      this.toastServicio.error('El título de la película es requerido.');
+    this.formPelicula.patchValue({
+      titulo: this.formPelicula.controls.titulo.value.trim(),
+      sinopsis: this.formPelicula.controls.sinopsis.value.trim(),
+      generosTexto: this.formPelicula.controls.generosTexto.value.trim()
+    });
+
+    if (this.formPelicula.invalid) {
+      this.formPelicula.markAllAsTouched();
+      this.toastServicio.error('Por favor, completa correctamente los datos de la película.');
       return;
     }
 
-    const generosArray = this.formPelicula.generosTexto
+    const val = this.formPelicula.getRawValue();
+    const generosArray = val.generosTexto
       .split(',')
       .map((g) => g.trim())
       .filter((g) => g.length > 0);
 
+    if (generosArray.length === 0) {
+      this.toastServicio.error('Ingresa al menos un género válido.');
+      return;
+    }
+
     const nueva: Pelicula = {
       id: `peli-${Date.now()}`,
-      titulo: this.formPelicula.titulo,
-      sinopsis: this.formPelicula.sinopsis,
-      duracion_minutos: this.formPelicula.duracionMinutos,
-      restriccion_edad: Number(this.formPelicula.restriccionEdad),
-      estreno_fecha: this.formPelicula.estrenoFecha || new Date().toISOString().split('T')[0],
+      titulo: val.titulo,
+      sinopsis: val.sinopsis,
+      duracion_minutos: Number(val.duracionMinutos),
+      restriccion_edad: Number(val.restriccionEdad),
+      estreno_fecha: val.estrenoFecha,
       generos: generosArray
     };
 
     this.catalogoServicio.peliculas.update((lista) => [...lista, nueva]);
+    this.catalogoServicio.todasLasPeliculas.update((lista) => [...lista, nueva]);
     await this.adminServicio.registrarAuditLog(
       'Creó película',
       { titulo: nueva.titulo, duracion: nueva.duracion_minutos },
@@ -199,43 +279,57 @@ export class AdminDashboardComponent implements OnInit {
     );
 
     this.toastServicio.exito(`Película "${nueva.titulo}" añadida al archivo.`);
-    this.formPelicula.titulo = '';
-    this.formPelicula.sinopsis = '';
+    this.formPelicula.reset({
+      titulo: '',
+      sinopsis: '',
+      duracionMinutos: 110,
+      restriccionEdad: 0,
+      estrenoFecha: '2026-10-10',
+      generosTexto: 'Drama, Suspenso'
+    });
   }
 
   async crearSala(): Promise<void> {
-    if (!this.formSala.nombre) {
-      this.toastServicio.error('El nombre de la sala es obligatorio.');
+    this.formSala.controls.nombre.setValue(this.formSala.controls.nombre.value.trim());
+
+    if (this.formSala.invalid) {
+      this.formSala.markAllAsTouched();
+      this.toastServicio.error('Completa un nombre y capacidad válidos para la sala.');
       return;
     }
 
+    const val = this.formSala.getRawValue();
     const creada = await this.adminServicio.crearSala(
-      this.formSala.nombre,
-      this.formSala.capacidad,
+      val.nombre,
+      Number(val.capacidad),
       this.authServicio.usuario()?.id ?? null
     );
 
     if (creada) {
-      this.toastServicio.exito(`Sala "${creada.nombre}" configurada con 518 butacas generadas.`);
-      this.formSala.nombre = '';
+      this.toastServicio.exito(`Sala "${creada.nombre}" configurada con ${creada.capacidad_total} butacas generadas.`);
     } else {
-      this.toastServicio.info(`Sala "${this.formSala.nombre}" agregada.`);
+      this.toastServicio.info(`Sala "${val.nombre}" agregada.`);
     }
+    this.formSala.reset({ nombre: '', capacidad: 518 });
   }
 
   async crearProductoCandy(): Promise<void> {
-    if (!this.formCandy.nombre) {
-      this.toastServicio.error('Ingresa el nombre del producto.');
+    this.formCandy.controls.nombre.setValue(this.formCandy.controls.nombre.value.trim());
+
+    if (this.formCandy.invalid) {
+      this.formCandy.markAllAsTouched();
+      this.toastServicio.error('Revisa el nombre, precio y puntos del producto.');
       return;
     }
 
+    const val = this.formCandy.getRawValue();
     const nuevo: ProductoCandy = {
       id: `candy-${Date.now()}`,
-      nombre: this.formCandy.nombre,
-      categoria: this.formCandy.categoria,
-      precio: this.formCandy.precio,
-      puntos_costo: this.formCandy.puntosCosto,
-      is_combo: this.formCandy.isCombo,
+      nombre: val.nombre,
+      categoria: val.categoria,
+      precio: Number(val.precio),
+      puntos_costo: Number(val.puntosCosto),
+      is_combo: val.categoria === 'Combos' || val.isCombo,
       activo: true
     };
 
@@ -247,20 +341,38 @@ export class AdminDashboardComponent implements OnInit {
     );
 
     this.toastServicio.exito(`Producto "${nuevo.nombre}" añadido al mostrador.`);
-    this.formCandy.nombre = '';
+    this.formCandy.reset({
+      nombre: '',
+      categoria: 'Pochoclos',
+      precio: 2500,
+      puntosCosto: 250,
+      isCombo: false
+    });
   }
 
   async guardarCambiosCandy(prod: ProductoCandy): Promise<void> {
+    const precioNum = Number(prod.precio);
+    const puntosNum = Number(prod.puntos_costo ?? 0);
+
+    if (!Number.isFinite(precioNum) || precioNum <= 0) {
+      this.toastServicio.error(`El precio de "${prod.nombre}" debe ser mayor a $0.`);
+      return;
+    }
+    if (!Number.isFinite(puntosNum) || puntosNum < 0) {
+      this.toastServicio.error(`Los puntos de canje de "${prod.nombre}" no pueden ser negativos.`);
+      return;
+    }
+
     const usuario = this.authServicio.usuario();
     const res = await this.adminServicio.actualizarProductoCandy(
       prod.id,
-      Number(prod.precio),
-      Number(prod.puntos_costo || 0),
+      precioNum,
+      puntosNum,
       usuario?.id ?? null
     );
 
     if (res.exito) {
-      this.toastServicio.exito(`Valores guardados para "${prod.nombre}": $${prod.precio} / ${prod.puntos_costo || 0} pts.`);
+      this.toastServicio.exito(`Valores guardados para "${prod.nombre}": $${precioNum} / ${puntosNum} pts.`);
       await this.candyServicio.cargarProductosCandy();
     } else {
       this.toastServicio.error(res.error || 'Error al guardar los cambios del producto.');
@@ -268,29 +380,38 @@ export class AdminDashboardComponent implements OnInit {
   }
 
   async crearCupon(): Promise<void> {
-    if (!this.formCupon.codigo) {
-      this.toastServicio.error('Ingresa el código del cupón.');
+    this.formCupon.controls.codigo.setValue(this.formCupon.controls.codigo.value.trim().toUpperCase());
+
+    if (this.formCupon.invalid) {
+      this.formCupon.markAllAsTouched();
+      this.toastServicio.error('Por favor, corrige los datos del cupón antes de activarlo.');
       return;
     }
 
-    const cod = this.formCupon.codigo.trim().toUpperCase();
+    const val = this.formCupon.getRawValue();
     const usuario = this.authServicio.usuario();
-    const limite = this.formCupon.tipoLimite === 'unica_vez' ? 1 : undefined;
+    const limite = val.tipoLimite === 'unica_vez' ? 1 : undefined;
 
     const res = await this.adminServicio.crearCupon(
       {
-        codigo: cod,
-        porcentaje: this.formCupon.porcentaje,
-        edad_minima: this.formCupon.edadMinima,
-        is_first_purchase: this.formCupon.isFirstPurchase,
+        codigo: val.codigo,
+        porcentaje: Number(val.porcentaje),
+        edad_minima: Number(val.edadMinima),
+        is_first_purchase: val.isFirstPurchase,
         limite_usos: limite
       },
       usuario?.id ?? null
     );
 
     if (res.exito) {
-      this.toastServicio.exito(`Cupón "${cod}" activado (${limite === 1 ? 'Única vez' : 'Uso Ilimitado'}).`);
-      this.formCupon.codigo = '';
+      this.toastServicio.exito(`Cupón "${val.codigo}" activado (${limite === 1 ? 'Única vez' : 'Uso Ilimitado'}).`);
+      this.formCupon.reset({
+        codigo: '',
+        porcentaje: 15,
+        edadMinima: 0,
+        isFirstPurchase: false,
+        tipoLimite: 'ilimitado'
+      });
       await this.cargarCupones();
     } else {
       this.toastServicio.error(res.error || 'Error al crear cupón.');
@@ -433,7 +554,7 @@ export class AdminDashboardComponent implements OnInit {
   }
 
   exportarExcel(): void {
-    this.adminServicio.exportarReporteExcel();
+    void this.adminServicio.exportarReporteExcel();
     this.toastServicio.exito('Reporte de ventas exportado en formato CSV/Excel.');
   }
 

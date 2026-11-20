@@ -2,42 +2,23 @@ import { Component, signal, inject, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { CatalogoService } from '../../services/catalogo.service';
-import { CandyCarritoService } from '../../services/candy-carrito.service';
 import { ToastService } from '../../services/toast.service';
 import { MovieCardComponent } from '../../components/movie-card/movie-card.component';
-
-export interface VhsMenuItem {
-  id: string;
-  label: string;
-  ruta?: string;
-  active?: boolean;
-}
+import { NavbarComponent } from '../../components/navbar/navbar.component';
 
 @Component({
   selector: 'app-landing',
-  imports: [RouterLink, MovieCardComponent],
+  imports: [RouterLink, MovieCardComponent, NavbarComponent],
   templateUrl: './landing.component.html',
   styleUrl: './landing.component.css'
 })
 export class LandingComponent implements OnInit {
   readonly authServicio = inject(AuthService);
   readonly catalogoServicio = inject(CatalogoService);
-  readonly carritoServicio = inject(CandyCarritoService);
   readonly toastServicio = inject(ToastService);
 
-  readonly mensajeAlerta = signal<string | null>(null);
   readonly cartelAlerta = signal<{ mensaje: string; tipo: 'exito' | 'info' } | null>(null);
   readonly alertasActivas = signal<Set<string>>(new Set<string>());
-
-  readonly vhsMenu = signal<VhsMenuItem[]>([
-    { id: 'cartelera', label: 'Cartelera', ruta: '/', active: true },
-    { id: 'catalogo', label: 'Cartelera Completa', ruta: '/catalogo' },
-    { id: 'candy-bar', label: 'Candy Bar', ruta: '/checkout/candy' },
-    { id: 'promociones', label: 'Promociones', ruta: '/promociones' }
-  ]);
-
-  readonly activeMenuId = signal<string>('cartelera');
-  readonly filmPerforations = signal<number[]>(Array.from({ length: 28 }, (_, i) => i));
 
   async ngOnInit(): Promise<void> {
     await this.cargarAlertasUsuario();
@@ -49,28 +30,6 @@ export class LandingComponent implements OnInit {
       const ids = await this.catalogoServicio.obtenerAlertasUsuario(usuario.id);
       this.alertasActivas.set(new Set(ids));
     }
-  }
-
-  selectMenu(id: string): void {
-    this.activeMenuId.set(id);
-    this.vhsMenu.update((items) =>
-      items.map((item) => ({ ...item, active: item.id === id }))
-    );
-  }
-
-  readonly menuMovilAbierto = signal<boolean>(false);
-
-  alternarMenuMovil(): void {
-    this.menuMovilAbierto.update((abierto) => !abierto);
-  }
-
-  cerrarMenuMovil(): void {
-    this.menuMovilAbierto.set(false);
-  }
-
-  async logout(): Promise<void> {
-    this.menuMovilAbierto.set(false);
-    await this.authServicio.cerrarSesion();
   }
 
   async alternarAlertaEstreno(movieId: string): Promise<void> {
