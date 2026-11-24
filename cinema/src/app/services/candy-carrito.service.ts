@@ -590,17 +590,79 @@ export class CandyCarritoService {
       subtotal: item.producto.precio * item.cantidad
     }));
 
+    const esUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+
     try {
+      const { data: { session } } = await this.supabaseServicio.cliente.auth.getSession();
+      const userIdReal = session?.user?.id ?? null;
+
       if (butacas.length > 0 && fn) {
-        const filasTickets = butacas.map((butaca) => ({
-          function_id: fn.id,
-          seat_id: butaca.id,
-          user_profile_id: perfil?.id ?? null,
-          status: 'activa',
-          precio_pagado: butaca.precio,
-          qr_token: qrToken,
-          candy_items: candyItemsJson
-        }));
+        if (!esUuid(fn.id)) {
+          const errFn = new Error('ID de función inválido para persistencia.');
+          console.error('[Tickets INSERT]', errFn);
+          return {
+            exito: false,
+            error: 'La función seleccionada ya no está disponible. Volvé a elegir un horario en cartelera.'
+          };
+        }
+
+        let mapaSeatsReal: Map<string, string> | null = null;
+        if (butacas.some((b) => !esUuid(b.id))) {
+          let { data: seatsDb } = await this.supabaseServicio.cliente
+            .from('seats')
+            .select('id, fila, columna')
+            .eq('sala_id', fn.sala_id);
+
+          if (!seatsDb || seatsDb.length === 0) {
+            await this.supabaseServicio.cliente.rpc('generar_matriz_butacas', { p_sala_id: fn.sala_id });
+            const reintentoSeats = await this.supabaseServicio.cliente
+              .from('seats')
+              .select('id, fila, columna')
+              .eq('sala_id', fn.sala_id);
+            seatsDb = reintentoSeats.data;
+          }
+
+          mapaSeatsReal = new Map<string, string>();
+          if (seatsDb) {
+            for (const s of seatsDb as Array<{ id: string; fila: string; columna: number }>) {
+              mapaSeatsReal.set(`${s.fila}-${s.columna}`, s.id);
+            }
+          }
+        }
+
+        const filasTickets: Array<{
+          function_id: string;
+          seat_id: string;
+          user_profile_id: string | null;
+          status: string;
+          precio_pagado: number;
+          qr_token: string;
+          candy_items: typeof candyItemsJson;
+        }> = [];
+
+        for (const butaca of butacas) {
+          const seatIdReal = esUuid(butaca.id)
+            ? butaca.id
+            : (mapaSeatsReal?.get(`${butaca.fila}-${butaca.columna}`) ?? '');
+
+          if (!esUuid(seatIdReal)) {
+            console.error('[Tickets INSERT]', { motivo: 'seat_id_no_uuid', butaca, sala_id: fn.sala_id });
+            return {
+              exito: false,
+              error: 'Las butacas de esta sala aún no están sincronizadas en la base de datos. Recargá la sala e intentá nuevamente.'
+            };
+          }
+
+          filasTickets.push({
+            function_id: fn.id,
+            seat_id: seatIdReal,
+            user_profile_id: userIdReal,
+            status: 'activa',
+            precio_pagado: Number(butaca.precio) || 0,
+            qr_token: qrToken,
+            candy_items: candyItemsJson
+          });
+        }
 
         const { data: insertados, error: insertErr } = await this.supabaseServicio.cliente
           .from('tickets')
@@ -608,6 +670,7 @@ export class CandyCarritoService {
           .select('id');
 
         if (insertErr) {
+          console.error('[Tickets INSERT]', insertErr);
           return {
             exito: false,
             error: formatearErrorAmigable(insertErr, 'No se pudo registrar la entrada en la base de datos.')
@@ -615,14 +678,15 @@ export class CandyCarritoService {
         }
 
         if (!insertados || insertados.length === 0) {
+          console.error('[Tickets INSERT]', { motivo: 'sin_filas_retornadas', filasTickets });
           return {
             exito: false,
-            error: 'No se pudo confirmar el guardado de tus entradas en la base de datos. Verificá tu sesión e intentá nuevamente.'
+            error: 'No se pudo confirmar el guardado de tus entradas. Verificá tu sesión e intentá nuevamente.'
           };
         }
 
-        if (perfil) {
-          await this.listaEsperaServicio.marcarCompletadoSiCorresponde(fn.id, perfil.id);
+        if (userIdReal) {
+          await this.listaEsperaServicio.marcarCompletadoSiCorresponde(fn.id, userIdReal);
         }
       } else {
         const { data: firstFn, error: fnErr } = await this.supabaseServicio.cliente
@@ -632,20 +696,34 @@ export class CandyCarritoService {
           .maybeSingle();
 
         if (fnErr || !firstFn) {
+          console.error('[Tickets INSERT]', fnErr || 'sin_funciones_disponibles');
           return {
             exito: false,
-            error: 'No se encontró una función o sala disponible para registrar el pedido de Candy Bar.'
+            error: 'No se encontró una función disponible para registrar el pedido de Candy Bar.'
           };
         }
 
-        const { data: firstSeat, error: seatErr } = await this.supabaseServicio.cliente
+        let { data: firstSeat, error: seatErr } = await this.supabaseServicio.cliente
           .from('seats')
           .select('id')
           .eq('sala_id', firstFn.sala_id)
           .limit(1)
           .maybeSingle();
 
+        if (!seatErr && !firstSeat) {
+          await this.supabaseServicio.cliente.rpc('generar_matriz_butacas', { p_sala_id: firstFn.sala_id });
+          const reSeat = await this.supabaseServicio.cliente
+            .from('seats')
+            .select('id')
+            .eq('sala_id', firstFn.sala_id)
+            .limit(1)
+            .maybeSingle();
+          firstSeat = reSeat.data;
+          seatErr = reSeat.error;
+        }
+
         if (seatErr || !firstSeat) {
+          console.error('[Tickets INSERT]', seatErr || 'sin_butacas_disponibles');
           return {
             exito: false,
             error: 'No se encontró una butaca de referencia para registrar el pedido de Candy Bar.'
@@ -657,34 +735,35 @@ export class CandyCarritoService {
           .insert({
             function_id: firstFn.id,
             seat_id: firstSeat.id,
-            user_profile_id: perfil?.id ?? null,
+            user_profile_id: userIdReal,
             status: 'activa',
-            precio_pagado: totalAPagar,
+            precio_pagado: Number(totalAPagar) || 0,
             qr_token: qrToken,
             candy_items: candyItemsJson
           })
           .select('id');
 
         if (candyInsertErr || !candyInsertado || candyInsertado.length === 0) {
+          console.error('[Tickets INSERT]', candyInsertErr || 'sin_filas_candy');
           return {
             exito: false,
-            error: formatearErrorAmigable(candyInsertErr, 'No se pudo registrar el pedido de Candy Bar en la base de datos.')
+            error: formatearErrorAmigable(candyInsertErr, 'No se pudo registrar el pedido de Candy Bar.')
           };
         }
       }
 
       const cuponUsado = this.cuponAplicado();
-      if (cuponUsado && perfil) {
-        this.registrarCuponUsadoLocal(perfil.id, cuponUsado.codigo);
+      if (cuponUsado && userIdReal) {
+        this.registrarCuponUsadoLocal(userIdReal, cuponUsado.codigo);
         await this.supabaseServicio.cliente
           .from('cupones_usados')
           .insert({
-            user_id: perfil.id,
+            user_id: userIdReal,
             coupon_code: cuponUsado.codigo
           });
       }
 
-      if (perfil) {
+      if (perfil && userIdReal) {
         const nuevoSaldo = Math.max(0, perfil.saldo_credito - descuentoSaldo);
         const nuevosPuntos = (perfil.puntos_fidelidad || 0) + puntosGanados;
 
@@ -694,9 +773,10 @@ export class CandyCarritoService {
             saldo_credito: nuevoSaldo,
             puntos_fidelidad: nuevosPuntos
           })
-          .eq('id', perfil.id);
+          .eq('id', userIdReal);
       }
     } catch (error) {
+      console.error('[Tickets INSERT]', error);
       return {
         exito: false,
         error: formatearErrorAmigable(error, 'Ocurrió un error inesperado al procesar la compra.')

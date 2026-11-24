@@ -98,92 +98,150 @@ export class AdminService {
   }> {
     const tokenLimpio = qrToken.replace(/^TOKEN:\s*/i, '').trim().toUpperCase();
     if (!tokenLimpio) {
-      return { exito: false, mensaje: 'Por favor, ingresa o escanea un código QR válido.' };
+      return { exito: false, mensaje: 'Ingresá o escaneá un código QR válido.' };
     }
 
     try {
-      const { data, error } = await this.supabaseServicio.cliente
+      const { data: rpcData, error: rpcErr } = await this.supabaseServicio.cliente.rpc('validar_ticket_qr', {
+        p_qr_token: tokenLimpio
+      });
+
+      if (!rpcErr && rpcData) {
+        const res = rpcData as {
+          exito?: boolean;
+          mensaje?: string;
+          detalles?: {
+            pelicula?: string;
+            sala?: string;
+            fecha?: string;
+            butacasCount?: number;
+            candyItems?: { nombre: string; cantidad: number }[];
+          };
+        };
+        return {
+          exito: Boolean(res.exito),
+          mensaje: res.mensaje || (res.exito ? 'Entrada validada correctamente.' : 'Código inexistente. Verificá el ticket.'),
+          detalles: res.detalles
+        };
+      }
+
+      const rpcNoExiste =
+        rpcErr &&
+        (rpcErr.code === '42883' ||
+          rpcErr.code === 'PGRST202' ||
+          (rpcErr.message || '').toLowerCase().includes('could not find the function') ||
+          (rpcErr.message || '').toLowerCase().includes('does not exist'));
+
+      if (rpcErr && !rpcNoExiste) {
+        console.error('[Validador QR RPC]', rpcErr);
+        return {
+          exito: false,
+          mensaje: 'Hubo un error al validar la entrada. Intentá nuevamente.'
+        };
+      }
+
+      const { data: tickets, error: ticketsErr } = await this.supabaseServicio.cliente
         .from('tickets')
-        .select('*, function:functions(*, movie:movies(*), sala:salas(*))')
+        .select('id, function_id, status, qr_token, candy_items')
         .ilike('qr_token', tokenLimpio);
 
-      if (error) {
+      if (ticketsErr) {
+        console.error('[Validador QR SELECT]', ticketsErr);
         return {
           exito: false,
-          mensaje: formatearErrorAmigable(error, 'No se pudo consultar el código QR en la base de datos.')
+          mensaje: 'Hubo un error al validar la entrada. Intentá nuevamente.'
         };
       }
 
-      if (!data || data.length === 0) {
+      if (!tickets || tickets.length === 0) {
         return {
           exito: false,
-          mensaje: `Código QR "${tokenLimpio}" inexistente en la base de datos.`
+          mensaje: 'Código inexistente. Verificá el ticket.'
         };
       }
 
-      const primerTicket = data[0];
-      const statusActual = primerTicket.status;
+      const primerTicket = tickets[0] as Record<string, any>;
+      const statusActual = String(primerTicket['status'] || '');
 
       if (statusActual === 'validada') {
         return {
           exito: false,
-          mensaje: `ATENCIÓN: Este código QR YA FUE UTILIZADO y validado previamente.`
+          mensaje: 'Esta entrada ya fue utilizada.'
         };
       }
 
       if (statusActual === 'cancelada') {
         return {
           exito: false,
-          mensaje: `ACCESO DENEGADO: Esta compra fue cancelada por el cliente.`
+          mensaje: 'Esta entrada fue cancelada.'
         };
       }
 
-      const fn = primerTicket.function;
-      const ahora = new Date();
-      const finFuncion = fn?.fecha_hora_fin ? new Date(fn.fecha_hora_fin) : null;
+      let peliculaTitulo = 'Película';
+      let salaNombre = 'Sala Principal';
+      let fechaInicio: string | undefined;
 
-      if (finFuncion && ahora > finFuncion) {
-        return {
-          exito: false,
-          mensaje: `ACCESO DENEGADO: La función ya ha finalizado.`
-        };
+      if (primerTicket['function_id']) {
+        const { data: fnData } = await this.supabaseServicio.cliente
+          .from('functions')
+          .select('id, movie_id, sala_id, fecha_hora_inicio, fecha_hora_fin')
+          .eq('id', primerTicket['function_id'])
+          .maybeSingle();
+
+        if (fnData) {
+          fechaInicio = fnData.fecha_hora_inicio;
+          const finFuncion = fnData.fecha_hora_fin ? new Date(fnData.fecha_hora_fin) : null;
+          if (finFuncion && new Date() > finFuncion) {
+            return {
+              exito: false,
+              mensaje: 'La función de esta entrada ya finalizó.'
+            };
+          }
+
+          const [resMovie, resSala] = await Promise.all([
+            fnData.movie_id
+              ? this.supabaseServicio.cliente.from('movies').select('titulo').eq('id', fnData.movie_id).maybeSingle()
+              : Promise.resolve({ data: null }),
+            fnData.sala_id
+              ? this.supabaseServicio.cliente.from('salas').select('nombre').eq('id', fnData.sala_id).maybeSingle()
+              : Promise.resolve({ data: null })
+          ]);
+
+          if (resMovie.data?.titulo) peliculaTitulo = String(resMovie.data.titulo);
+          if (resSala.data?.nombre) salaNombre = String(resSala.data.nombre);
+        }
       }
 
       const { data: actualizados, error: updateErr } = await this.supabaseServicio.cliente
         .from('tickets')
         .update({ status: 'validada' })
-        .eq('qr_token', primerTicket.qr_token)
+        .eq('qr_token', primerTicket['qr_token'])
         .select('id');
 
-      if (updateErr) {
+      if (updateErr || !actualizados || actualizados.length === 0) {
+        console.error('[Validador QR UPDATE]', updateErr || 'sin_filas_actualizadas');
         return {
           exito: false,
-          mensaje: formatearErrorAmigable(updateErr, 'No se pudo actualizar el estado de la entrada.')
-        };
-      }
-
-      if (!actualizados || actualizados.length === 0) {
-        return {
-          exito: false,
-          mensaje: 'No tenés permisos en la base de datos para validar esta entrada. Verificá tu sesión de empleado o administrador.'
+          mensaje: 'Hubo un error al validar la entrada. Intentá nuevamente.'
         };
       }
 
       return {
         exito: true,
-        mensaje: 'Entrada utilizada',
+        mensaje: 'Entrada validada correctamente.',
         detalles: {
-          pelicula: fn?.movie?.titulo || 'Película',
-          sala: fn?.sala?.nombre || 'Sala Principal',
-          fecha: fn?.fecha_hora_inicio,
-          butacasCount: data.length,
-          candyItems: (primerTicket.candy_items as { nombre: string; cantidad: number }[]) || []
+          pelicula: peliculaTitulo,
+          sala: salaNombre,
+          fecha: fechaInicio,
+          butacasCount: tickets.length,
+          candyItems: (primerTicket['candy_items'] as { nombre: string; cantidad: number }[]) || []
         }
       };
     } catch (err) {
+      console.error('[Validador QR]', err);
       return {
         exito: false,
-        mensaje: formatearErrorAmigable(err, 'No se pudo validar el código QR en este momento.')
+        mensaje: 'Hubo un error al validar la entrada. Intentá nuevamente.'
       };
     }
   }
@@ -220,6 +278,7 @@ export class AdminService {
         .single();
 
       if (!error && data) {
+        await this.supabaseServicio.cliente.rpc('generar_matriz_butacas', { p_sala_id: data.id });
         await this.registrarAuditLog('Creó sala', { sala: nombre, capacidad }, adminId);
         await this.obtenerSalas();
         return data as SalaCine;

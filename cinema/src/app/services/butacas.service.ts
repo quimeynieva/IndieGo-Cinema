@@ -36,19 +36,31 @@ export class ButacasService {
 
   async cargarLayoutSala(salaId: string): Promise<void> {
     this.cargando.set(true);
+    const esUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(salaId);
 
     try {
-      const { data, error } = await this.supabaseServicio.cliente
+      let { data, error } = await this.supabaseServicio.cliente
         .from('seats')
         .select('*')
         .eq('sala_id', salaId)
         .order('fila', { ascending: true })
         .order('columna', { ascending: true });
 
+      if (!error && (!data || data.length === 0) && esUuid) {
+        await this.supabaseServicio.cliente.rpc('generar_matriz_butacas', { p_sala_id: salaId });
+        const reintento = await this.supabaseServicio.cliente
+          .from('seats')
+          .select('*')
+          .eq('sala_id', salaId)
+          .order('fila', { ascending: true })
+          .order('columna', { ascending: true });
+        data = reintento.data;
+        error = reintento.error;
+      }
+
       if (!error && data && data.length > 0) {
         this.butacas.set(data as Butaca[]);
       } else {
-
         this.butacas.set(this.generarButacasMemoria(salaId));
       }
     } catch {

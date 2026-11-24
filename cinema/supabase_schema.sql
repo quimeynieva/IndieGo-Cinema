@@ -926,6 +926,115 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
+CREATE OR REPLACE FUNCTION public.validar_ticket_qr(p_qr_token TEXT)
+RETURNS JSONB AS $$
+DECLARE
+    v_uid UUID := auth.uid();
+    v_rol TEXT;
+    v_token TEXT := UPPER(TRIM(REGEXP_REPLACE(COALESCE(p_qr_token, ''), '^TOKEN:\s*', '', 'i')));
+    v_total INTEGER := 0;
+    v_status TEXT;
+    v_function_id UUID;
+    v_candy JSONB := '[]'::jsonb;
+    v_pelicula TEXT := 'Película';
+    v_sala TEXT := 'Sala Principal';
+    v_fecha_inicio TIMESTAMPTZ;
+    v_fecha_fin TIMESTAMPTZ;
+BEGIN
+    IF v_token = '' THEN
+        RETURN jsonb_build_object(
+            'exito', false,
+            'codigo', 'invalido',
+            'mensaje', 'Ingresá o escaneá un código QR válido.'
+        );
+    END IF;
+
+    v_rol := public.get_current_user_role();
+    IF v_uid IS NULL OR v_rol NOT IN ('empleado', 'admin') THEN
+        RETURN jsonb_build_object(
+            'exito', false,
+            'codigo', 'sin_permiso',
+            'mensaje', 'No tenés permisos de portería para validar entradas.'
+        );
+    END IF;
+
+    PERFORM 1
+    FROM public.tickets t
+    WHERE UPPER(TRIM(t.qr_token)) = v_token
+    FOR UPDATE;
+
+    SELECT
+        COUNT(*)::INTEGER,
+        (ARRAY_AGG(t.status ORDER BY t.created_at ASC))[1],
+        (ARRAY_AGG(t.function_id ORDER BY t.created_at ASC))[1],
+        COALESCE((ARRAY_AGG(t.candy_items ORDER BY t.created_at ASC))[1], '[]'::jsonb)
+    INTO v_total, v_status, v_function_id, v_candy
+    FROM public.tickets t
+    WHERE UPPER(TRIM(t.qr_token)) = v_token;
+
+    IF v_total = 0 THEN
+        RETURN jsonb_build_object(
+            'exito', false,
+            'codigo', 'no_encontrado',
+            'mensaje', 'Código inexistente. Verificá el ticket.'
+        );
+    END IF;
+
+    IF v_status = 'validada' THEN
+        RETURN jsonb_build_object(
+            'exito', false,
+            'codigo', 'ya_utilizada',
+            'mensaje', 'Esta entrada ya fue utilizada.'
+        );
+    END IF;
+
+    IF v_status = 'cancelada' THEN
+        RETURN jsonb_build_object(
+            'exito', false,
+            'codigo', 'cancelada',
+            'mensaje', 'Esta entrada fue cancelada.'
+        );
+    END IF;
+
+    SELECT
+        COALESCE(m.titulo, 'Película'),
+        COALESCE(sa.nombre, 'Sala Principal'),
+        f.fecha_hora_inicio,
+        f.fecha_hora_fin
+    INTO v_pelicula, v_sala, v_fecha_inicio, v_fecha_fin
+    FROM public.functions f
+    LEFT JOIN public.movies m ON m.id = f.movie_id
+    LEFT JOIN public.salas sa ON sa.id = f.sala_id
+    WHERE f.id = v_function_id;
+
+    IF v_fecha_fin IS NOT NULL AND now() > v_fecha_fin THEN
+        RETURN jsonb_build_object(
+            'exito', false,
+            'codigo', 'finalizada',
+            'mensaje', 'La función de esta entrada ya finalizó.'
+        );
+    END IF;
+
+    UPDATE public.tickets
+    SET status = 'validada'
+    WHERE UPPER(TRIM(qr_token)) = v_token
+      AND status = 'activa';
+
+    RETURN jsonb_build_object(
+        'exito', true,
+        'codigo', 'ok',
+        'mensaje', 'Entrada validada correctamente.',
+        'detalles', jsonb_build_object(
+            'pelicula', v_pelicula,
+            'sala', v_sala,
+            'fecha', v_fecha_inicio,
+            'butacasCount', v_total,
+            'candyItems', v_candy
+        )
+    );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
 -- ==============================================================================
 -- REALTIME (Para concurrencia de butacas en tiempo real)
 -- ==============================================================================
@@ -1003,7 +1112,20 @@ BEGIN
         END LOOP;
     END LOOP;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.handle_new_sala_seats()
+RETURNS TRIGGER AS $$
+BEGIN
+    PERFORM public.generar_matriz_butacas(NEW.id);
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+DROP TRIGGER IF EXISTS on_sala_created_generar_butacas ON public.salas;
+CREATE TRIGGER on_sala_created_generar_butacas
+    AFTER INSERT ON public.salas
+    FOR EACH ROW EXECUTE FUNCTION public.handle_new_sala_seats();
 
 -- ------------------------------------------------------------------------------
 -- SALA INICIAL Y GENERACIÓN DE SUS BUTACAS
