@@ -933,6 +933,7 @@ DECLARE
     v_rol TEXT;
     v_token TEXT := UPPER(TRIM(REGEXP_REPLACE(COALESCE(p_qr_token, ''), '^TOKEN:\s*', '', 'i')));
     v_total INTEGER := 0;
+    v_actualizadas INTEGER := 0;
     v_status TEXT;
     v_function_id UUID;
     v_candy JSONB := '[]'::jsonb;
@@ -1019,6 +1020,16 @@ BEGIN
     SET status = 'validada'
     WHERE UPPER(TRIM(qr_token)) = v_token
       AND status = 'activa';
+
+    GET DIAGNOSTICS v_actualizadas = ROW_COUNT;
+
+    IF v_actualizadas = 0 THEN
+        RETURN jsonb_build_object(
+            'exito', false,
+            'codigo', 'ya_utilizada',
+            'mensaje', 'Esta entrada ya fue utilizada.'
+        );
+    END IF;
 
     RETURN jsonb_build_object(
         'exito', true,

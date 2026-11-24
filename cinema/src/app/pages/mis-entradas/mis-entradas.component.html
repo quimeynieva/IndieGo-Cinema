@@ -195,9 +195,9 @@
               <div class="space-y-3.5 flex-1 min-w-0">
 
                 <div class="flex flex-wrap items-center gap-2 text-xs">
-                  @if (esFuncionVencida(item) && item.status === 'validada') {
+                  @if (item.status === 'validada') {
                     <span class="px-2.5 py-0.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 rounded-full font-mono text-[10px] font-semibold uppercase">
-                      Asististe
+                      Asististe · Entrada utilizada
                     </span>
                   } @else if (esFuncionVencida(item) && item.status === 'activa') {
                     <span class="px-2.5 py-0.5 bg-red-500/10 text-red-400 border border-red-500/25 rounded-full font-mono text-[10px] font-semibold uppercase">
@@ -209,11 +209,6 @@
                         <span class="px-2.5 py-0.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 rounded-full font-mono text-[10px] font-semibold uppercase flex items-center gap-1.5">
                           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                           Activa
-                        </span>
-                      }
-                      @case ('validada') {
-                        <span class="px-2.5 py-0.5 bg-sky-500/10 text-sky-400 border border-sky-500/25 rounded-full font-mono text-[10px] font-semibold uppercase">
-                          Asististe
                         </span>
                       }
                       @case ('cancelada') {
@@ -307,7 +302,7 @@
                     </span>
                   } @else if (item.status === 'validada') {
                     <span class="px-3.5 py-2 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs font-medium text-center whitespace-nowrap">
-                      Asististe · QR validado
+                      Asististe · Entrada utilizada
                     </span>
                   } @else {
                     <span class="px-3.5 py-2 rounded-md bg-white/5 border border-white/10 text-cinema-muted text-xs font-medium text-center whitespace-nowrap">

@@ -1,8 +1,9 @@
-import { Component, inject, signal, computed, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, OnInit, OnDestroy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { BrowserQRCodeSvgWriter } from '@zxing/browser';
+import { RealtimeChannel } from '@supabase/supabase-js';
 import { AuthService } from '../../services/auth.service';
 import { SupabaseService } from '../../services/supabase.service';
 import { CandyCarritoService } from '../../services/candy-carrito.service';
@@ -50,7 +51,7 @@ const TOLERANCIA_LLEGADA_TARDE_MS = 45 * 60 * 1000;
   imports: [RouterLink, CurrencyPipe, DatePipe, NavbarComponent],
   templateUrl: './mis-entradas.component.html'
 })
-export class MisEntradasComponent implements OnInit {
+export class MisEntradasComponent implements OnInit, OnDestroy {
   readonly authServicio = inject(AuthService);
   readonly supabaseServicio = inject(SupabaseService);
   readonly carritoServicio = inject(CandyCarritoService);
@@ -59,9 +60,11 @@ export class MisEntradasComponent implements OnInit {
   readonly notificacionesServicio = inject(NotificacionesService);
   private readonly sanitizer = inject(DomSanitizer);
 
+  private canalTickets: RealtimeChannel | null = null;
+
   readonly qrModalSvg = computed<SafeHtml>(() => {
     const entrada = this.modalQrEntrada();
-    if (!entrada?.qr_token) return '';
+    if (!entrada?.qr_token || entrada.status !== 'activa') return '';
     try {
       const writer = new BrowserQRCodeSvgWriter();
       const svg = writer.write(entrada.qr_token, 180, 180);
@@ -96,6 +99,51 @@ export class MisEntradasComponent implements OnInit {
     await this.cargarEntradas();
   }
 
+  ngOnDestroy(): void {
+    this.desuscribirRealtimeTickets();
+  }
+
+  private desuscribirRealtimeTickets(): void {
+    if (this.canalTickets) {
+      void this.supabaseServicio.cliente.removeChannel(this.canalTickets);
+      this.canalTickets = null;
+    }
+  }
+
+  private suscribirRealtimeTickets(userId: string): void {
+    this.desuscribirRealtimeTickets();
+    this.canalTickets = this.supabaseServicio.cliente
+      .channel(`mis-entradas-${userId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'tickets',
+          filter: `user_profile_id=eq.${userId}`
+        },
+        (payload) => {
+          const nuevo = payload.new as Record<string, unknown>;
+          const token = nuevo['qr_token'] ? String(nuevo['qr_token']) : '';
+          const nuevoStatus = nuevo['status'] as EntradaUsuario['status'] | undefined;
+          if (!token || !nuevoStatus) return;
+
+          this.entradas.update((lista) =>
+            lista.map((e) => (e.qr_token === token ? { ...e, status: nuevoStatus } : e))
+          );
+
+          const modalActual = this.modalQrEntrada();
+          if (modalActual && modalActual.qr_token === token && nuevoStatus !== 'activa') {
+            this.modalQrEntrada.set(null);
+            if (nuevoStatus === 'validada') {
+              this.toastServicio.exito('Tu entrada fue validada en portería.');
+            }
+          }
+        }
+      )
+      .subscribe();
+  }
+
   async cargarEntradas(): Promise<void> {
     this.cargando.set(true);
 
@@ -107,6 +155,8 @@ export class MisEntradasComponent implements OnInit {
       this.cargando.set(false);
       return;
     }
+
+    this.suscribirRealtimeTickets(userId);
 
     try {
       let filas: Array<Record<string, unknown>> = [];
@@ -254,6 +304,11 @@ export class MisEntradasComponent implements OnInit {
           const existente = agrupadasMap.get(qrToken)!;
           existente.butacas.push(butaca);
           existente.total_pagado += precio;
+          if (status === 'validada') {
+            existente.status = 'validada';
+          } else if (status === 'cancelada' && existente.status !== 'validada') {
+            existente.status = 'cancelada';
+          }
         }
       }
 
@@ -285,18 +340,20 @@ export class MisEntradasComponent implements OnInit {
   }
 
   puedeVerQr(entrada: EntradaUsuario): boolean {
-    if (entrada.status === 'cancelada') return false;
-    if (this.esSoloCandy(entrada)) return entrada.status === 'activa';
+    if (entrada.status !== 'activa') return false;
+    if (this.esSoloCandy(entrada)) return true;
     if (this.esFuncionVencida(entrada)) return false;
-    return entrada.status === 'activa';
+    return true;
   }
 
   abrirModalQr(entrada: EntradaUsuario): void {
+    if (entrada.status === 'validada') {
+      this.toastServicio.info('Esta entrada ya fue utilizada.');
+      return;
+    }
     if (!this.puedeVerQr(entrada)) {
       if (this.esFuncionVencida(entrada) && entrada.status === 'activa') {
         this.toastServicio.error('Función finalizada — No asististe. El código QR ya no está disponible.');
-      } else if (entrada.status === 'validada') {
-        this.toastServicio.info('Esta entrada ya fue validada al ingresar a la sala.');
       }
       return;
     }
