@@ -528,11 +528,19 @@ export class AdminService {
                 totalSnacks += cant;
                 totalFacturado += subt;
 
-                const nombreSnack = String(item.nombre || 'Snack');
-                const c = candyMap.get(nombreSnack) || { nombre: nombreSnack, vendidos: 0, categoria: 'Candy Bar', recaudacion: 0 };
+                const nombreNormalizado = String(item.nombre || 'Snack')
+                  .replace(/^\[CANJE CLUB\]\s*/i, '')
+                  .trim();
+                const claveCandy = nombreNormalizado.toLowerCase();
+                const c = candyMap.get(claveCandy) || {
+                  nombre: nombreNormalizado || 'Snack',
+                  vendidos: 0,
+                  categoria: 'Candy Bar',
+                  recaudacion: 0
+                };
                 c.vendidos += cant;
                 c.recaudacion += subt;
-                candyMap.set(nombreSnack, c);
+                candyMap.set(claveCandy, c);
               }
             }
           }
@@ -549,7 +557,7 @@ export class AdminService {
             porcentaje: Math.round((p.recaudacion / totalPeliRecaudacion) * 100)
           }));
 
-        const totalCandyRecaudacion = Array.from(candyMap.values()).reduce((acc, c) => acc + c.recaudacion, 0) || 1;
+        const totalCandyUnidades = Array.from(candyMap.values()).reduce((acc, c) => acc + c.vendidos, 0) || 1;
         const candyMasVendido = Array.from(candyMap.values())
           .sort((a, b) => b.vendidos - a.vendidos)
           .slice(0, 5)
@@ -558,7 +566,7 @@ export class AdminService {
             vendidos: c.vendidos,
             categoria: c.categoria,
             recaudacion: c.recaudacion,
-            porcentaje: Math.round((c.recaudacion / totalCandyRecaudacion) * 100)
+            porcentaje: Math.round((c.vendidos / totalCandyUnidades) * 100)
           }));
 
         return {

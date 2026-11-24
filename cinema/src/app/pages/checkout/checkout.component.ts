@@ -178,6 +178,7 @@ export class CheckoutComponent implements OnInit {
       this.toastServicio.exito('Pago aprobado. Se generó tu comprobante con código QR único.');
       await this.router.navigate(['/checkout/exito']);
     } else {
+      console.error('[ConfirmarCompra]', res.error);
       this.toastServicio.error(res.error || 'Ocurrió un error al procesar el pago.');
     }
   }

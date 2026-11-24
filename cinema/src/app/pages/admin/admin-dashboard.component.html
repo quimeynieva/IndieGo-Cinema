@@ -157,7 +157,7 @@
                     <div class="w-full bg-cinema-bg h-2.5 rounded-full border border-white/5 overflow-hidden">
                       <div
                         class="bg-amber-500 h-full rounded-full transition-all duration-700"
-                        [style.width.%]="snack.porcentaje"
+                        [style.width.%]="m.totalSnacks > 0 ? (snack.vendidos / m.totalSnacks) * 100 : 0"
                       ></div>
                     </div>
                   </div>

@@ -98,18 +98,25 @@ export class MisEntradasComponent implements OnInit {
 
   async cargarEntradas(): Promise<void> {
     this.cargando.set(true);
-    const usuario = this.authServicio.usuario();
 
-    if (!usuario) {
+    const { data: userData } = await this.supabaseServicio.cliente.auth.getUser();
+    const userId = userData?.user?.id || this.authServicio.usuario()?.id || null;
+
+    if (!userId) {
+      this.entradas.set([]);
       this.cargando.set(false);
       return;
     }
 
     try {
+      let filas: Array<Record<string, unknown>> = [];
+
       const { data, error } = await this.supabaseServicio.cliente
         .from('tickets')
         .select(`
           id,
+          function_id,
+          seat_id,
           qr_token,
           status,
           precio_pagado,
@@ -137,71 +144,127 @@ export class MisEntradasComponent implements OnInit {
             tipo
           )
         `)
-        .eq('user_profile_id', usuario.id)
+        .eq('user_profile_id', userId)
         .order('created_at', { ascending: false });
 
       if (!error && data) {
-        if (data.length === 0) {
-          this.entradas.set([]);
-          this.cargando.set(false);
-          return;
+        filas = data as Array<Record<string, unknown>>;
+      } else {
+        if (error) {
+          console.error('[MisEntradas]', error);
         }
+        const resPlanos = await this.supabaseServicio.cliente
+          .from('tickets')
+          .select('id, function_id, seat_id, qr_token, status, precio_pagado, candy_items, created_at')
+          .eq('user_profile_id', userId)
+          .order('created_at', { ascending: false });
 
-        const agrupadasMap = new Map<string, EntradaUsuario>();
+        if (!resPlanos.error && resPlanos.data && resPlanos.data.length > 0) {
+          const rawTickets = resPlanos.data as Array<Record<string, unknown>>;
+          const fnIds = Array.from(new Set(rawTickets.map((t) => String(t['function_id'] || '')).filter(Boolean)));
+          const seatIds = Array.from(new Set(rawTickets.map((t) => String(t['seat_id'] || '')).filter(Boolean)));
 
-        for (const fila of data as Array<Record<string, unknown>>) {
-          const qrToken = String(fila['qr_token'] || 'INDIEGO-TOKEN');
-          const fn = fila['function'] as Record<string, unknown> | null;
-          const movie = fn?.['movie'] as Record<string, unknown> | null;
-          const sala = fn?.['sala'] as Record<string, unknown> | null;
-          const seat = fila['seat'] as Record<string, unknown> | null;
+          const [resFns, resSeats, resMovies, resSalas] = await Promise.all([
+            fnIds.length > 0
+              ? this.supabaseServicio.cliente.from('functions').select('id, movie_id, sala_id, fecha_hora_inicio, formato, idioma').in('id', fnIds)
+              : Promise.resolve({ data: [] }),
+            seatIds.length > 0
+              ? this.supabaseServicio.cliente.from('seats').select('id, fila, columna, tipo').in('id', seatIds)
+              : Promise.resolve({ data: [] }),
+            this.supabaseServicio.cliente.from('movies').select('id, titulo, poster_url'),
+            this.supabaseServicio.cliente.from('salas').select('id, nombre')
+          ]);
 
-          const fechaHora = fn?.['fecha_hora_inicio'] ? String(fn['fecha_hora_inicio']) : new Date().toISOString();
-          const esFutura = new Date(fechaHora).getTime() + TOLERANCIA_LLEGADA_TARDE_MS >= Date.now();
-          const status = (fila['status'] as EntradaUsuario['status']) || 'activa';
-          const precio = Number(fila['precio_pagado']) || 0;
-
-          const butaca: ButacaEntrada = {
-            fila: String(seat?.['fila'] || '-'),
-            columna: Number(seat?.['columna']) || 0,
-            tipo: String(seat?.['tipo'] || 'Estandar')
-          };
-
-          const rawCandy = (fila['candy_items'] as CandyItemResumen[]) || [];
-
-          if (!agrupadasMap.has(qrToken)) {
-            agrupadasMap.set(qrToken, {
-              qr_token: qrToken,
-              function_id: fn?.['id'] ? String(fn['id']) : null,
-              movie_id: movie?.['id'] ? String(movie['id']) : null,
-              pelicula_titulo: String(movie?.['titulo'] || 'Película Clásica'),
-              poster_url: movie?.['poster_url'] ? String(movie['poster_url']) : null,
-              sala_nombre: String(sala?.['nombre'] || 'Sala 1 - Principal'),
-              fecha_hora: fechaHora,
-              formato: String(fn?.['formato'] || '2D'),
-              idioma: String(fn?.['idioma'] || 'Subtitulada'),
-              status,
-              total_pagado: precio,
-              butacas: [butaca],
-              candy_items: rawCandy,
-              created_at: String(fila['created_at'] || new Date().toISOString()),
-              esFutura
-            });
-          } else {
-            const existente = agrupadasMap.get(qrToken)!;
-            existente.butacas.push(butaca);
-            existente.total_pagado += precio;
+          const moviesMap = new Map<string, Record<string, unknown>>();
+          for (const m of (resMovies.data || []) as Array<Record<string, unknown>>) {
+            moviesMap.set(String(m['id']), m);
           }
-        }
+          const salasMap = new Map<string, Record<string, unknown>>();
+          for (const s of (resSalas.data || []) as Array<Record<string, unknown>>) {
+            salasMap.set(String(s['id']), s);
+          }
+          const fnsMap = new Map<string, Record<string, unknown>>();
+          for (const f of (resFns.data || []) as Array<Record<string, unknown>>) {
+            fnsMap.set(String(f['id']), {
+              ...f,
+              movie: moviesMap.get(String(f['movie_id'])) || null,
+              sala: salasMap.get(String(f['sala_id'])) || null
+            });
+          }
+          const seatsMap = new Map<string, Record<string, unknown>>();
+          for (const st of (resSeats.data || []) as Array<Record<string, unknown>>) {
+            seatsMap.set(String(st['id']), st);
+          }
 
-        const listaAgrupada = Array.from(agrupadasMap.values()).sort(
-          (a, b) => new Date(b.fecha_hora).getTime() - new Date(a.fecha_hora).getTime()
-        );
-        this.entradas.set(listaAgrupada);
+          filas = rawTickets.map((t) => ({
+            ...t,
+            function: fnsMap.get(String(t['function_id'])) || null,
+            seat: seatsMap.get(String(t['seat_id'])) || null
+          }));
+        }
+      }
+
+      if (filas.length === 0) {
+        this.entradas.set([]);
         this.cargando.set(false);
         return;
       }
-    } catch {
+
+      const agrupadasMap = new Map<string, EntradaUsuario>();
+
+      for (const fila of filas) {
+        const qrToken = String(fila['qr_token'] || 'INDIEGO-TOKEN');
+        const fn = fila['function'] as Record<string, unknown> | null;
+        const movie = fn?.['movie'] as Record<string, unknown> | null;
+        const sala = fn?.['sala'] as Record<string, unknown> | null;
+        const seat = fila['seat'] as Record<string, unknown> | null;
+
+        const fechaHora = fn?.['fecha_hora_inicio'] ? String(fn['fecha_hora_inicio']) : new Date().toISOString();
+        const esFutura = new Date(fechaHora).getTime() + TOLERANCIA_LLEGADA_TARDE_MS >= Date.now();
+        const status = (fila['status'] as EntradaUsuario['status']) || 'activa';
+        const precio = Number(fila['precio_pagado']) || 0;
+
+        const butaca: ButacaEntrada = {
+          fila: String(seat?.['fila'] || '-'),
+          columna: Number(seat?.['columna']) || 0,
+          tipo: String(seat?.['tipo'] || 'Estandar')
+        };
+
+        const rawCandy = (fila['candy_items'] as CandyItemResumen[]) || [];
+
+        if (!agrupadasMap.has(qrToken)) {
+          agrupadasMap.set(qrToken, {
+            qr_token: qrToken,
+            function_id: fn?.['id'] ? String(fn['id']) : (fila['function_id'] ? String(fila['function_id']) : null),
+            movie_id: movie?.['id'] ? String(movie['id']) : null,
+            pelicula_titulo: String(movie?.['titulo'] || 'Película Clásica'),
+            poster_url: movie?.['poster_url'] ? String(movie['poster_url']) : null,
+            sala_nombre: String(sala?.['nombre'] || 'Sala 1 - Principal'),
+            fecha_hora: fechaHora,
+            formato: String(fn?.['formato'] || '2D'),
+            idioma: String(fn?.['idioma'] || 'Subtitulada'),
+            status,
+            total_pagado: precio,
+            butacas: [butaca],
+            candy_items: rawCandy,
+            created_at: String(fila['created_at'] || new Date().toISOString()),
+            esFutura
+          });
+        } else {
+          const existente = agrupadasMap.get(qrToken)!;
+          existente.butacas.push(butaca);
+          existente.total_pagado += precio;
+        }
+      }
+
+      const listaAgrupada = Array.from(agrupadasMap.values()).sort(
+        (a, b) => new Date(b.fecha_hora).getTime() - new Date(a.fecha_hora).getTime()
+      );
+      this.entradas.set(listaAgrupada);
+      this.cargando.set(false);
+      return;
+    } catch (err) {
+      console.error('[MisEntradas]', err);
     }
 
     this.entradas.set([]);

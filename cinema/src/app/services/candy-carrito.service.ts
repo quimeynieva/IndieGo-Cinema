@@ -584,6 +584,7 @@ export class CandyCarritoService {
     const qrToken = `INDIEGO-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
 
     const candyItemsJson = candy.map((item) => ({
+      producto_id: item.producto.id.replace(/-canje-\d+$/, ''),
       nombre: item.producto.nombre,
       cantidad: item.cantidad,
       precio_unitario: item.producto.precio,
@@ -593,40 +594,54 @@ export class CandyCarritoService {
     const esUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 
     try {
-      const { data: { session } } = await this.supabaseServicio.cliente.auth.getSession();
-      const userIdReal = session?.user?.id ?? null;
+      const { data: userData, error: userErr } = await this.supabaseServicio.cliente.auth.getUser();
+      const userIdReal = userData?.user?.id ?? null;
+
+      if (perfil && (!userIdReal || userErr)) {
+        console.error('[ConfirmarCompra]', userErr || { motivo: 'sesion_no_valida_en_servidor', perfilId: perfil.id });
+        return {
+          exito: false,
+          error: 'Tu sesión venció o no está sincronizada con el servidor. Volvé a iniciar sesión para confirmar la compra.'
+        };
+      }
 
       if (butacas.length > 0 && fn) {
-        if (!esUuid(fn.id)) {
-          const errFn = new Error('ID de función inválido para persistencia.');
-          console.error('[Tickets INSERT]', errFn);
+        if (!esUuid(fn.id) || !esUuid(fn.sala_id)) {
+          console.error('[ConfirmarCompra]', { motivo: 'funcion_o_sala_invalida', fn });
           return {
             exito: false,
             error: 'La función seleccionada ya no está disponible. Volvé a elegir un horario en cartelera.'
           };
         }
 
-        let mapaSeatsReal: Map<string, string> | null = null;
-        if (butacas.some((b) => !esUuid(b.id))) {
-          let { data: seatsDb } = await this.supabaseServicio.cliente
+        let { data: seatsDb, error: seatsDbErr } = await this.supabaseServicio.cliente
+          .from('seats')
+          .select('id, fila, columna')
+          .eq('sala_id', fn.sala_id);
+
+        if (seatsDbErr) {
+          console.error('[ConfirmarCompra]', seatsDbErr);
+          return {
+            exito: false,
+            error: formatearErrorAmigable(seatsDbErr, 'No se pudieron verificar las butacas de la sala.')
+          };
+        }
+
+        if (!seatsDb || seatsDb.length === 0) {
+          await this.supabaseServicio.cliente.rpc('generar_matriz_butacas', { p_sala_id: fn.sala_id });
+          const reintentoSeats = await this.supabaseServicio.cliente
             .from('seats')
             .select('id, fila, columna')
             .eq('sala_id', fn.sala_id);
+          seatsDb = reintentoSeats.data;
+        }
 
-          if (!seatsDb || seatsDb.length === 0) {
-            await this.supabaseServicio.cliente.rpc('generar_matriz_butacas', { p_sala_id: fn.sala_id });
-            const reintentoSeats = await this.supabaseServicio.cliente
-              .from('seats')
-              .select('id, fila, columna')
-              .eq('sala_id', fn.sala_id);
-            seatsDb = reintentoSeats.data;
-          }
-
-          mapaSeatsReal = new Map<string, string>();
-          if (seatsDb) {
-            for (const s of seatsDb as Array<{ id: string; fila: string; columna: number }>) {
-              mapaSeatsReal.set(`${s.fila}-${s.columna}`, s.id);
-            }
+        const seatsPorId = new Set<string>();
+        const seatsPorCoord = new Map<string, string>();
+        if (seatsDb) {
+          for (const s of seatsDb as Array<{ id: string; fila: string; columna: number }>) {
+            seatsPorId.add(s.id);
+            seatsPorCoord.set(`${s.fila}-${s.columna}`, s.id);
           }
         }
 
@@ -641,15 +656,16 @@ export class CandyCarritoService {
         }> = [];
 
         for (const butaca of butacas) {
-          const seatIdReal = esUuid(butaca.id)
-            ? butaca.id
-            : (mapaSeatsReal?.get(`${butaca.fila}-${butaca.columna}`) ?? '');
+          const seatIdReal =
+            esUuid(butaca.id) && seatsPorId.has(butaca.id)
+              ? butaca.id
+              : (seatsPorCoord.get(`${butaca.fila}-${butaca.columna}`) ?? '');
 
-          if (!esUuid(seatIdReal)) {
-            console.error('[Tickets INSERT]', { motivo: 'seat_id_no_uuid', butaca, sala_id: fn.sala_id });
+          if (!esUuid(seatIdReal) || !seatsPorId.has(seatIdReal)) {
+            console.error('[ConfirmarCompra]', { motivo: 'seat_id_inexistente_en_sala', butaca, sala_id: fn.sala_id });
             return {
               exito: false,
-              error: 'Las butacas de esta sala aún no están sincronizadas en la base de datos. Recargá la sala e intentá nuevamente.'
+              error: 'Alguna de las butacas seleccionadas no existe en esta sala. Volvé a elegir tus asientos.'
             };
           }
 
@@ -670,7 +686,7 @@ export class CandyCarritoService {
           .select('id');
 
         if (insertErr) {
-          console.error('[Tickets INSERT]', insertErr);
+          console.error('[ConfirmarCompra]', insertErr);
           return {
             exito: false,
             error: formatearErrorAmigable(insertErr, 'No se pudo registrar la entrada en la base de datos.')
@@ -678,7 +694,7 @@ export class CandyCarritoService {
         }
 
         if (!insertados || insertados.length === 0) {
-          console.error('[Tickets INSERT]', { motivo: 'sin_filas_retornadas', filasTickets });
+          console.error('[ConfirmarCompra]', { motivo: 'sin_filas_retornadas', filasTickets });
           return {
             exito: false,
             error: 'No se pudo confirmar el guardado de tus entradas. Verificá tu sesión e intentá nuevamente.'
@@ -696,7 +712,7 @@ export class CandyCarritoService {
           .maybeSingle();
 
         if (fnErr || !firstFn) {
-          console.error('[Tickets INSERT]', fnErr || 'sin_funciones_disponibles');
+          console.error('[ConfirmarCompra]', fnErr || 'sin_funciones_disponibles');
           return {
             exito: false,
             error: 'No se encontró una función disponible para registrar el pedido de Candy Bar.'
@@ -723,7 +739,7 @@ export class CandyCarritoService {
         }
 
         if (seatErr || !firstSeat) {
-          console.error('[Tickets INSERT]', seatErr || 'sin_butacas_disponibles');
+          console.error('[ConfirmarCompra]', seatErr || 'sin_butacas_disponibles');
           return {
             exito: false,
             error: 'No se encontró una butaca de referencia para registrar el pedido de Candy Bar.'
@@ -744,7 +760,7 @@ export class CandyCarritoService {
           .select('id');
 
         if (candyInsertErr || !candyInsertado || candyInsertado.length === 0) {
-          console.error('[Tickets INSERT]', candyInsertErr || 'sin_filas_candy');
+          console.error('[ConfirmarCompra]', candyInsertErr || 'sin_filas_candy');
           return {
             exito: false,
             error: formatearErrorAmigable(candyInsertErr, 'No se pudo registrar el pedido de Candy Bar.')
@@ -776,7 +792,7 @@ export class CandyCarritoService {
           .eq('id', userIdReal);
       }
     } catch (error) {
-      console.error('[Tickets INSERT]', error);
+      console.error('[ConfirmarCompra]', error);
       return {
         exito: false,
         error: formatearErrorAmigable(error, 'Ocurrió un error inesperado al procesar la compra.')
