@@ -1,6 +1,6 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { CurrencyPipe, DatePipe, JsonPipe } from '@angular/common';
-import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { CurrencyPipe, DatePipe, DecimalPipe, JsonPipe } from '@angular/common';
+import { FormBuilder, FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AdminService } from '../../services/admin.service';
 import { CatalogoService } from '../../services/catalogo.service';
 import { CandyCarritoService } from '../../services/candy-carrito.service';
@@ -26,6 +26,7 @@ import {
   CODIGO_CUPON_REGEX,
   numeroValidoValidator,
   preciosFuncionValidator,
+  fechaHoraFuturaFuncionValidator,
   fechaCoherenteValidator,
   textoRequeridoTrimValidator,
   urlOpcionalValidator
@@ -47,7 +48,7 @@ const TODAS_LAS_PESTANAS: readonly { id: TabAdmin; etiqueta: string }[] = [
 
 @Component({
   selector: 'app-admin-dashboard',
-  imports: [FormsModule, ReactiveFormsModule, CurrencyPipe, DatePipe, JsonPipe, NavbarComponent],
+  imports: [FormsModule, ReactiveFormsModule, CurrencyPipe, DatePipe, DecimalPipe, JsonPipe, NavbarComponent],
   templateUrl: './admin-dashboard.component.html'
 })
 export class AdminDashboardComponent implements OnInit {
@@ -98,11 +99,18 @@ export class AdminDashboardComponent implements OnInit {
   ];
   readonly horasSelector: readonly string[] = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
   readonly minutosSelector: readonly string[] = ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'];
+  readonly anioActual = new Date().getFullYear();
+  readonly aniosSelector: readonly string[] = [
+    String(this.anioActual),
+    String(this.anioActual + 1),
+    String(this.anioActual + 2)
+  ];
   readonly proximosDias: readonly { iso: string; diaSemana: string; fechaCorta: string }[] = this.generarProximosDias(10);
 
   private readonly fechaDefaultManana = this.proximosDias[1]?.iso || this.formatearFechaLocalIso(new Date());
   private readonly fechaDefaultHoy = this.proximosDias[0]?.iso || this.formatearFechaLocalIso(new Date());
 
+  readonly guardandoFuncion = signal<boolean>(false);
   readonly colisionHorariaMensaje = signal<string | null>(null);
   readonly funcionesProgramadas = signal<(FuncionCine & { ticketsVendidos: number; enListaEspera: number; movie?: Pelicula; sala?: SalaCine })[]>([]);
   readonly modalCancelarAtomica = signal<(FuncionCine & { ticketsVendidos: number; enListaEspera: number; movie?: Pelicula; sala?: SalaCine }) | null>(null);
@@ -168,14 +176,14 @@ export class AdminDashboardComponent implements OnInit {
   readonly formFuncion = this.fb.nonNullable.group(
     {
       movieId: ['', [Validators.required]],
-      fecha: [this.fechaDefaultManana, [Validators.required, fechaCoherenteValidator(2025, 2035)]],
+      fecha: [this.fechaDefaultManana, [Validators.required, fechaCoherenteValidator(this.anioActual, this.anioActual + 10)]],
       hora: ['19:30', [Validators.required, Validators.pattern(/^([01]\d|2[0-3]):[0-5]\d$/)]],
       precioBase: [4500, [Validators.required, numeroValidoValidator(1, 1000000)]],
       precioVip: [6000, [Validators.required, numeroValidoValidator(1, 1000000)]],
       formato: ['2D' as FormatoProyeccion, [Validators.required]],
       idioma: ['Subtitulada' as IdiomaProyeccion, [Validators.required]]
     },
-    { validators: [preciosFuncionValidator()] }
+    { validators: [preciosFuncionValidator(), fechaHoraFuturaFuncionValidator()] }
   );
 
   readonly formPelicula = this.fb.nonNullable.group({
@@ -213,8 +221,7 @@ export class AdminDashboardComponent implements OnInit {
     ],
     porcentaje: [15, [Validators.required, numeroValidoValidator(1, 100)]],
     edadMinima: [0, [Validators.required, numeroValidoValidator(0, 120)]],
-    isFirstPurchase: [false],
-    tipoLimite: ['ilimitado' as 'ilimitado' | 'unica_vez', [Validators.required]],
+    reglaUso: ['ilimitado' as 'ilimitado' | 'primera_compra' | 'unico_socio', [Validators.required]],
     activo: [true]
   });
 
@@ -358,6 +365,30 @@ export class AdminDashboardComponent implements OnInit {
       return;
     }
     this.pestanaActiva.set(tab);
+    if (tab === 'reportes') {
+      void this.cargarReportes(false);
+    }
+  }
+
+  async cargarReportes(mostrarToast: boolean = true): Promise<void> {
+    const met = await this.adminServicio.obtenerMetricasReportes();
+    this.metricas.set(met);
+    if (mostrarToast) {
+      this.toastServicio.exito('Métricas y reportes actualizados con éxito.');
+    }
+  }
+
+  ajustarPrecio(control: FormControl<number>, delta: number): void {
+    const actual = Number(control.value) || 0;
+    const nuevo = Math.max(500, actual + delta);
+    control.setValue(nuevo);
+    control.markAsTouched();
+    control.updateValueAndValidity();
+  }
+
+  ajustarPrecioProducto(prod: ProductoCandy, delta: number): void {
+    const actual = Number(prod.precio) || 0;
+    prod.precio = Math.max(500, actual + delta);
   }
 
   private formatearFechaLocalIso(fecha: Date): string {
@@ -420,6 +451,7 @@ export class AdminDashboardComponent implements OnInit {
 
     control.setValue(`${anio}-${mes}-${dia}`);
     control.markAsTouched();
+    control.updateValueAndValidity();
   }
 
   seleccionarFechaRapida(controlName: 'funcion' | 'pelicula', iso: string): void {
@@ -429,6 +461,7 @@ export class AdminDashboardComponent implements OnInit {
         : this.formPelicula.controls.estrenoFecha;
     control.setValue(iso);
     control.markAsTouched();
+    control.updateValueAndValidity();
   }
 
   obtenerParteHora(parte: 'hh' | 'mm'): string {
@@ -441,18 +474,23 @@ export class AdminDashboardComponent implements OnInit {
     const mm = parte === 'mm' ? valor.padStart(2, '0') : this.obtenerParteHora('mm');
     this.formFuncion.controls.hora.setValue(`${hh}:${mm}`);
     this.formFuncion.controls.hora.markAsTouched();
+    this.formFuncion.updateValueAndValidity();
   }
 
   seleccionarHoraRapida(hora: string): void {
     this.formFuncion.controls.hora.setValue(hora);
     this.formFuncion.controls.hora.markAsTouched();
+    this.formFuncion.updateValueAndValidity();
   }
 
   async crearFuncion(): Promise<void> {
+    if (this.guardandoFuncion()) return;
     this.colisionHorariaMensaje.set(null);
     if (this.formFuncion.invalid) {
       this.formFuncion.markAllAsTouched();
-      if (this.formFuncion.errors?.['vipMenorQueBase']) {
+      if (this.formFuncion.errors?.['fechaPasada']) {
+        this.toastServicio.error('No se pueden programar funciones en fechas u horarios pasados.');
+      } else if (this.formFuncion.errors?.['vipMenorQueBase']) {
         this.toastServicio.error('El precio VIP no puede ser menor que el precio base.');
       } else {
         this.toastServicio.error('Revisa los campos obligatorios y valores numéricos de la función.');
@@ -460,34 +498,47 @@ export class AdminDashboardComponent implements OnInit {
       return;
     }
 
-    const val = this.formFuncion.getRawValue();
-    const fechaHoraInicio = `${val.fecha}T${val.hora}:00`;
-    const usuario = this.authServicio.usuario();
-    const pelicula =
-      this.catalogoServicio.todasLasPeliculas().find((p) => p.id === val.movieId) ||
-      this.catalogoServicio.peliculas().find((p) => p.id === val.movieId);
-    const duracion = pelicula ? pelicula.duracion_minutos : 120;
+    this.guardandoFuncion.set(true);
+    try {
+      const val = this.formFuncion.getRawValue();
+      const fechaHoraInicio = `${val.fecha}T${val.hora}:00`;
+      const usuario = this.authServicio.usuario();
+      const pelicula =
+        this.catalogoServicio.todasLasPeliculas().find((p) => p.id === val.movieId) ||
+        this.catalogoServicio.peliculas().find((p) => p.id === val.movieId);
+      const duracion = pelicula ? pelicula.duracion_minutos : 120;
 
-    const res = await this.adminServicio.crearFuncionConAutoAsignacion(
-      val.movieId,
-      fechaHoraInicio,
-      duracion,
-      Number(val.precioBase),
-      Number(val.precioVip),
-      val.formato,
-      val.idioma,
-      usuario?.id ?? null
-    );
+      const res = await this.adminServicio.crearFuncionConAutoAsignacion(
+        val.movieId,
+        fechaHoraInicio,
+        duracion,
+        Number(val.precioBase),
+        Number(val.precioVip),
+        val.formato,
+        val.idioma,
+        usuario?.id ?? null
+      );
 
-    if (res.exito) {
-      this.toastServicio.exito('Función creada y sala auto-asignada con éxito (incluye 30 min de limpieza técnica).');
-      this.colisionHorariaMensaje.set(null);
-      await this.cargarFuncionesProgramadas();
-      await this.cargarTodo();
-    } else {
-      const err = res.error || 'Colisión horaria detectada: todas las salas se encuentran ocupadas o en ventana de limpieza de 30 minutos.';
-      this.colisionHorariaMensaje.set(err);
-      this.toastServicio.error(err);
+      if (res.exito) {
+        this.toastServicio.exito('Función creada y sala auto-asignada con éxito (incluye 30 min de limpieza técnica).');
+        this.colisionHorariaMensaje.set(null);
+        this.formFuncion.reset({
+          movieId: '',
+          fecha: this.fechaDefaultManana,
+          hora: '19:30',
+          precioBase: 4500,
+          precioVip: 6000,
+          formato: '2D',
+          idioma: 'Subtitulada'
+        });
+        await this.cargarTodo();
+      } else {
+        const err = res.error || 'Colisión horaria detectada: todas las salas se encuentran ocupadas o en ventana de limpieza de 30 minutos.';
+        this.colisionHorariaMensaje.set(err);
+        this.toastServicio.error(err);
+      }
+    } finally {
+      this.guardandoFuncion.set(false);
     }
   }
 
@@ -900,12 +951,18 @@ export class AdminDashboardComponent implements OnInit {
 
   editarCupon(cup: CuponDescuento): void {
     this.cuponEditandoId.set(cup.id);
+    let regla: 'ilimitado' | 'primera_compra' | 'unico_socio' = 'ilimitado';
+    if (cup.is_first_purchase) {
+      regla = 'primera_compra';
+    } else if (cup.limite_usos === 1) {
+      regla = 'unico_socio';
+    }
+
     this.formCupon.patchValue({
       codigo: cup.codigo,
       porcentaje: Number(cup.porcentaje),
       edadMinima: Number(cup.edad_minima || 0),
-      isFirstPurchase: Boolean(cup.is_first_purchase),
-      tipoLimite: cup.limite_usos === 1 ? 'unica_vez' : 'ilimitado',
+      reglaUso: regla,
       activo: Boolean(cup.activo)
     });
     this.formCupon.controls.codigo.disable();
@@ -918,8 +975,7 @@ export class AdminDashboardComponent implements OnInit {
       codigo: '',
       porcentaje: 15,
       edadMinima: 0,
-      isFirstPurchase: false,
-      tipoLimite: 'ilimitado',
+      reglaUso: 'ilimitado',
       activo: true
     });
   }
@@ -938,7 +994,8 @@ export class AdminDashboardComponent implements OnInit {
 
     const val = this.formCupon.getRawValue();
     const usuario = this.authServicio.usuario();
-    const limite = val.tipoLimite === 'unica_vez' || val.isFirstPurchase ? 1 : null;
+    const isFirstPurchase = val.reglaUso === 'primera_compra';
+    const limite = val.reglaUso === 'ilimitado' ? null : 1;
 
     if (editId) {
       const res = await this.adminServicio.actualizarCupon(
@@ -946,7 +1003,7 @@ export class AdminDashboardComponent implements OnInit {
         {
           porcentaje: Number(val.porcentaje),
           edad_minima: Number(val.edadMinima),
-          is_first_purchase: Boolean(val.isFirstPurchase),
+          is_first_purchase: isFirstPurchase,
           limite_usos: limite,
           activo: Boolean(val.activo)
         },
@@ -968,14 +1025,19 @@ export class AdminDashboardComponent implements OnInit {
         codigo: val.codigo,
         porcentaje: Number(val.porcentaje),
         edad_minima: Number(val.edadMinima),
-        is_first_purchase: val.isFirstPurchase,
+        is_first_purchase: isFirstPurchase,
         limite_usos: limite ?? undefined
       },
       usuario?.id ?? null
     );
 
     if (res.exito) {
-      this.toastServicio.exito(`Cupón "${val.codigo}" activado (${limite === 1 ? 'Única vez' : 'Uso Ilimitado'}).`);
+      const textoRegla = isFirstPurchase
+        ? 'Solo 1ra compra'
+        : limite === 1
+          ? 'Un solo uso por socio'
+          : 'Uso Ilimitado';
+      this.toastServicio.exito(`Cupón "${val.codigo}" activado (${textoRegla}).`);
       this.cancelarEdicionCupon();
       await this.cargarCupones();
     } else {

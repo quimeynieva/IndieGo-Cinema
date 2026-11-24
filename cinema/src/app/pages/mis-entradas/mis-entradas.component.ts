@@ -1,6 +1,8 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CurrencyPipe, DatePipe } from '@angular/common';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { BrowserQRCodeSvgWriter } from '@zxing/browser';
 import { AuthService } from '../../services/auth.service';
 import { SupabaseService } from '../../services/supabase.service';
 import { CandyCarritoService } from '../../services/candy-carrito.service';
@@ -8,6 +10,7 @@ import { ToastService } from '../../services/toast.service';
 import { ListaEsperaService } from '../../services/lista-espera.service';
 import { NotificacionesService } from '../../services/notificaciones.service';
 import { NavbarComponent } from '../../components/navbar/navbar.component';
+import { formatearErrorAmigable } from '../../utils/errores';
 
 export interface ButacaEntrada {
   fila: string;
@@ -54,6 +57,20 @@ export class MisEntradasComponent implements OnInit {
   readonly toastServicio = inject(ToastService);
   readonly listaEsperaServicio = inject(ListaEsperaService);
   readonly notificacionesServicio = inject(NotificacionesService);
+  private readonly sanitizer = inject(DomSanitizer);
+
+  readonly qrModalSvg = computed<SafeHtml>(() => {
+    const entrada = this.modalQrEntrada();
+    if (!entrada?.qr_token) return '';
+    try {
+      const writer = new BrowserQRCodeSvgWriter();
+      const svg = writer.write(entrada.qr_token, 180, 180);
+      svg.setAttribute('class', 'w-36 h-36 mx-auto');
+      return this.sanitizer.bypassSecurityTrustHtml(svg.outerHTML);
+    } catch {
+      return '';
+    }
+  });
 
   readonly entradas = signal<EntradaUsuario[]>([]);
   readonly cargando = signal<boolean>(true);
@@ -123,7 +140,12 @@ export class MisEntradasComponent implements OnInit {
         .eq('user_profile_id', usuario.id)
         .order('created_at', { ascending: false });
 
-      if (!error && data && data.length > 0) {
+      if (!error && data) {
+        if (data.length === 0) {
+          this.entradas.set([]);
+          this.cargando.set(false);
+          return;
+        }
 
         const agrupadasMap = new Map<string, EntradaUsuario>();
 
@@ -182,67 +204,7 @@ export class MisEntradasComponent implements OnInit {
     } catch {
     }
 
-    const ultimo = this.carritoServicio.ultimoTicket();
-    const entradasEjemplo: EntradaUsuario[] = [];
-
-    if (ultimo) {
-      entradasEjemplo.push({
-        qr_token: ultimo.qr_token,
-        pelicula_titulo: ultimo.pelicula_titulo,
-        poster_url: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&q=80',
-        sala_nombre: ultimo.sala_nombre,
-        fecha_hora: ultimo.fecha_hora,
-        formato: ultimo.formato,
-        idioma: ultimo.idioma,
-        status: 'activa',
-        total_pagado: ultimo.total_pagado,
-        butacas: ultimo.butacas.map((b) => ({ fila: b.fila, columna: b.columna, tipo: b.tipo })),
-        candy_items: ultimo.candy_items.map((c) => ({ nombre: c.nombre, cantidad: c.cantidad })),
-        created_at: ultimo.created_at,
-        esFutura: new Date(ultimo.fecha_hora).getTime() >= Date.now()
-      });
-    }
-
-    entradasEjemplo.push(
-      {
-        qr_token: 'INDIEGO-DEMO-9481-OK',
-        pelicula_titulo: 'Blade Runner (1982)',
-        poster_url: 'https://images.unsplash.com/photo-1579783902614-a3fb3927b675?w=800&q=80',
-        sala_nombre: 'Sala 1 - Principal',
-        fecha_hora: new Date(Date.now() + 86400000 * 2).toISOString(),
-        formato: '2D',
-        idioma: 'Subtitulada',
-        status: 'activa',
-        total_pagado: 14200,
-        butacas: [
-          { fila: 'E', columna: 12, tipo: 'Estandar' },
-          { fila: 'E', columna: 13, tipo: 'Estandar' }
-        ],
-        candy_items: [{ nombre: 'Combo VHS Clásico', cantidad: 1 }],
-        created_at: new Date().toISOString(),
-        esFutura: true
-      },
-      {
-        qr_token: 'INDIEGO-PAST-1994-VT',
-        pelicula_titulo: 'Pulp Fiction (1994)',
-        poster_url: 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=800&q=80',
-        sala_nombre: 'Sala 2 - Clásicos 35mm',
-        fecha_hora: new Date(Date.now() - 86400000 * 5).toISOString(),
-        formato: '2D',
-        idioma: 'Subtitulada',
-        status: 'validada',
-        total_pagado: 9000,
-        butacas: [
-          { fila: 'F', columna: 10, tipo: 'VIP' },
-          { fila: 'F', columna: 11, tipo: 'VIP' }
-        ],
-        candy_items: [{ nombre: 'Balde Pochoclos Gigante', cantidad: 1 }],
-        created_at: new Date(Date.now() - 86400000 * 6).toISOString(),
-        esFutura: false
-      }
-    );
-
-    this.entradas.set(entradasEjemplo);
+    this.entradas.set([]);
     this.cargando.set(false);
   }
 
@@ -282,15 +244,22 @@ export class MisEntradasComponent implements OnInit {
     this.modalQrEntrada.set(null);
   }
 
+  haComenzado(entrada: EntradaUsuario): boolean {
+    if (this.esSoloCandy(entrada)) return false;
+    return Date.now() >= new Date(entrada.fecha_hora).getTime();
+  }
+
   puedeCancelar(entrada: EntradaUsuario): boolean {
     if (entrada.status !== 'activa') return false;
     const tiempoFuncion = new Date(entrada.fecha_hora).getTime();
+    if (tiempoFuncion <= Date.now()) return false;
     const limiteDosHoras = tiempoFuncion - 2 * 60 * 60 * 1000;
     return Date.now() < limiteDosHoras;
   }
 
   tiempoRestanteCancelacion(entrada: EntradaUsuario): string {
     const tiempoFuncion = new Date(entrada.fecha_hora).getTime();
+    if (tiempoFuncion <= Date.now()) return 'Función ya iniciada';
     const limite = tiempoFuncion - 2 * 60 * 60 * 1000;
     const ms = limite - Date.now();
     if (ms <= 0) return 'Plazo expirado (menos de 2 hs para la función)';
@@ -300,6 +269,14 @@ export class MisEntradasComponent implements OnInit {
   }
 
   abrirModalCancelacion(entrada: EntradaUsuario): void {
+    if (this.haComenzado(entrada)) {
+      this.toastServicio.error('No es posible cancelar ni solicitar reembolso: la función ya ha comenzado.');
+      return;
+    }
+    if (!this.puedeCancelar(entrada)) {
+      this.toastServicio.error('No es posible cancelar la entrada. El plazo límite es hasta 2 horas antes de la función.');
+      return;
+    }
     this.modalCancelarEntrada.set(entrada);
   }
 
@@ -311,51 +288,77 @@ export class MisEntradasComponent implements OnInit {
     const entrada = this.modalCancelarEntrada();
     if (!entrada) return;
 
+    const tiempoFuncion = new Date(entrada.fecha_hora).getTime();
+    if (tiempoFuncion <= Date.now()) {
+      this.toastServicio.error('No es posible cancelar ni solicitar reembolso: la función ya ha comenzado.');
+      this.modalCancelarEntrada.set(null);
+      return;
+    }
+
     if (!this.puedeCancelar(entrada)) {
       this.toastServicio.error('No es posible cancelar la entrada. El plazo límite es hasta 2 horas antes de la función.');
       this.modalCancelarEntrada.set(null);
       return;
     }
 
-    this.procesandoCancelacion.set(true);
     const usuario = this.authServicio.usuario();
+    if (!usuario) {
+      this.toastServicio.error('Debes iniciar sesión para cancelar esta entrada.');
+      this.modalCancelarEntrada.set(null);
+      return;
+    }
+
+    this.procesandoCancelacion.set(true);
     const saldoReintegrado = Number(entrada.total_pagado);
 
     try {
-      if (usuario) {
-        await this.supabaseServicio.cliente
-          .from('tickets')
-          .update({ status: 'cancelada' })
-          .eq('qr_token', entrada.qr_token);
+      const { data: actualizados, error: errTickets } = await this.supabaseServicio.cliente
+        .from('tickets')
+        .update({ status: 'cancelada' })
+        .eq('qr_token', entrada.qr_token)
+        .eq('status', 'activa')
+        .select('id');
 
-        const perfilActual = this.authServicio.perfil();
-        const saldoNuevo = (perfilActual?.saldo_credito ?? 0) + saldoReintegrado;
+      if (errTickets || !actualizados || actualizados.length === 0) {
+        this.toastServicio.error(
+          formatearErrorAmigable(errTickets, 'No se pudo cancelar la entrada en la base de datos.')
+        );
+        this.procesandoCancelacion.set(false);
+        this.modalCancelarEntrada.set(null);
+        return;
+      }
 
-        await this.supabaseServicio.cliente
-          .from('users_profiles')
-          .update({ saldo_credito: saldoNuevo })
-          .eq('id', usuario.id);
+      const perfilActual = this.authServicio.perfil();
+      const saldoNuevo = (perfilActual?.saldo_credito ?? 0) + saldoReintegrado;
 
+      const { error: errSaldo } = await this.supabaseServicio.cliente
+        .from('users_profiles')
+        .update({ saldo_credito: saldoNuevo })
+        .eq('id', usuario.id);
+
+      if (!errSaldo) {
         this.authServicio.perfil.update((p) =>
           p ? { ...p, saldo_credito: saldoNuevo } : null
         );
-
-        if (entrada.function_id) {
-          await this.listaEsperaServicio.procesarListaEspera(entrada.function_id);
-        }
       }
-    } catch {
+
+      if (entrada.function_id) {
+        await this.listaEsperaServicio.procesarListaEspera(entrada.function_id);
+      }
+
+      this.entradas.update((lista) =>
+        lista.map((e) =>
+          e.qr_token === entrada.qr_token ? { ...e, status: 'cancelada' } : e
+        )
+      );
+
+      this.toastServicio.exito(`Entrada cancelada. Se han reintegrado $${saldoReintegrado} en tu Saldo de Crédito.`);
+    } catch (err) {
+      this.toastServicio.error(formatearErrorAmigable(err, 'No se pudo completar la cancelación de la entrada.'));
+    } finally {
+      this.procesandoCancelacion.set(false);
+      this.modalCancelarEntrada.set(null);
     }
-
-    this.entradas.update((lista) =>
-      lista.map((e) =>
-        e.qr_token === entrada.qr_token ? { ...e, status: 'cancelada' } : e
-      )
-    );
-
-    this.toastServicio.exito(`Entrada cancelada. Se han reintegrado $${saldoReintegrado} en tu Saldo de Crédito.`);
-    this.procesandoCancelacion.set(false);
-    this.modalCancelarEntrada.set(null);
   }
 
   imprimir(): void {

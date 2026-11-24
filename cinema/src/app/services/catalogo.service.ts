@@ -147,28 +147,38 @@ export class CatalogoService {
     this.cargarCatalogo();
   }
 
-  esProximamente(pelicula: Pelicula): boolean {
-    const dias = diferenciaDiasDesdeReferencia(pelicula.estreno_fecha);
-    return dias > 31;
+  esProximamente(pelicula: Pelicula, funciones: FuncionCine[] = []): boolean {
+    const ahoraMs = Date.now();
+    if (funciones.length > 0) {
+      const funcionesActivas = funciones.filter(
+        (f) => f.movie_id === pelicula.id && f.estado !== 'cancelada' && new Date(f.fecha_hora_inicio).getTime() > ahoraMs
+      );
+      return funcionesActivas.length === 0;
+    }
+    if (pelicula.categoria_temporal) {
+      return pelicula.categoria_temporal === 'proximamente';
+    }
+    return this.proximamente().some((p) => p.id === pelicula.id);
   }
 
   esPreventa(pelicula: Pelicula, funciones: FuncionCine[] = []): boolean {
-    if (this.esProximamente(pelicula)) return false;
+    const ahoraMs = Date.now();
+    const funcionesActivas = funciones.filter(
+      (f) => f.movie_id === pelicula.id && f.estado !== 'cancelada' && new Date(f.fecha_hora_inicio).getTime() > ahoraMs
+    );
+    if (funcionesActivas.length === 0) return false;
     if (pelicula.is_preventa) return true;
-    const diasEstreno = diferenciaDiasDesdeReferencia(pelicula.estreno_fecha);
-    if (diasEstreno >= 7.5 && diasEstreno <= 31) return true;
-    return funciones.some((f) => {
-      const d = diferenciaDiasDesdeReferencia(f.fecha_hora_inicio);
-      return d >= 7.5 && d <= 31;
-    });
+    const limitePreventaMs = 7 * 24 * 60 * 60 * 1000;
+    return funcionesActivas.every((f) => new Date(f.fecha_hora_inicio).getTime() - ahoraMs > limitePreventaMs);
   }
 
   esCartelera(pelicula: Pelicula, funciones: FuncionCine[] = []): boolean {
-    if (this.esProximamente(pelicula)) return false;
-    return funciones.some((f) => {
-      const d = diferenciaDiasDesdeReferencia(f.fecha_hora_inicio);
-      return d >= 0 && d <= 6.999;
-    });
+    const ahoraMs = Date.now();
+    const funcionesActivas = funciones.filter(
+      (f) => f.movie_id === pelicula.id && f.estado !== 'cancelada' && new Date(f.fecha_hora_inicio).getTime() > ahoraMs
+    );
+    if (funcionesActivas.length === 0) return false;
+    return !this.esPreventa(pelicula, funciones);
   }
 
   async cargarCatalogo(): Promise<void> {
@@ -210,41 +220,32 @@ export class CatalogoService {
     const listaCartelera: Pelicula[] = [];
     const listaPreventas: Pelicula[] = [];
     const listaProximamente: Pelicula[] = [];
+    const ahoraMs = Date.now();
+    const limitePreventaMs = 7 * 24 * 60 * 60 * 1000;
 
     for (const pelicula of peliculas) {
-      const funcionesPeli = funciones.filter((f) => f.movie_id === pelicula.id && f.estado !== 'cancelada');
-      const diasEstreno = diferenciaDiasDesdeReferencia(pelicula.estreno_fecha);
+      const funcionesActivasFuturas = funciones.filter(
+        (f) => f.movie_id === pelicula.id && f.estado !== 'cancelada' && new Date(f.fecha_hora_inicio).getTime() > ahoraMs
+      );
 
-      const funcionesEn1a6Dias = funcionesPeli.filter((f) => {
-        const d = diferenciaDiasDesdeReferencia(f.fecha_hora_inicio);
-        return d >= 0 && d <= 6.999;
-      });
-
-      const funcionesEn8a31Dias = funcionesPeli.filter((f) => {
-        const d = diferenciaDiasDesdeReferencia(f.fecha_hora_inicio);
-        return d >= 7.5 && d <= 31;
-      });
-
-      if (diasEstreno > 31 && funcionesPeli.length === 0) {
+      if (funcionesActivasFuturas.length === 0) {
         pelicula.is_preventa = false;
         pelicula.categoria_temporal = 'proximamente';
         listaProximamente.push(pelicula);
-      } else if (
-        pelicula.is_preventa ||
-        (diasEstreno >= 7.5 && diasEstreno <= 31) ||
-        funcionesEn8a31Dias.length > 0 ||
-        (diasEstreno > 31 && funcionesPeli.length > 0 && funcionesEn1a6Dias.length === 0)
-      ) {
-        pelicula.is_preventa = true;
-        pelicula.categoria_temporal = 'preventa';
-        listaPreventas.push(pelicula);
-      } else if (funcionesEn1a6Dias.length > 0 || diasEstreno <= 6.999) {
-        pelicula.is_preventa = false;
-        pelicula.categoria_temporal = 'cartelera';
-        listaCartelera.push(pelicula);
       } else {
-        pelicula.categoria_temporal = 'cartelera';
-        listaCartelera.push(pelicula);
+        const todasSonPreventaLejana = funcionesActivasFuturas.every(
+          (f) => new Date(f.fecha_hora_inicio).getTime() - ahoraMs > limitePreventaMs
+        );
+
+        if (pelicula.is_preventa || todasSonPreventaLejana) {
+          pelicula.is_preventa = true;
+          pelicula.categoria_temporal = 'preventa';
+          listaPreventas.push(pelicula);
+        } else {
+          pelicula.is_preventa = false;
+          pelicula.categoria_temporal = 'cartelera';
+          listaCartelera.push(pelicula);
+        }
       }
     }
 
@@ -253,17 +254,6 @@ export class CatalogoService {
     this.preventas.set(listaPreventas);
     this.proximamente.set(listaProximamente);
     this.todasLasPeliculas.set([...listaCartelera, ...listaPreventas, ...listaProximamente]);
-  }
-
-  async limpiarFuncionesPasadas(): Promise<void> {
-    const refIso = `${FECHA_REFERENCIA_BASE}T00:00:00Z`;
-    try {
-      await this.supabaseServicio.cliente
-        .from('functions')
-        .delete()
-        .lt('fecha_hora_fin', refIso);
-    } catch {
-    }
   }
 
   async obtenerPeliculaPorId(id: string): Promise<Pelicula | null> {

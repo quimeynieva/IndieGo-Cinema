@@ -592,46 +592,84 @@ export class CandyCarritoService {
 
     try {
       if (butacas.length > 0 && fn) {
-        for (const butaca of butacas) {
-          await this.supabaseServicio.cliente.from('tickets').insert({
-            function_id: fn.id,
-            seat_id: butaca.id,
-            user_profile_id: perfil?.id ?? null,
-            status: 'activa',
-            precio_pagado: butaca.precio,
-            qr_token: qrToken,
-            candy_items: candyItemsJson
-          });
+        const filasTickets = butacas.map((butaca) => ({
+          function_id: fn.id,
+          seat_id: butaca.id,
+          user_profile_id: perfil?.id ?? null,
+          status: 'activa',
+          precio_pagado: butaca.precio,
+          qr_token: qrToken,
+          candy_items: candyItemsJson
+        }));
+
+        const { data: insertados, error: insertErr } = await this.supabaseServicio.cliente
+          .from('tickets')
+          .insert(filasTickets)
+          .select('id');
+
+        if (insertErr) {
+          return {
+            exito: false,
+            error: formatearErrorAmigable(insertErr, 'No se pudo registrar la entrada en la base de datos.')
+          };
         }
+
+        if (!insertados || insertados.length === 0) {
+          return {
+            exito: false,
+            error: 'No se pudo confirmar el guardado de tus entradas en la base de datos. Verificá tu sesión e intentá nuevamente.'
+          };
+        }
+
         if (perfil) {
           await this.listaEsperaServicio.marcarCompletadoSiCorresponde(fn.id, perfil.id);
         }
       } else {
-        const { data: firstFn } = await this.supabaseServicio.cliente
+        const { data: firstFn, error: fnErr } = await this.supabaseServicio.cliente
           .from('functions')
           .select('id, sala_id')
           .limit(1)
           .maybeSingle();
 
-        if (firstFn) {
-          const { data: firstSeat } = await this.supabaseServicio.cliente
-            .from('seats')
-            .select('id')
-            .eq('sala_id', firstFn.sala_id)
-            .limit(1)
-            .maybeSingle();
+        if (fnErr || !firstFn) {
+          return {
+            exito: false,
+            error: 'No se encontró una función o sala disponible para registrar el pedido de Candy Bar.'
+          };
+        }
 
-          if (firstSeat) {
-            await this.supabaseServicio.cliente.from('tickets').insert({
-              function_id: firstFn.id,
-              seat_id: firstSeat.id,
-              user_profile_id: perfil?.id ?? null,
-              status: 'activa',
-              precio_pagado: totalAPagar,
-              qr_token: qrToken,
-              candy_items: candyItemsJson
-            });
-          }
+        const { data: firstSeat, error: seatErr } = await this.supabaseServicio.cliente
+          .from('seats')
+          .select('id')
+          .eq('sala_id', firstFn.sala_id)
+          .limit(1)
+          .maybeSingle();
+
+        if (seatErr || !firstSeat) {
+          return {
+            exito: false,
+            error: 'No se encontró una butaca de referencia para registrar el pedido de Candy Bar.'
+          };
+        }
+
+        const { data: candyInsertado, error: candyInsertErr } = await this.supabaseServicio.cliente
+          .from('tickets')
+          .insert({
+            function_id: firstFn.id,
+            seat_id: firstSeat.id,
+            user_profile_id: perfil?.id ?? null,
+            status: 'activa',
+            precio_pagado: totalAPagar,
+            qr_token: qrToken,
+            candy_items: candyItemsJson
+          })
+          .select('id');
+
+        if (candyInsertErr || !candyInsertado || candyInsertado.length === 0) {
+          return {
+            exito: false,
+            error: formatearErrorAmigable(candyInsertErr, 'No se pudo registrar el pedido de Candy Bar en la base de datos.')
+          };
         }
       }
 
@@ -658,7 +696,11 @@ export class CandyCarritoService {
           })
           .eq('id', perfil.id);
       }
-    } catch {
+    } catch (error) {
+      return {
+        exito: false,
+        error: formatearErrorAmigable(error, 'Ocurrió un error inesperado al procesar la compra.')
+      };
     }
 
     const restriccionEdad = esSoloCandy ? 0 : (peli?.restriccion_edad ?? 0);

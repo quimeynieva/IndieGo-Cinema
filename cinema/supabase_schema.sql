@@ -421,8 +421,8 @@ CREATE POLICY "Solo administradores pueden modificar butacas" ON public.seats
 -- 6. TICKETS
 CREATE POLICY "Lectura de tickets" ON public.tickets
   FOR SELECT USING (
-    auth.uid() = user_profile_id 
-    OR user_profile_id IS NULL 
+    auth.uid() = user_profile_id
+    OR user_profile_id IS NULL
     OR public.get_current_user_role() IN ('admin', 'empleado')
     OR public.user_has_admin_permission('reportes')
     OR public.user_has_admin_permission('funciones')
@@ -430,15 +430,16 @@ CREATE POLICY "Lectura de tickets" ON public.tickets
 
 CREATE POLICY "Inserción de tickets (registrados y anónimos)" ON public.tickets
   FOR INSERT WITH CHECK (
-    user_profile_id IS NULL 
-    OR auth.uid() = user_profile_id 
+    user_profile_id IS NULL
+    OR auth.uid() = user_profile_id
     OR public.get_current_user_role() = 'admin'
   );
 
 CREATE POLICY "Actualización de tickets" ON public.tickets
   FOR UPDATE USING (
-    auth.uid() = user_profile_id 
+    auth.uid() = user_profile_id
     OR public.get_current_user_role() IN ('admin', 'empleado')
+    OR public.user_has_admin_permission('funciones')
   );
 
 -- 7. CANDY_PRODUCTS

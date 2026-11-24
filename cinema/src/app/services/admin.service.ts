@@ -96,7 +96,7 @@ export class AdminService {
       candyItems?: { nombre: string; cantidad: number }[];
     };
   }> {
-    const tokenLimpio = qrToken.trim().toUpperCase();
+    const tokenLimpio = qrToken.replace(/^TOKEN:\s*/i, '').trim().toUpperCase();
     if (!tokenLimpio) {
       return { exito: false, mensaje: 'Por favor, ingresa o escanea un código QR válido.' };
     }
@@ -105,9 +105,16 @@ export class AdminService {
       const { data, error } = await this.supabaseServicio.cliente
         .from('tickets')
         .select('*, function:functions(*, movie:movies(*), sala:salas(*))')
-        .eq('qr_token', tokenLimpio);
+        .ilike('qr_token', tokenLimpio);
 
-      if (error || !data || data.length === 0) {
+      if (error) {
+        return {
+          exito: false,
+          mensaje: formatearErrorAmigable(error, 'No se pudo consultar el código QR en la base de datos.')
+        };
+      }
+
+      if (!data || data.length === 0) {
         return {
           exito: false,
           mensaje: `Código QR "${tokenLimpio}" inexistente en la base de datos.`
@@ -142,10 +149,25 @@ export class AdminService {
         };
       }
 
-      await this.supabaseServicio.cliente
+      const { data: actualizados, error: updateErr } = await this.supabaseServicio.cliente
         .from('tickets')
         .update({ status: 'validada' })
-        .eq('qr_token', tokenLimpio);
+        .eq('qr_token', primerTicket.qr_token)
+        .select('id');
+
+      if (updateErr) {
+        return {
+          exito: false,
+          mensaje: formatearErrorAmigable(updateErr, 'No se pudo actualizar el estado de la entrada.')
+        };
+      }
+
+      if (!actualizados || actualizados.length === 0) {
+        return {
+          exito: false,
+          mensaje: 'No tenés permisos en la base de datos para validar esta entrada. Verificá tu sesión de empleado o administrador.'
+        };
+      }
 
       return {
         exito: true,
@@ -373,40 +395,85 @@ export class AdminService {
 
   async obtenerMetricasReportes(): Promise<ReporteMetricas> {
     try {
-      const { data: ticketsData, error } = await this.supabaseServicio.cliente
+      let ticketsData: Array<Record<string, any>> = [];
+      const resJoin = await this.supabaseServicio.cliente
         .from('tickets')
-        .select('*, function:functions(*, movie:movies(*))');
+        .select('id, function_id, status, precio_pagado, qr_token, candy_items, function:functions(id, movie_id, movie:movies(id, titulo))')
+        .in('status', ['activa', 'validada']);
 
-      if (!error && ticketsData && ticketsData.length > 0) {
+      if (!resJoin.error && resJoin.data) {
+        ticketsData = resJoin.data as Array<Record<string, any>>;
+      } else {
+        const resSimple = await this.supabaseServicio.cliente
+          .from('tickets')
+          .select('id, function_id, status, precio_pagado, qr_token, candy_items')
+          .in('status', ['activa', 'validada']);
+        if (!resSimple.error && resSimple.data) {
+          ticketsData = resSimple.data as Array<Record<string, any>>;
+        }
+      }
+
+      if (ticketsData.length > 0) {
+        const tituloPorFuncion = new Map<string, string>();
+        const faltanTitulos = ticketsData.some((t) => !t['function']?.['movie']?.['titulo'] && t['function_id']);
+
+        if (faltanTitulos) {
+          const [resFns, resMovies] = await Promise.all([
+            this.supabaseServicio.cliente.from('functions').select('id, movie_id'),
+            this.supabaseServicio.cliente.from('movies').select('id, titulo')
+          ]);
+          const pelisPorId = new Map<string, string>();
+          if (resMovies.data) {
+            for (const m of resMovies.data as Array<{ id: string; titulo: string }>) {
+              pelisPorId.set(m.id, m.titulo);
+            }
+          }
+          if (resFns.data) {
+            for (const fn of resFns.data as Array<{ id: string; movie_id: string }>) {
+              const tit = pelisPorId.get(fn.movie_id);
+              if (tit) tituloPorFuncion.set(fn.id, tit);
+            }
+          }
+        }
+
         let totalFacturado = 0;
         let totalEntradas = 0;
         let totalSnacks = 0;
         const peliculasMap = new Map<string, { titulo: string; vistas: number; recaudacion: number }>();
         const candyMap = new Map<string, { nombre: string; vendidos: number; categoria: string; recaudacion: number }>();
+        const qrTokensCandyProcesados = new Set<string>();
 
         for (const t of ticketsData) {
-          if (t.status !== 'cancelada') {
-            const precioEntrada = Number(t.precio_pagado || 0);
-            totalFacturado += precioEntrada;
-            totalEntradas++;
+          const precioEntrada = Number(t['precio_pagado'] || 0);
+          totalFacturado += precioEntrada;
+          totalEntradas++;
 
-            const titulo = t.function?.movie?.titulo || 'Película General';
-            const peli = peliculasMap.get(titulo) || { titulo, vistas: 0, recaudacion: 0 };
-            peli.vistas++;
-            peli.recaudacion += precioEntrada;
-            peliculasMap.set(titulo, peli);
+          const titulo =
+            t['function']?.['movie']?.['titulo'] ||
+            (t['function_id'] ? tituloPorFuncion.get(String(t['function_id'])) : undefined) ||
+            'Película General';
 
-            if (t.candy_items && Array.isArray(t.candy_items)) {
-              for (const item of t.candy_items) {
+          const peli = peliculasMap.get(titulo) || { titulo, vistas: 0, recaudacion: 0 };
+          peli.vistas++;
+          peli.recaudacion += precioEntrada;
+          peliculasMap.set(titulo, peli);
+
+          const token = String(t['qr_token'] || t['id']);
+          if (!qrTokensCandyProcesados.has(token)) {
+            qrTokensCandyProcesados.add(token);
+            const candyItems = t['candy_items'];
+            if (Array.isArray(candyItems)) {
+              for (const item of candyItems) {
                 const cant = Number(item.cantidad || 0);
-                const subt = Number(item.subtotal || 0);
+                const subt = Number(item.subtotal || ((item.precio_unitario || 0) * cant) || 0);
                 totalSnacks += cant;
                 totalFacturado += subt;
 
-                const c = candyMap.get(item.nombre) || { nombre: item.nombre, vendidos: 0, categoria: 'Candy Bar', recaudacion: 0 };
+                const nombreSnack = String(item.nombre || 'Snack');
+                const c = candyMap.get(nombreSnack) || { nombre: nombreSnack, vendidos: 0, categoria: 'Candy Bar', recaudacion: 0 };
                 c.vendidos += cant;
                 c.recaudacion += subt;
-                candyMap.set(item.nombre, c);
+                candyMap.set(nombreSnack, c);
               }
             }
           }
@@ -633,10 +700,14 @@ export class AdminService {
     adminId: string | null = null
   ): Promise<{ exito: boolean; error?: string }> {
     try {
-      await this.supabaseServicio.cliente
+      const { error } = await this.supabaseServicio.cliente
         .from('candy_products')
         .update({ precio, puntos_costo: puntosCosto })
         .eq('id', productoId);
+
+      if (error) {
+        return { exito: false, error: formatearErrorAmigable(error, 'No se pudo actualizar el producto del Candy Bar.') };
+      }
 
       await this.registrarAuditLog(
         'Modificó valores de producto candy',
@@ -655,7 +726,7 @@ export class AdminService {
       porcentaje: number;
       edad_minima?: number;
       is_first_purchase?: boolean;
-      limite_usos?: number;
+      limite_usos?: number | null;
     },
     adminId: string | null = null
   ): Promise<{ exito: boolean; error?: string }> {
@@ -664,17 +735,19 @@ export class AdminService {
         codigo: cupon.codigo,
         porcentaje: cupon.porcentaje,
         edad_minima: cupon.edad_minima || 0,
-        is_first_purchase: cupon.is_first_purchase || false,
+        is_first_purchase: Boolean(cupon.is_first_purchase),
+        limite_usos: cupon.limite_usos && cupon.limite_usos > 0 ? cupon.limite_usos : null,
         activo: true,
         usos_actuales: 0
       };
-      if (cupon.limite_usos && cupon.limite_usos > 0) {
-        payload['limite_usos'] = cupon.limite_usos;
-      }
 
-      await this.supabaseServicio.cliente
+      const { error } = await this.supabaseServicio.cliente
         .from('coupons')
         .insert(payload);
+
+      if (error) {
+        return { exito: false, error: formatearErrorAmigable(error, 'No se pudo crear el cupón de descuento.') };
+      }
 
       await this.registrarAuditLog(
         'Creó cupón de descuento',
@@ -682,7 +755,8 @@ export class AdminService {
           codigo: cupon.codigo,
           porcentaje: cupon.porcentaje,
           edad_minima: cupon.edad_minima,
-          limite_usos: cupon.limite_usos
+          is_first_purchase: Boolean(cupon.is_first_purchase),
+          limite_usos: payload['limite_usos']
         },
         adminId
       );

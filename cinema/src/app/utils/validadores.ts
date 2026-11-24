@@ -159,6 +159,20 @@ export function preciosFuncionValidator(): ValidatorFn {
   };
 }
 
+export function fechaHoraFuturaFuncionValidator(): ValidatorFn {
+  return (group: AbstractControl): ValidationErrors | null => {
+    const fecha = group.get('fecha')?.value;
+    const hora = group.get('hora')?.value;
+    if (!fecha || !hora) return null;
+    const fechaHora = new Date(`${fecha}T${hora}:00`);
+    if (isNaN(fechaHora.getTime())) return null;
+    if (fechaHora.getTime() <= Date.now()) {
+      return { fechaPasada: true };
+    }
+    return null;
+  };
+}
+
 export function fechaCoherenteValidator(anioMinimo: number = 1900, anioMaximo: number = 2035): ValidatorFn {
   return (control: AbstractControl): ValidationErrors | null => {
     const raw = control.value;

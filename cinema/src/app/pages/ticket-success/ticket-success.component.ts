@@ -1,6 +1,8 @@
 import { Component, inject, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CurrencyPipe, DatePipe } from '@angular/common';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { BrowserQRCodeSvgWriter } from '@zxing/browser';
 import { CandyCarritoService } from '../../services/candy-carrito.service';
 import { AuthService } from '../../services/auth.service';
 import { NavbarComponent } from '../../components/navbar/navbar.component';
@@ -14,6 +16,7 @@ import { TicketGenerado } from '../../models/candy.model';
 export class TicketSuccessComponent {
   readonly carritoServicio = inject(CandyCarritoService);
   readonly authServicio = inject(AuthService);
+  private readonly sanitizer = inject(DomSanitizer);
 
   readonly ticket = computed<TicketGenerado>(() => {
     const t = this.carritoServicio.ultimoTicket();
@@ -48,6 +51,19 @@ export class TicketSuccessComponent {
       aviso_restriccion: 'CLASIFICACIÓN +13: Si el espectador es menor de 13 años, debe ingresar acompañado de un adulto responsable.',
       created_at: new Date().toISOString()
     };
+  });
+
+  readonly qrSvgSafe = computed<SafeHtml>(() => {
+    const token = this.ticket()?.qr_token;
+    if (!token) return '';
+    try {
+      const writer = new BrowserQRCodeSvgWriter();
+      const svg = writer.write(token, 180, 180);
+      svg.setAttribute('class', 'w-40 h-40 sm:w-44 sm:h-44 mx-auto');
+      return this.sanitizer.bypassSecurityTrustHtml(svg.outerHTML);
+    } catch {
+      return '';
+    }
   });
 
   imprimir(): void {

@@ -69,7 +69,7 @@ export class ValidadorQrComponent implements OnDestroy {
         videoEl,
         (result) => {
           if (result) {
-            const texto = result.getText();
+            const texto = result.getText()?.replace(/^TOKEN:\s*/i, '').trim().toUpperCase();
             if (texto && !this.validando() && texto !== this.ultimoResultado()?.token) {
               this.codigoInput.set(texto);
               void this.validarManual();
@@ -92,7 +92,7 @@ export class ValidadorQrComponent implements OnDestroy {
   }
 
   async validarManual(): Promise<void> {
-    const token = this.codigoInput().trim();
+    const token = this.codigoInput().replace(/^TOKEN:\s*/i, '').trim().toUpperCase();
     if (!token) {
       this.toastServicio.error('Ingresa el código o hash del QR para validar.');
       return;
