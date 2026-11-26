@@ -9,6 +9,7 @@ import { ProductoCandy, CuponDescuento } from '../models/candy.model';
 import { PermisoAdmin, RolPersonalizado, RolUsuario } from '../models/usuario.model';
 import { formatearErrorAmigable } from '../utils/errores';
 import { generarReporteAdminPdf } from '../utils/pdf-generator';
+import { calcularDiasHastaEstreno } from './catalogo.service';
 
 const ROLES_LOCAL_KEY = 'indiego_roles_personalizados_local';
 
@@ -239,8 +240,11 @@ export class AdminService {
 
     const inicio = new Date(fechaHoraInicio);
     const finConLimpieza = new Date(inicio.getTime() + (duracionMinutos + 30) * 60 * 1000);
-    const diasHastaFuncion = (inicio.getTime() - Date.now()) / (1000 * 60 * 60 * 24);
-    const esPreventaFuncion = diasHastaFuncion > 7;
+    const hoyLocal = new Date();
+    hoyLocal.setHours(0, 0, 0, 0);
+    const inicioLocal = new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate(), 0, 0, 0, 0);
+    const diasHastaFuncion = Math.round((inicioLocal.getTime() - hoyLocal.getTime()) / (1000 * 60 * 60 * 24));
+    const esPreventaFuncion = diasHastaFuncion >= 8 && diasHastaFuncion <= 30;
 
     try {
       const { data, error } = await this.supabaseServicio.cliente
@@ -300,13 +304,20 @@ export class AdminService {
       const tituloPelicula = movieData?.titulo ? String(movieData.titulo) : 'la película';
 
       if (movieData) {
-        const fechaEstrenoActual = movieData.estreno_fecha ? new Date(movieData.estreno_fecha) : null;
+        const fechaEstrenoActualStr = movieData.estreno_fecha ? String(movieData.estreno_fecha).slice(0, 10) : null;
         const fechaFuncionIso = inicioFuncion.toISOString().split('T')[0];
+        const estrenoEfectivo =
+          fechaEstrenoActualStr && fechaEstrenoActualStr > fechaFuncionIso
+            ? fechaFuncionIso
+            : (fechaEstrenoActualStr || fechaFuncionIso);
+        const diasHastaEstreno = calcularDiasHastaEstreno(estrenoEfectivo);
+        const esPreventaReal = diasHastaEstreno >= 8 && diasHastaEstreno <= 30;
+
         const patchPelicula: Record<string, unknown> = {
-          is_preventa: esPreventa
+          is_preventa: esPreventaReal
         };
 
-        if (fechaEstrenoActual && fechaEstrenoActual.getTime() > inicioFuncion.getTime()) {
+        if (fechaEstrenoActualStr && fechaEstrenoActualStr > fechaFuncionIso) {
           patchPelicula['estreno_fecha'] = fechaFuncionIso;
         }
 
