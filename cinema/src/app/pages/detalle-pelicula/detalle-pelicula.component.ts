@@ -2,7 +2,7 @@ import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { CatalogoService } from '../../services/catalogo.service';
+import { CatalogoService, calcularDiasHastaEstreno } from '../../services/catalogo.service';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
 import { ListaEsperaService } from '../../services/lista-espera.service';
@@ -101,16 +101,24 @@ export class DetallePeliculaComponent implements OnInit {
     ]);
 
     const ahoraMs = Date.now();
-    const funcionesActivas = funcionesObtenidas.filter(
-      (f) => f.estado !== 'cancelada' && new Date(f.fecha_hora_inicio).getTime() > ahoraMs
-    );
+    const esEstrenoLejano = peliculaObtenida
+      ? calcularDiasHastaEstreno(peliculaObtenida.estreno_fecha) > 30
+      : false;
+    const funcionesActivas = esEstrenoLejano
+      ? []
+      : funcionesObtenidas.filter(
+          (f) => f.estado !== 'cancelada' && new Date(f.fecha_hora_inicio).getTime() > ahoraMs
+        );
     this.pelicula.set(peliculaObtenida);
     this.funciones.set(funcionesActivas);
     this.resenas.set(resenasObtenidas);
 
-    const dispMap = await this.listaEsperaServicio.obtenerDisponibilidadFunciones(
-      funcionesActivas.map((f) => f.id)
-    );
+    const dispMap =
+      funcionesActivas.length > 0
+        ? await this.listaEsperaServicio.obtenerDisponibilidadFunciones(
+            funcionesActivas.map((f) => f.id)
+          )
+        : new Map<string, DisponibilidadFuncion>();
     this.disponibilidadMap.set(dispMap);
 
     const usuario = this.authServicio.usuario();

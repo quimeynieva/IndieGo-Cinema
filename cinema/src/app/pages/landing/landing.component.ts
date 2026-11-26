@@ -21,7 +21,10 @@ export class LandingComponent implements OnInit {
   readonly alertasActivas = signal<Set<string>>(new Set<string>());
 
   async ngOnInit(): Promise<void> {
-    await this.cargarAlertasUsuario();
+    await Promise.all([
+      this.catalogoServicio.cargarCatalogo(),
+      this.cargarAlertasUsuario()
+    ]);
   }
 
   async cargarAlertasUsuario(): Promise<void> {

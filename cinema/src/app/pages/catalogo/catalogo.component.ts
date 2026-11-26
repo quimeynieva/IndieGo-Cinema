@@ -84,10 +84,15 @@ export class CatalogoComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     const usuario = this.authServicio.usuario();
+    const tareas: Promise<unknown>[] = [this.catalogoServicio.cargarCatalogo()];
     if (usuario) {
-      const ids = await this.catalogoServicio.obtenerAlertasUsuario(usuario.id);
-      this.alertasActivas.set(new Set(ids));
+      tareas.push(
+        this.catalogoServicio.obtenerAlertasUsuario(usuario.id).then((ids) => {
+          this.alertasActivas.set(new Set(ids));
+        })
+      );
     }
+    await Promise.all(tareas);
   }
 
   toggleGenero(genero: string): void {
