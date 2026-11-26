@@ -1,12 +1,14 @@
 import { Injectable, inject, signal, WritableSignal } from '@angular/core';
 import { SupabaseService } from './supabase.service';
 import { ListaEsperaService } from './lista-espera.service';
+import { CandyCarritoService } from './candy-carrito.service';
 import { LogAuditoria, ReporteMetricas, UsuarioAdminListado } from '../models/admin.model';
 import { Pelicula } from '../models/pelicula.model';
 import { FuncionCine, SalaCine, FormatoProyeccion, IdiomaProyeccion, ResultadoCancelacionAtomica } from '../models/funcion.model';
 import { ProductoCandy, CuponDescuento } from '../models/candy.model';
 import { PermisoAdmin, RolPersonalizado, RolUsuario } from '../models/usuario.model';
 import { formatearErrorAmigable } from '../utils/errores';
+import { generarReporteAdminPdf } from '../utils/pdf-generator';
 
 const ROLES_LOCAL_KEY = 'indiego_roles_personalizados_local';
 
@@ -16,6 +18,7 @@ const ROLES_LOCAL_KEY = 'indiego_roles_personalizados_local';
 export class AdminService {
   private readonly supabaseServicio = inject(SupabaseService);
   private readonly listaEsperaServicio = inject(ListaEsperaService);
+  private readonly candyCarritoServicio = inject(CandyCarritoService, { optional: true });
 
   readonly auditLogs: WritableSignal<LogAuditoria[]> = signal<LogAuditoria[]>([]);
   readonly salas: WritableSignal<SalaCine[]> = signal<SalaCine[]>([]);
@@ -440,20 +443,20 @@ export class AdminService {
           }
         }
 
-        const totalPeliRecaudacion = Array.from(peliculasMap.values()).reduce((acc, p) => acc + p.recaudacion, 0) || 1;
+        const totalPeliUnidades = Array.from(peliculasMap.values()).reduce((acc, p) => acc + p.vistas, 0) || 1;
         const peliculasMasVistas = Array.from(peliculasMap.values())
-          .sort((a, b) => b.vistas - a.vistas)
+          .sort((a, b) => b.vistas - a.vistas || a.titulo.localeCompare(b.titulo))
           .slice(0, 5)
           .map((p) => ({
             titulo: p.titulo,
             vistas: p.vistas,
             recaudacion: p.recaudacion,
-            porcentaje: Math.round((p.recaudacion / totalPeliRecaudacion) * 100)
+            porcentaje: Math.round((p.vistas / totalPeliUnidades) * 100)
           }));
 
         const totalCandyUnidades = Array.from(candyMap.values()).reduce((acc, c) => acc + c.vendidos, 0) || 1;
         const candyMasVendido = Array.from(candyMap.values())
-          .sort((a, b) => b.vendidos - a.vendidos)
+          .sort((a, b) => b.vendidos - a.vendidos || a.nombre.localeCompare(b.nombre))
           .slice(0, 5)
           .map((c) => ({
             nombre: c.nombre,
@@ -581,6 +584,7 @@ export class AdminService {
       }
 
       const res = (data || {}) as Record<string, unknown>;
+      this.candyCarritoServicio?.purgarFuncionCancelada(funcionId, true);
       await this.cargarAuditLogs();
 
       return {
@@ -644,6 +648,7 @@ export class AdminService {
         };
       }
 
+      this.candyCarritoServicio?.purgarFuncionCancelada(funcionId, true);
       await this.registrarAuditLog('Eliminó función programada', { funcion_id: funcionId }, adminId);
       return { exito: true };
     } catch (err) {
@@ -887,6 +892,11 @@ export class AdminService {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+  }
+
+  async exportarReportePdf(metricasActuales?: ReporteMetricas | null): Promise<void> {
+    const met = metricasActuales ?? (await this.obtenerMetricasReportes());
+    generarReporteAdminPdf(met);
   }
 
   private leerRolesLocales(): RolPersonalizado[] {

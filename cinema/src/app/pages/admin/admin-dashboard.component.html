@@ -117,7 +117,7 @@
                     <div class="flex flex-col sm:flex-row sm:justify-between text-xs mb-1.5 gap-0.5">
                       <span class="font-medium text-cinema-text truncate">{{ peli.titulo }}</span>
                       <span class="font-mono text-cinema-muted shrink-0">
-                        {{ peli.vistas }} esp. · <strong class="text-cinema-text">{{ peli.recaudacion | currency:'ARS':'symbol-narrow':'1.0-0' }}</strong>
+                        <strong class="text-cinema-text">{{ peli.vistas }} entradas</strong> ({{ peli.porcentaje }}%) · {{ peli.recaudacion | currency:'ARS':'symbol-narrow':'1.0-0' }}
                       </span>
                     </div>
 
@@ -150,14 +150,14 @@
                     <div class="flex flex-col sm:flex-row sm:justify-between text-xs mb-1.5 gap-0.5">
                       <span class="font-medium text-cinema-text truncate">{{ snack.nombre }}</span>
                       <span class="font-mono text-cinema-muted shrink-0">
-                        {{ snack.vendidos }} u. · <strong class="text-cinema-text">{{ snack.recaudacion | currency:'ARS':'symbol-narrow':'1.0-0' }}</strong>
+                        <strong class="text-cinema-text">{{ snack.vendidos }} u.</strong> ({{ snack.porcentaje }}%) · {{ snack.recaudacion | currency:'ARS':'symbol-narrow':'1.0-0' }}
                       </span>
                     </div>
 
                     <div class="w-full bg-cinema-bg h-2.5 rounded-full border border-white/5 overflow-hidden">
                       <div
                         class="bg-amber-500 h-full rounded-full transition-all duration-700"
-                        [style.width.%]="m.totalSnacks > 0 ? (snack.vendidos / m.totalSnacks) * 100 : 0"
+                        [style.width.%]="snack.porcentaje"
                       ></div>
                     </div>
                   </div>

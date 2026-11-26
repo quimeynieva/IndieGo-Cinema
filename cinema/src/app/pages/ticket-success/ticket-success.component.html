@@ -13,6 +13,14 @@
     <div class="flex items-center gap-2 flex-wrap">
       <button
         type="button"
+        (click)="descargarPdf()"
+        class="px-3.5 py-2 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors cursor-pointer"
+      >
+        Descargar PDF
+      </button>
+
+      <button
+        type="button"
         (click)="imprimir()"
         class="px-3.5 py-2 rounded-md bg-cinema-surface hover:bg-cinema-elevated text-cinema-text text-xs font-medium border border-white/10 hover:border-white/25 transition-colors cursor-pointer"
       >

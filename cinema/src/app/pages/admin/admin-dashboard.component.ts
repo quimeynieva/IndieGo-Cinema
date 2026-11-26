@@ -1223,7 +1223,8 @@ export class AdminDashboardComponent implements OnInit {
     this.toastServicio.exito('Reporte de ventas exportado en formato CSV/Excel.');
   }
 
-  exportarPdf(): void {
-    window.print();
+  async exportarPdf(): Promise<void> {
+    await this.adminServicio.exportarReportePdf(this.metricas());
+    this.toastServicio.exito('Reporte estadístico descargado en formato PDF.');
   }
 }

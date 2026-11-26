@@ -12,6 +12,7 @@ import { ListaEsperaService } from '../../services/lista-espera.service';
 import { NotificacionesService } from '../../services/notificaciones.service';
 import { NavbarComponent } from '../../components/navbar/navbar.component';
 import { formatearErrorAmigable } from '../../utils/errores';
+import { generarTicketEntradaPdf } from '../../utils/pdf-generator';
 
 export interface ButacaEntrada {
   fila: string;
@@ -479,6 +480,26 @@ export class MisEntradasComponent implements OnInit, OnDestroy {
       this.procesandoCancelacion.set(false);
       this.modalCancelarEntrada.set(null);
     }
+  }
+
+  descargarPdf(entrada: EntradaUsuario): void {
+    const perfil = this.authServicio.perfil();
+    const titular = perfil ? `${perfil.nombre || ''} ${perfil.apellido || ''}`.trim() : undefined;
+
+    generarTicketEntradaPdf({
+      qr_token: entrada.qr_token,
+      pelicula_titulo: entrada.pelicula_titulo,
+      sala_nombre: entrada.sala_nombre,
+      fecha_hora: entrada.fecha_hora,
+      formato: entrada.formato,
+      idioma: entrada.idioma,
+      cliente_nombre: titular || this.authServicio.usuario()?.email || undefined,
+      status: entrada.status,
+      butacas: entrada.butacas,
+      candy_items: entrada.candy_items,
+      total_pagado: entrada.total_pagado
+    });
+    this.toastServicio.exito('Entrada descargada en formato PDF.');
   }
 
   imprimir(): void {

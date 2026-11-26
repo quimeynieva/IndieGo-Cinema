@@ -1,6 +1,8 @@
-import { Injectable, inject, signal, computed, WritableSignal } from '@angular/core';
+import { Injectable, inject, signal, computed, effect, WritableSignal } from '@angular/core';
+import { RealtimeChannel } from '@supabase/supabase-js';
 import { SupabaseService } from './supabase.service';
 import { ListaEsperaService } from './lista-espera.service';
+import { ToastService } from './toast.service';
 import { formatearErrorAmigable } from '../utils/errores';
 import { FuncionCine } from '../models/funcion.model';
 import { Pelicula } from '../models/pelicula.model';
@@ -15,6 +17,12 @@ import { calcularEdad } from '../utils/validadores';
 export class CandyCarritoService {
   private readonly supabaseServicio = inject(SupabaseService);
   private readonly listaEsperaServicio = inject(ListaEsperaService);
+  private readonly toastServicio = inject(ToastService);
+
+  private canalFuncionRealtime: RealtimeChannel | null = null;
+  private funcionSuscriptaId: string | null = null;
+
+  readonly ultimoMotivoPurga = signal<'cancelada' | 'ocupadas' | null>(null);
 
   readonly productosCandy: WritableSignal<ProductoCandy[]> = signal<ProductoCandy[]>([]);
   readonly cargandoProductos: WritableSignal<boolean> = signal<boolean>(false);
@@ -165,6 +173,76 @@ export class CandyCarritoService {
     this.cargarProductosCandy();
     this.restaurarEstadoAlmacenado();
     void this.sincronizarButacasDisponibles();
+
+    effect(() => {
+      const fn = this.funcion();
+      const tieneButacas = this.butacasSeleccionadas().length > 0;
+      const esUuid = fn?.id ? /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(fn.id) : false;
+
+      if (fn && tieneButacas && esUuid && fn.id !== this.funcionSuscriptaId) {
+        this.suscribirRealtimeFuncion(fn.id);
+      } else if ((!fn || !tieneButacas || !esUuid) && this.funcionSuscriptaId) {
+        this.desuscribirRealtimeFuncion();
+      }
+    });
+  }
+
+  private suscribirRealtimeFuncion(funcionId: string): void {
+    this.desuscribirRealtimeFuncion();
+    this.funcionSuscriptaId = funcionId;
+
+    this.canalFuncionRealtime = this.supabaseServicio.cliente
+      .channel(`carrito-funcion-${funcionId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'functions',
+          filter: `id=eq.${funcionId}`
+        },
+        (payload) => {
+          const evento = payload.eventType;
+          const nuevo = payload.new as Record<string, unknown> | null;
+          if (evento === 'DELETE' || (evento === 'UPDATE' && nuevo?.['estado'] === 'cancelada')) {
+            this.purgarFuncionCancelada(funcionId, true);
+          }
+        }
+      )
+      .subscribe();
+  }
+
+  private desuscribirRealtimeFuncion(): void {
+    this.funcionSuscriptaId = null;
+    if (this.canalFuncionRealtime) {
+      void this.supabaseServicio.cliente.removeChannel(this.canalFuncionRealtime);
+      this.canalFuncionRealtime = null;
+    }
+  }
+
+  purgarFuncionCancelada(funcionId: string, notificar: boolean = true): boolean {
+    const fnActual = this.funcion();
+    if (!fnActual || fnActual.id !== funcionId) return false;
+
+    const teniaEntradas = this.butacasSeleccionadas().length > 0;
+    this.butacasSeleccionadas.set([]);
+    this.funcion.set(null);
+    this.pelicula.set(null);
+    if (this.itemsCandy().length === 0) {
+      this.cuponAplicado.set(null);
+      this.usarSaldoCredito.set(false);
+    }
+    this.ultimoMotivoPurga.set('cancelada');
+    this.guardarEstadoAlmacenado();
+    this.desuscribirRealtimeFuncion();
+
+    if (notificar && teniaEntradas) {
+      this.toastServicio.error(
+        'La función que tenías en tu carrito fue cancelada o eliminada. Se quitaron esas entradas automáticamente.',
+        5500
+      );
+    }
+    return teniaEntradas;
   }
 
   private restaurarEstadoAlmacenado(): void {
@@ -209,10 +287,11 @@ export class CandyCarritoService {
     }
   }
 
-  async sincronizarButacasDisponibles(): Promise<number> {
+  async sincronizarButacasDisponibles(notificarCancelacion: boolean = true): Promise<number> {
+    this.ultimoMotivoPurga.set(null);
     const fn = this.funcion();
     const butacas = this.butacasSeleccionadas();
-    if (!fn || butacas.length === 0) return 0;
+    if (!fn) return 0;
 
     const esUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
     if (!esUuid(fn.id)) {
@@ -220,39 +299,39 @@ export class CandyCarritoService {
       this.butacasSeleccionadas.set([]);
       this.funcion.set(null);
       this.pelicula.set(null);
+      this.ultimoMotivoPurga.set('cancelada');
       this.guardarEstadoAlmacenado();
       return eliminadas;
     }
 
     const seatIds = butacas.map((b) => b.id).filter(esUuid);
-    if (seatIds.length === 0) return 0;
 
     let ocupadasSet = new Set<string>();
     let funcionActiva = true;
 
     try {
-      const { data, error } = await this.supabaseServicio.cliente.rpc('verificar_butacas_ocupadas_funcion', {
-        p_function_id: fn.id,
-        p_seat_ids: seatIds
-      });
+      const { data: fnDb, error: fnErr } = await this.supabaseServicio.cliente
+        .from('functions')
+        .select('id, estado')
+        .eq('id', fn.id)
+        .maybeSingle();
 
-      if (!error && data) {
-        const res = data as { funcion_activa?: boolean; seat_ids_ocupadas?: string[] };
-        if (res.funcion_activa === false) {
-          funcionActiva = false;
-        }
-        if (Array.isArray(res.seat_ids_ocupadas)) {
-          ocupadasSet = new Set(res.seat_ids_ocupadas.map(String));
-        }
-      } else {
-        const { data: fnDb } = await this.supabaseServicio.cliente
-          .from('functions')
-          .select('id, estado')
-          .eq('id', fn.id)
-          .maybeSingle();
+      if (!fnErr && (!fnDb || fnDb.estado === 'cancelada')) {
+        funcionActiva = false;
+      } else if (seatIds.length > 0) {
+        const { data, error } = await this.supabaseServicio.cliente.rpc('verificar_butacas_ocupadas_funcion', {
+          p_function_id: fn.id,
+          p_seat_ids: seatIds
+        });
 
-        if (!fnDb || fnDb.estado === 'cancelada') {
-          funcionActiva = false;
+        if (!error && data) {
+          const res = data as { funcion_activa?: boolean; seat_ids_ocupadas?: string[] };
+          if (res.funcion_activa === false) {
+            funcionActiva = false;
+          }
+          if (Array.isArray(res.seat_ids_ocupadas)) {
+            ocupadasSet = new Set(res.seat_ids_ocupadas.map(String));
+          }
         } else {
           const { data: ticketsData } = await this.supabaseServicio.cliente
             .from('tickets')
@@ -274,14 +353,11 @@ export class CandyCarritoService {
 
     if (!funcionActiva) {
       const eliminadas = butacas.length;
-      this.butacasSeleccionadas.set([]);
-      this.funcion.set(null);
-      this.pelicula.set(null);
-      this.guardarEstadoAlmacenado();
+      this.purgarFuncionCancelada(fn.id, notificarCancelacion);
       return eliminadas;
     }
 
-    if (ocupadasSet.size > 0) {
+    if (ocupadasSet.size > 0 && butacas.length > 0) {
       const restantes = butacas.filter((b) => !ocupadasSet.has(b.id));
       const eliminadas = butacas.length - restantes.length;
       if (eliminadas > 0) {
@@ -290,6 +366,7 @@ export class CandyCarritoService {
           this.funcion.set(null);
           this.pelicula.set(null);
         }
+        this.ultimoMotivoPurga.set('ocupadas');
         this.guardarEstadoAlmacenado();
         return eliminadas;
       }

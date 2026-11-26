@@ -1,4 +1,4 @@
-import { Component, inject, signal, computed } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { CurrencyPipe } from '@angular/common';
 import { CandyCarritoService } from '../../services/candy-carrito.service';
@@ -13,13 +13,17 @@ import { ProductoCandy } from '../../models/candy.model';
   imports: [CurrencyPipe, NavbarComponent],
   templateUrl: './candy.component.html'
 })
-export class CandyComponent {
+export class CandyComponent implements OnInit {
   readonly carritoServicio = inject(CandyCarritoService);
   private readonly router = inject(Router);
   readonly toastServicio = inject(ToastService);
   readonly authServicio = inject(AuthService);
 
   readonly supabaseServicio = inject(SupabaseService);
+
+  ngOnInit(): void {
+    void this.carritoServicio.sincronizarButacasDisponibles(true);
+  }
 
   readonly categoriaActiva = signal<string>('Todas');
 

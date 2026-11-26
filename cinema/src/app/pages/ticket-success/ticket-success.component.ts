@@ -5,8 +5,10 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { BrowserQRCodeSvgWriter } from '@zxing/browser';
 import { CandyCarritoService } from '../../services/candy-carrito.service';
 import { AuthService } from '../../services/auth.service';
+import { ToastService } from '../../services/toast.service';
 import { NavbarComponent } from '../../components/navbar/navbar.component';
 import { TicketGenerado } from '../../models/candy.model';
+import { generarTicketEntradaPdf } from '../../utils/pdf-generator';
 
 @Component({
   selector: 'app-ticket-success',
@@ -16,6 +18,7 @@ import { TicketGenerado } from '../../models/candy.model';
 export class TicketSuccessComponent {
   readonly carritoServicio = inject(CandyCarritoService);
   readonly authServicio = inject(AuthService);
+  private readonly toastServicio = inject(ToastService);
   private readonly sanitizer = inject(DomSanitizer);
 
   readonly ticket = computed<TicketGenerado>(() => {
@@ -65,6 +68,26 @@ export class TicketSuccessComponent {
       return '';
     }
   });
+
+  descargarPdf(): void {
+    const t = this.ticket();
+    generarTicketEntradaPdf({
+      qr_token: t.qr_token,
+      pelicula_titulo: t.pelicula_titulo,
+      sala_nombre: t.sala_nombre,
+      fecha_hora: t.fecha_hora,
+      formato: t.formato,
+      idioma: t.idioma,
+      cliente_nombre: t.cliente_nombre,
+      butacas: t.butacas,
+      candy_items: t.candy_items,
+      total_pagado: t.total_pagado,
+      puntos_ganados: t.puntos_ganados,
+      restriccion_edad: t.restriccion_edad,
+      aviso_restriccion: t.aviso_restriccion
+    });
+    this.toastServicio.exito('Entrada descargada en formato PDF.');
+  }
 
   imprimir(): void {
     window.print();

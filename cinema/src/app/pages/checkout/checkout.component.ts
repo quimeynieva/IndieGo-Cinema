@@ -77,16 +77,23 @@ export class CheckoutComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     const [purgadas, cupones] = await Promise.all([
-      this.carritoServicio.sincronizarButacasDisponibles(),
+      this.carritoServicio.sincronizarButacasDisponibles(false),
       this.carritoServicio.obtenerCuponesActivos()
     ]);
 
     this.cuponesVigentes.set(cupones);
 
     if (purgadas > 0) {
-      this.toastServicio.info(
-        `Se quitaron ${purgadas} butaca(s) del carrito porque ya figuraban compradas u ocupadas.`
-      );
+      if (this.carritoServicio.ultimoMotivoPurga() === 'cancelada') {
+        this.toastServicio.error(
+          'La función que tenías en tu carrito fue cancelada o eliminada. Se quitaron esas entradas automáticamente.',
+          5500
+        );
+      } else {
+        this.toastServicio.info(
+          `Se quitaron ${purgadas} butaca(s) del carrito porque ya figuraban compradas u ocupadas.`
+        );
+      }
     }
   }
 
@@ -159,10 +166,18 @@ export class CheckoutComponent implements OnInit {
       return;
     }
 
-    const purgadas = await this.carritoServicio.sincronizarButacasDisponibles();
-    if (purgadas > 0 && this.carritoVacio()) {
-      this.toastServicio.error('Las butacas de tu carrito ya fueron compradas anteriormente.');
-      return;
+    const purgadas = await this.carritoServicio.sincronizarButacasDisponibles(false);
+    if (purgadas > 0) {
+      if (this.carritoServicio.ultimoMotivoPurga() === 'cancelada') {
+        this.toastServicio.error(
+          'La función seleccionada fue cancelada o eliminada. No se realizó ningún cobro.'
+        );
+        return;
+      }
+      if (this.carritoVacio()) {
+        this.toastServicio.error('Las butacas de tu carrito ya fueron compradas anteriormente.');
+        return;
+      }
     }
 
     this.procesandoPago.set(true);
