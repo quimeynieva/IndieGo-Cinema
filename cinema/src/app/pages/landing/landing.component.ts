@@ -76,7 +76,7 @@ export class LandingComponent implements OnInit {
           nuevo.add(movieId);
           return nuevo;
         });
-        const msg = `Alerta activada para "${titulo}". Te notificaremos cuando se abran las funciones.`;
+        const msg = `Alerta activada para "${titulo}". Te notificaremos cuando pase a preventa.`;
         this.toastServicio.exito(`Alerta activada para ${titulo}.`);
         this.cartelAlerta.set({ tipo: 'exito', mensaje: msg });
       } else {

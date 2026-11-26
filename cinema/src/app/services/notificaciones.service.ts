@@ -4,6 +4,7 @@ import { SupabaseService } from './supabase.service';
 import { AuthService } from './auth.service';
 import { ToastService } from './toast.service';
 import { MetadataNotificacion, NotificacionUsuario, TipoNotificacion } from '../models/funcion.model';
+import { calcularDiasHastaEstreno } from './catalogo.service';
 
 const NOTIF_LOCAL_KEY = 'indiego_notificaciones_local';
 
@@ -138,6 +139,7 @@ export class NotificacionesService {
   async cargarNotificaciones(userId: string): Promise<NotificacionUsuario[]> {
     this.cargando.set(true);
     try {
+      await this.sincronizarAlertasPreventa(userId);
       const { data, error } = await this.supabaseServicio.cliente
         .from('notificaciones_usuario')
         .select('*')
@@ -158,6 +160,55 @@ export class NotificacionesService {
     this.notificaciones.set(locales);
     this.cargando.set(false);
     return locales;
+  }
+
+  private async sincronizarAlertasPreventa(userId: string): Promise<void> {
+    try {
+      const { data: alertas } = await this.supabaseServicio.cliente
+        .from('movie_alerts')
+        .select('id, movie_id, movie:movies(id, titulo, estreno_fecha)')
+        .eq('user_profile_id', userId)
+        .eq('notificado', false);
+
+      if (!alertas || alertas.length === 0) return;
+
+      const alertasActivadas: Array<{ id: string; movieId: string; titulo: string }> = [];
+      for (const item of alertas as Array<Record<string, any>>) {
+        const movie = item['movie'] as { id?: string; titulo?: string; estreno_fecha?: string } | null;
+        if (!movie?.estreno_fecha) continue;
+        const diasHastaEstreno = calcularDiasHastaEstreno(movie.estreno_fecha);
+        if (diasHastaEstreno >= 8 && diasHastaEstreno <= 30) {
+          alertasActivadas.push({
+            id: String(item['id']),
+            movieId: String(item['movie_id']),
+            titulo: String(movie.titulo || 'la película')
+          });
+        }
+      }
+
+      if (alertasActivadas.length === 0) return;
+
+      const notificaciones = alertasActivadas.map((a) => ({
+        user_id: userId,
+        tipo: 'general',
+        titulo: '¡Preventa habilitada!',
+        mensaje: `¡"${a.titulo}" pasó a Preventa Exclusiva! Ya podés reservar tus entradas y elegir butacas en IndieGo.`,
+        metadata: {
+          movie_id: a.movieId,
+          movie_titulo: a.titulo
+        }
+      }));
+
+      await this.supabaseServicio.cliente
+        .from('notificaciones_usuario')
+        .insert(notificaciones);
+
+      await this.supabaseServicio.cliente
+        .from('movie_alerts')
+        .update({ notificado: true })
+        .in('id', alertasActivadas.map((a) => a.id));
+    } catch {
+    }
   }
 
   private suscribirRealtime(userId: string): void {

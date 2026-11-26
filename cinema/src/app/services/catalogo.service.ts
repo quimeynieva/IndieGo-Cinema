@@ -166,10 +166,14 @@ export class CatalogoService {
 
     const ahoraMs = Date.now();
     if (funciones.length > 0) {
-      const funcionesActivas = funciones.filter(
-        (f) => f.movie_id === pelicula.id && f.estado !== 'cancelada' && new Date(f.fecha_hora_inicio).getTime() > ahoraMs
+      const funcionesDentroDeUnMes = funciones.filter(
+        (f) =>
+          f.movie_id === pelicula.id &&
+          f.estado !== 'cancelada' &&
+          new Date(f.fecha_hora_inicio).getTime() > ahoraMs &&
+          calcularDiasHastaEstreno(f.fecha_hora_inicio) <= 30
       );
-      return funcionesActivas.length === 0;
+      return funcionesDentroDeUnMes.length === 0;
     }
     if (pelicula.categoria_temporal) {
       return pelicula.categoria_temporal === 'proximamente';
@@ -186,10 +190,14 @@ export class CatalogoService {
     const diasHastaEstreno = calcularDiasHastaEstreno(pelicula.estreno_fecha);
     if (diasHastaEstreno >= 8) return false;
     const ahoraMs = Date.now();
-    const funcionesActivas = funciones.filter(
-      (f) => f.movie_id === pelicula.id && f.estado !== 'cancelada' && new Date(f.fecha_hora_inicio).getTime() > ahoraMs
+    const funcionesDentroDeUnMes = funciones.filter(
+      (f) =>
+        f.movie_id === pelicula.id &&
+        f.estado !== 'cancelada' &&
+        new Date(f.fecha_hora_inicio).getTime() > ahoraMs &&
+        calcularDiasHastaEstreno(f.fecha_hora_inicio) <= 30
     );
-    return funcionesActivas.length > 0;
+    return funcionesDentroDeUnMes.length > 0;
   }
 
   async cargarCatalogo(): Promise<void> {
@@ -237,15 +245,19 @@ export class CatalogoService {
       const diasHastaEstreno = calcularDiasHastaEstreno(pelicula.estreno_fecha);
       const enVentanaPreventa = diasHastaEstreno >= 8 && diasHastaEstreno <= 30;
       const estrenoLejano = diasHastaEstreno > 30;
-      const funcionesActivasFuturas = funciones.filter(
-        (f) => f.movie_id === pelicula.id && f.estado !== 'cancelada' && new Date(f.fecha_hora_inicio).getTime() > ahoraMs
+      const funcionesDentroDeUnMes = funciones.filter(
+        (f) =>
+          f.movie_id === pelicula.id &&
+          f.estado !== 'cancelada' &&
+          new Date(f.fecha_hora_inicio).getTime() > ahoraMs &&
+          calcularDiasHastaEstreno(f.fecha_hora_inicio) <= 30
       );
 
       if (enVentanaPreventa) {
         pelicula.is_preventa = true;
         pelicula.categoria_temporal = 'preventa';
         listaPreventas.push(pelicula);
-      } else if (estrenoLejano || funcionesActivasFuturas.length === 0) {
+      } else if (estrenoLejano || funcionesDentroDeUnMes.length === 0) {
         pelicula.is_preventa = false;
         pelicula.categoria_temporal = 'proximamente';
         listaProximamente.push(pelicula);

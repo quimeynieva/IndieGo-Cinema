@@ -302,16 +302,19 @@ export class AdminService {
         .maybeSingle();
 
       const tituloPelicula = movieData?.titulo ? String(movieData.titulo) : 'la película';
+      const fechaFuncionIso = inicioFuncion.toISOString().split('T')[0];
+      const diasHastaFuncion = calcularDiasHastaEstreno(fechaFuncionIso);
+      let esPreventaReal = esPreventa;
+      let diasHastaEstreno = diasHastaFuncion;
 
       if (movieData) {
         const fechaEstrenoActualStr = movieData.estreno_fecha ? String(movieData.estreno_fecha).slice(0, 10) : null;
-        const fechaFuncionIso = inicioFuncion.toISOString().split('T')[0];
         const estrenoEfectivo =
           fechaEstrenoActualStr && fechaEstrenoActualStr > fechaFuncionIso
             ? fechaFuncionIso
             : (fechaEstrenoActualStr || fechaFuncionIso);
-        const diasHastaEstreno = calcularDiasHastaEstreno(estrenoEfectivo);
-        const esPreventaReal = diasHastaEstreno >= 8 && diasHastaEstreno <= 30;
+        diasHastaEstreno = calcularDiasHastaEstreno(estrenoEfectivo);
+        esPreventaReal = diasHastaEstreno >= 8 && diasHastaEstreno <= 30;
 
         const patchPelicula: Record<string, unknown> = {
           is_preventa: esPreventaReal
@@ -327,6 +330,10 @@ export class AdminService {
           .eq('id', movieId);
       }
 
+      if (diasHastaEstreno > 30 || diasHastaFuncion > 30) {
+        return;
+      }
+
       const { data: alertasPendientes } = await this.supabaseServicio.cliente
         .from('movie_alerts')
         .select('id, user_profile_id')
@@ -334,11 +341,18 @@ export class AdminService {
         .eq('notificado', false);
 
       if (alertasPendientes && alertasPendientes.length > 0) {
+        const tituloNotif = esPreventaReal
+          ? '¡Preventa habilitada!'
+          : '¡Ya hay funciones disponibles!';
+        const mensajeNotif = esPreventaReal
+          ? `¡"${tituloPelicula}" pasó a Preventa Exclusiva! Ya podés reservar tus entradas y elegir butacas en IndieGo.`
+          : `Se habilitaron funciones para "${tituloPelicula}". Ya podés elegir tus butacas en IndieGo.`;
+
         const notificaciones = (alertasPendientes as Array<{ id: string; user_profile_id: string }>).map((a) => ({
           user_id: a.user_profile_id,
           tipo: 'general',
-          titulo: '¡Ya hay funciones disponibles!',
-          mensaje: `Se habilitaron funciones para "${tituloPelicula}". Ya podés elegir tus butacas en IndieGo.`,
+          titulo: tituloNotif,
+          mensaje: mensajeNotif,
           metadata: {
             movie_id: movieId,
             movie_titulo: tituloPelicula,

@@ -120,19 +120,23 @@ serve(async (req: Request) => {
         continue;
       }
 
-      // Verificar si la película tiene funciones activas futuras en taquilla
+      const unMesDespuesIso = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
       const { data: funcionesFuturas } = await supabase
         .from("functions")
         .select("id, fecha_hora_inicio")
         .eq("movie_id", pelicula.id)
+        .neq("estado", "cancelada")
         .gte("fecha_hora_inicio", ahoraIso)
+        .lte("fecha_hora_inicio", unMesDespuesIso)
         .limit(1);
 
-      const tieneFunciones = funcionesFuturas && funcionesFuturas.length > 0;
-      const estrenoYaPaso = pelicula.estreno_fecha ? new Date(pelicula.estreno_fecha) <= new Date() : false;
+      const tieneFuncionesEnVentana = Boolean(funcionesFuturas && funcionesFuturas.length > 0);
+      const diasHastaEstreno = pelicula.estreno_fecha
+        ? Math.round((new Date(`${pelicula.estreno_fecha.slice(0, 10)}T00:00:00`).getTime() - new Date().setHours(0, 0, 0, 0)) / (1000 * 60 * 60 * 24))
+        : 9999;
+      const enPreventaOEstreno = diasHastaEstreno <= 30;
 
-      // Si la película ya tiene funciones a la venta o ya llegó la fecha de estreno:
-      if (tieneFunciones || estrenoYaPaso || tipo === "manual") {
+      if (enPreventaOEstreno || tieneFuncionesEnVentana || tipo === "manual") {
         const nombreCliente = perfil?.nombre || "Cinéfilo";
 
         // Estructura oficial del Payload WebPush (W3C Push API Standard)
