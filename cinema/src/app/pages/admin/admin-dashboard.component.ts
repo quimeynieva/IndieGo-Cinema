@@ -197,8 +197,7 @@ export class AdminDashboardComponent implements OnInit {
   });
 
   readonly formSala = this.fb.nonNullable.group({
-    nombre: ['', [textoRequeridoTrimValidator(), Validators.minLength(3), Validators.maxLength(60)]],
-    capacidad: [518, [Validators.required, numeroValidoValidator(10, 2000)]]
+    nombre: ['', [textoRequeridoTrimValidator(), Validators.minLength(3), Validators.maxLength(60)]]
   });
 
   readonly formCandy = this.fb.nonNullable.group({
@@ -864,23 +863,23 @@ export class AdminDashboardComponent implements OnInit {
 
     if (this.formSala.invalid) {
       this.formSala.markAllAsTouched();
-      this.toastServicio.error('Completa un nombre y capacidad válidos para la sala.');
+      this.toastServicio.error('Completa un nombre válido para la sala.');
       return;
     }
 
     const val = this.formSala.getRawValue();
     const creada = await this.adminServicio.crearSala(
       val.nombre,
-      Number(val.capacidad),
+      518,
       this.authServicio.usuario()?.id ?? null
     );
 
     if (creada) {
-      this.toastServicio.exito(`Sala "${creada.nombre}" configurada con ${creada.capacidad_total} butacas generadas.`);
+      this.toastServicio.exito(`Sala "${creada.nombre}" configurada con 518 butacas estándar generadas.`);
     } else {
-      this.toastServicio.info(`Sala "${val.nombre}" agregada.`);
+      this.toastServicio.error('No se pudo crear la sala en la base de datos.');
     }
-    this.formSala.reset({ nombre: '', capacidad: 518 });
+    this.formSala.reset({ nombre: '' });
   }
 
   async crearProductoCandy(): Promise<void> {

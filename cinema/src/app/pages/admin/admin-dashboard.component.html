@@ -960,20 +960,10 @@
             </div>
 
             <div class="sm:col-span-2">
-              <label class="block text-xs font-medium text-cinema-muted mb-1.5">Capacidad</label>
-              <input
-                type="number"
-                min="10"
-                max="2000"
-                formControlName="capacidad"
-                class="w-full bg-cinema-bg font-mono text-xs px-3 py-2.5 rounded-lg border text-cinema-text focus:outline-none"
-                [class.border-red-500]="esCampoInvalido(formSala, 'capacidad')"
-                [class.border-white/10]="!esCampoInvalido(formSala, 'capacidad')"
-                [class.focus:border-cinema-accent]="!esCampoInvalido(formSala, 'capacidad')"
-              />
-              @if (esCampoInvalido(formSala, 'capacidad')) {
-                <small class="text-xs text-red-400 mt-1 block">{{ obtenerError(formSala, 'capacidad') }}</small>
-              }
+              <label class="block text-xs font-medium text-cinema-muted mb-1.5">Capacidad estándar</label>
+              <div class="w-full bg-cinema-bg/60 font-mono text-xs px-3 py-2.5 rounded-lg border border-white/10 text-cinema-muted select-none">
+                518 butacas
+              </div>
             </div>
 
             <div class="sm:col-span-3 sm:pt-6">

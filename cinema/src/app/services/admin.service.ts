@@ -152,8 +152,12 @@ export class AdminService {
         .order('nombre');
 
       if (!error && data && data.length > 0) {
-        this.salas.set(data as SalaCine[]);
-        return data as SalaCine[];
+        const salasNormalizadas = (data as SalaCine[]).map((s) => ({
+          ...s,
+          capacidad_total: 518
+        }));
+        this.salas.set(salasNormalizadas);
+        return salasNormalizadas;
       }
     } catch {
     }
@@ -167,19 +171,20 @@ export class AdminService {
     return salasDefault;
   }
 
-  async crearSala(nombre: string, capacidad: number = 518, adminId: string | null = null): Promise<SalaCine | null> {
+  async crearSala(nombre: string, _capacidad: number = 518, adminId: string | null = null): Promise<SalaCine | null> {
+    const capacidadFija = 518;
     try {
       const { data, error } = await this.supabaseServicio.cliente
         .from('salas')
-        .insert({ nombre, capacidad_total: capacidad })
+        .insert({ nombre, capacidad_total: capacidadFija })
         .select()
         .single();
 
       if (!error && data) {
         await this.supabaseServicio.cliente.rpc('generar_matriz_butacas', { p_sala_id: data.id });
-        await this.registrarAuditLog('Creó sala', { sala: nombre, capacidad }, adminId);
+        await this.registrarAuditLog('Creó sala', { sala: nombre, capacidad: capacidadFija }, adminId);
         await this.obtenerSalas();
-        return data as SalaCine;
+        return { ...(data as SalaCine), capacidad_total: capacidadFija };
       }
     } catch {
     }
